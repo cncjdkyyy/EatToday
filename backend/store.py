@@ -1,0 +1,113 @@
+import os
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    JSON,
+    create_engine,
+    ForeignKey,
+    UniqueConstraint,
+    select,
+)
+from sqlalchemy.orm import declarative_base, sessionmaker
+from .rules import seed, check
+
+Base = declarative_base()
+
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    username = Column(String(64), unique=True, nullable=False)
+    password_hash = Column(String(200), nullable=False)
+    preferences = Column(JSON, default=dict)
+    restrictions = Column(JSON, default=list)
+
+
+class Token(Base):
+    __tablename__ = "sessions"
+    id = Column(String(64), primary_key=True)
+    user_id = Column(ForeignKey("users.id"))
+    expires = Column(Integer)
+
+
+class Dish(Base):
+    __tablename__ = "dishes"
+    id = Column(Integer, primary_key=True)
+    name = Column(String(80), unique=True)
+    price = Column(Integer, nullable=False)
+    category = Column(String(40))
+    taste = Column(String(40))
+    cuisine = Column(String(40))
+    ingredients = Column(JSON)
+    nutrition = Column(JSON, nullable=True)
+
+
+class Favorite(Base):
+    __tablename__ = "favorites"
+    user_id = Column(ForeignKey("users.id"), primary_key=True)
+    dish_id = Column(ForeignKey("dishes.id"), primary_key=True)
+
+
+class Record(Base):
+    __tablename__ = "diet_records"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("users.id"), index=True)
+    record_date = Column(String(10), index=True)
+    details = Column(JSON)
+    request_id = Column(String(64), nullable=True)
+    __table_args__ = (UniqueConstraint("user_id", "request_id"),)
+
+
+class Room(Base):
+    __tablename__ = "rooms"
+    id = Column(Integer, primary_key=True)
+    owner_id = Column(ForeignKey("users.id"))
+    invite_code = Column(String(10), unique=True)
+    snapshot_version = Column(Integer, nullable=False)
+    state = Column(JSON)
+    __mapper_args__ = {"version_id_col": snapshot_version}
+
+
+class OCR(Base):
+    __tablename__ = "ocr_results"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("users.id"))
+    data = Column(JSON)
+
+
+engine = create_engine(
+    os.getenv("DATABASE_URL", "sqlite:///eat.db"), pool_pre_ping=True
+)
+Session = sessionmaker(engine, expire_on_commit=False)
+
+
+def init():
+    Base.metadata.create_all(engine)
+    with Session.begin() as db:
+        if not db.scalar(select(Dish.id)):
+            db.add_all(Dish(**d) for d in seed())
+            db.flush()
+        for dish in db.scalars(select(Dish).filter_by(name="米饭")):
+            if not dish.nutrition:
+                dish.nutrition = dict(
+                    energy_kcal=116, source="北京市卫健委《喝粥有营养吗？》2024-11-21"
+                )
+
+
+def menu(db):
+    return [
+        {c.name: getattr(d, c.name) for c in Dish.__table__.columns}
+        for d in db.scalars(select(Dish).order_by(Dish.id))
+    ]
+
+
+def owned(db, model, i, u):
+    row = db.get(model, i)
+    check(row and row.user_id == u.id, "找不到记录", 404)
+    return row
+
+
+def session():
+    with Session() as db:
+        yield db

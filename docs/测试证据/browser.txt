@@ -1,0 +1,3 @@
+[本地数据库目录]
+MySQL 8.0.45
+PASS Edge x2: signup, preferences, recommendation, record, join, cap, vote, save

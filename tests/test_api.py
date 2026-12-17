@@ -1,0 +1,251 @@
+import os, secrets, time, statistics
+from datetime import date
+import pytest
+from fastapi.testclient import TestClient
+
+os.environ.setdefault(
+    "DATABASE_URL", "sqlite:///" + __import__("tempfile").mkdtemp() + "/test.db"
+)
+from backend.main import app
+from backend.store import engine
+from backend.rules import eligible, seed
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+def call(c, path, data=None, h=None, method=None, status=200):
+    res = c.request(
+        method or ("GET" if data is None else "POST"),
+        "/api/v1/" + path,
+        json=data,
+        headers=h or {},
+    )
+    assert res.status_code == status, res.text
+    return res.json().get("data")
+
+
+def signup(c):
+    body = dict(username=secrets.token_hex(6), password="12345678")
+    a = call(c, "auth/register", body)
+    return {"Authorization": "Bearer " + a["token"]}
+
+
+@pytest.fixture(scope="module")
+def a(client):
+    return signup(client)
+
+
+@pytest.fixture(scope="module")
+def b(client):
+    return signup(client)
+
+
+def test_menu(client):
+    assert len(call(client, "dishes")) == 100
+    assert not eligible(seed()[5], ["花生"])
+    assert not eligible(seed()[83], ["花生"])
+
+
+def test_auth(client):
+    call(client, "favorites", status=401)
+    body = dict(username=secrets.token_hex(5), password="12345678")
+    call(client, "auth/register", body)
+    call(client, "auth/register", body, status=409)
+    assert call(client, "auth/login", body)["token"]
+    call(client, "auth/login", body | dict(password="xxxxxx"), status=401)
+
+
+def test_a1(client, a):
+    call(client, "users/me/restrictions?ingredient=花生", {}, a)
+    call(client, "users/me/preferences", dict(taste=["偏辣"], budget=30), a, "PUT")
+    rows = call(client, "recommendations", {}, a)["items"]
+    assert rows[0]["taste"] == "偏辣" and all(
+        x["reason"] and x["price"] <= 3000 and eligible(x, ["花生"]) for x in rows
+    )
+    assert call(client, "recommendations/random", {}, a)["id"] in [
+        x["id"] for x in rows
+    ]
+    assert not call(client, "recommendations", dict(budget=1), a)["items"]
+
+
+def test_a2(client, a):
+    p = dict(budget=200, people=4, count=4)
+    rows = call(client, "meal-plans", p, a)["plans"]
+    assert len(rows) >= 2 and all(x["total"] <= 20000 for x in rows)
+    ids = [x["id"] for x in rows[0]["items"]]
+    new = next(x for x in range(61, 69) if x not in ids)
+    r = call(client, "meal-plans/replace", dict(**p, ids=ids, old=ids[0], new=new), a)
+    assert r["total"] + r["balance"] == 20000 and new in [x["id"] for x in r["items"]]
+    call(
+        client,
+        "meal-plans/replace",
+        dict(**p, ids=ids, old=ids[0], new=1),
+        a,
+        status=400,
+    )
+
+
+def room(c, a, b):
+    r = call(c, "rooms", dict(budget=200, max_members=2), a)
+    s = call(c, "rooms/join", dict(invite_code=r["invite_code"]), b)
+    return "rooms/" + str(r["id"]) + "/", s
+
+
+def test_a3_a4(client, a, b):
+    path, s = room(client, a, b)
+    with client.websocket_connect("/api/v1/ws/" + path[:-1], headers=b) as ws:
+        ws.receive_json()
+        start = time.perf_counter()
+        s = call(
+            client,
+            path + "conditions",
+            dict(per_person_budget=40, taste=["偏辣"]),
+            a,
+            "PUT",
+        )
+        assert ws.receive_json()["snapshot_version"] == s["snapshot_version"]
+        print("two-user update ms", round((time.perf_counter() - start) * 1000, 2))
+        assert s["limit"] == 8000 and s["plans"]
+        assert call(client, path + "snapshot", h=b)["plan_version"] == s["plan_version"]
+    v = dict(plan_version=s["plan_version"])
+    s = call(client, path + "vote-rounds", v, a)
+    for n in [1, 2, 2]:
+        s = call(
+            client,
+            path + "votes/me",
+            dict(**v, round_id=s["round_id"], plan_id=n),
+            a,
+            "PUT",
+        )
+    assert list(s["votes"].values()) == [2]
+    with client.websocket_connect("/api/v1/ws/" + path[:-1], headers=b) as ws:
+        ws.receive_json()
+        r = call(client, path + "snapshot", h=b)
+        assert r["votes"] == s["votes"] and r["plan_version"] == s["plan_version"]
+    s = call(client, path + "vote-rounds/1/close", v, a)
+    assert s["winners"] == [2]
+    assert call(client, path + "confirm", dict(**v, plan_id=2), a)["history"]
+
+
+def test_expire(client, a, b):
+    path, s = room(client, a, b)
+    v = dict(plan_version=s["plan_version"])
+    call(client, path + "vote-rounds", v, b, status=403)
+    call(client, path + "vote-rounds", v, a)
+    call(client, path[:-1], dict(budget=100), a, "PATCH")
+    call(client, path + "votes/me", dict(**v, round_id=1, plan_id=1), b, "PUT", 409)
+    call(client, path + "snapshot", h=signup(client), status=403)
+
+
+def test_tie(client, a, b):
+    path, s = room(client, a, b)
+    v = dict(plan_version=s["plan_version"])
+    for n in [1, 2]:
+        call(client, path + "vote-rounds", v, a)
+        if n == 2:
+            for h, i in [(a, 1), (b, 2)]:
+                call(
+                    client,
+                    path + "votes/me",
+                    dict(**v, round_id=n, plan_id=i),
+                    h,
+                    "PUT",
+                )
+        r = call(client, path + f"vote-rounds/{n}/close", v, a)
+        assert sorted(r["winners"]) == ([] if n == 1 else [1, 2])
+
+
+def test_feedback(client, a, b):
+    path, s = room(client, a, b)
+    v = dict(plan_version=s["plan_version"], dish_id=s["plans"][0]["items"][0]["id"])
+    for x in ("like", "oppose"):
+        s = call(client, path + "feedback", dict(**v, type=x), b, "PUT")
+    assert list(s["feedback"].values()) == ["oppose"]
+    call(client, path + "add-requests", v, b)
+    assert (
+        call(client, path + "add-requests/1", dict(**v, type="approve"), a, "PUT")[
+            "plan_version"
+        ]
+        > v["plan_version"]
+    )
+
+
+def test_a5(client, a, b):
+    day = str(date.today())
+    meal = dict(record_date=day, portion=100, dish_id=2)
+    for i in ["a", "b", "b"]:
+        row = call(client, "records", meal, a | {"Idempotency-Key": i})
+    path = "records/" + str(row["id"])
+    call(client, path, h=b, method="DELETE", status=404)
+    call(client, path, meal | dict(portion=50), a, "PUT")
+    summary = "records/summary?day=" + day
+    assert call(client, summary, h=a)["categories"] == {"荤菜": 2}
+    call(client, path, h=a, method="DELETE")
+    assert call(client, summary, h=a)["count"] == 1
+    assert call(client, summary, h=a)["estimated_kcal"] is None
+
+
+def test_star(client, b):
+    assert call(client, "favorites?dish_id=1", {}, b)
+    assert not call(client, "favorites?dish_id=1", {}, b, "DELETE")
+
+
+def test_a6_fallback(client, a, monkeypatch):
+    monkeypatch.setenv("OCR_ENABLED", "0")
+    r = client.post(
+        "/api/v1/ocr/menu", headers=a, files={"file": ("test.png", b"abc")}
+    ).json()["data"]
+    assert not r["lines"]
+    out = call(
+        client, "ocr/results/confirm", dict(id=r["id"], text="宫保鸡丁 26 落花生"), a
+    )
+    assert out["conflicts"] == ["花生"] and out["items"][0]["id"] == 1
+
+
+def test_boundary(client, a):
+    for v in [0, -1, 1.001]:
+        call(client, "rooms", dict(budget=v), a, status=400)
+    call(client, "meal-plans", dict(count=9), a, status=422)
+
+
+def test_latency(client, a):
+    print("database", engine.dialect.name)
+    for route in ("recommendations", "meal-plans"):
+        times = []
+        for _ in range(20):
+            t = time.perf_counter()
+            call(client, route, dict(budget=200, count=8, people=8), a)
+            times.append((time.perf_counter() - t) * 1000)
+        print(route, "p95 ms", round(sorted(times)[18], 2))
+        assert sorted(times)[18] <= 3000
+
+
+def test_nutrition(client, b):
+    day = str(date.today())
+    call(client, "records", dict(record_date=day, dish_id=61, portion=150), b)
+    r = call(client, "records/summary?days=7&day=" + day, h=b)
+    assert r["estimated_kcal"] == 174 and r["sources"]
+
+
+def test_ocr_image(client, a):
+    from PIL import Image, ImageDraw, ImageFont
+    from io import BytesIO
+
+    im = Image.new("RGB", (600, 130), "white")
+    ImageDraw.Draw(im).text(
+        (24, 25),
+        "宫保鸡丁  26元",
+        fill="black",
+        font=ImageFont.truetype("msyh.ttc", 55),
+    )
+    buf = BytesIO()
+    im.save(buf, "PNG")
+    out = client.post(
+        "/api/v1/ocr/menu", headers=a, files={"file": ("menu.png", buf.getvalue())}
+    ).json()["data"]
+    print("OCR:", out["lines"])
+    assert "宫保鸡丁" in "".join(x["text"] for x in out["lines"])

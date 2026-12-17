@@ -1,0 +1,361 @@
+import hashlib, secrets, time, logging
+from datetime import date, timedelta
+from collections import Counter
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel, Field, ConfigDict
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
+from .store import init, User, Token, Dish, Record, Favorite, session, owned, menu
+from .rules import check, money, rank, generate, random_one, plan, canonical
+
+
+@asynccontextmanager
+async def lifespan(app):
+    init()
+    yield
+
+
+app = FastAPI(title="今天吃啥", lifespan=lifespan)
+api = APIRouter(prefix="/api/v1")
+DB = Depends(session)
+
+
+@app.middleware("http")
+async def trace(request: Request, call_next):
+    request.state.trace = secrets.token_hex(8)
+    start = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Trace-ID"] = request.state.trace
+    logging.getLogger("uvicorn.error").info(
+        "%s %s %s %.1fms %s",
+        request.method,
+        request.url.path,
+        response.status_code,
+        (time.perf_counter() - start) * 1000,
+        request.state.trace,
+    )
+    return response
+
+
+@app.exception_handler(HTTPException)
+@app.exception_handler(RequestValidationError)
+@app.exception_handler(StaleDataError)
+@app.exception_handler(IntegrityError)
+async def error(request, exc):
+    code, msg = 409, "数据已变化或已存在，请刷新"
+    if isinstance(exc, HTTPException):
+        code, msg = exc.status_code, exc.detail
+    if isinstance(exc, RequestValidationError):
+        code, msg = 422, "请检查必填项、数值范围及格式"
+    return JSONResponse(
+        dict(code=code, message=msg, detail=msg, trace_id=request.state.trace),
+        status_code=code,
+    )
+
+
+def ok(data):
+    return {"data": data}
+
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def identity(db, authorization):
+    check(authorization.startswith("Bearer "), "请登录", 401)
+    token = db.get(Token, digest(authorization[7:]))
+    check(token and token.expires > time.time(), "会话已过期，请登录", 401)
+    return db.get(User, token.user_id)
+
+
+def current(db=DB, authorization: str = Header("")):
+    return identity(db, authorization)
+
+
+Me = Depends(current)
+
+
+class Account(BaseModel):
+    username: str = Field(min_length=1, max_length=48, pattern=r"^[\w.-]+$")
+    password: str = Field(min_length=6, max_length=128)
+
+
+def password(p, salt):
+    return hashlib.pbkdf2_hmac("sha256", p.encode(), salt.encode(), 600000).hex()
+
+
+def issue(db, u):
+    token = secrets.token_urlsafe(32)
+    db.add(Token(id=digest(token), user_id=u.id, expires=int(time.time()) + 86400))
+    db.commit()
+    return ok(dict(token=token, id=u.id, username=u.username))
+
+
+@api.post("/auth/register")
+def register(a: Account, db=DB):
+    salt = secrets.token_hex(16)
+    u = User(username=a.username, password_hash=salt + ":" + password(a.password, salt))
+    db.add(u)
+    db.flush()
+    return issue(db, u)
+
+
+@api.post("/auth/login")
+def login(a: Account, db=DB):
+    u = db.scalar(select(User).filter_by(username=a.username))
+    check(u, "账号或密码错误", 401)
+    salt, h = u.password_hash.split(":")
+    check(secrets.compare_digest(h, password(a.password, salt)), "账号或密码错误", 401)
+    return issue(db, u)
+
+
+class Pref(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    taste: list[str] = []
+    cuisine: list[str] = []
+    goal: list[str] = []
+    budget: float = 30
+    minimum: float = 0
+    target: int | None = Field(None, gt=0)
+
+
+class Choice(Pref):
+    avoid: list[str] = []
+    count: int = Field(4, ge=1, le=8)
+    people: int = Field(1, ge=1, le=8)
+
+
+class Replacement(Choice):
+    ids: list[int]
+    old: int
+    new: int
+
+
+def params(u, b):
+    p = Pref().model_dump() | u.preferences | b.model_dump(exclude_unset=True)
+    p["budget"] = money(p["budget"])
+    p["min"] = money(p["minimum"], True)
+    check(p["min"] <= p["budget"], "最低预算不能高于上限")
+    p["avoid"] = u.restrictions + p.get("avoid", [])
+    return p
+
+
+@api.get("/users/me/preferences")
+def prefs(u=Me):
+    return ok(Pref().model_dump() | u.preferences | dict(avoid=u.restrictions))
+
+
+@api.put("/users/me/preferences")
+def save(b: Pref, u=Me, db=DB):
+    params(u, b)
+    u.preferences = b.model_dump()
+    db.commit()
+    return prefs(u)
+
+
+@api.get("/users/me/restrictions")
+def avoid(u=Me):
+    return ok(u.restrictions)
+
+
+@api.post("/users/me/restrictions")
+@api.delete("/users/me/restrictions")
+def restrict(request: Request, ingredient: str, u=Me, db=DB):
+    x = canonical(ingredient)
+    check(x)
+    values = set(u.restrictions)
+    if request.method == "POST":
+        values.add(x)
+    else:
+        values.discard(x)
+    u.restrictions = sorted(values)
+    db.commit()
+    return avoid(u)
+
+
+@api.get("/dishes")
+def dishes(
+    q: str = "", category: str = "", taste: str = "", max_price: float = 99999, db=DB
+):
+    cap = money(max_price)
+    return ok(
+        [
+            d
+            for d in menu(db)
+            if d["price"] <= cap
+            and (not category or category == d["category"])
+            and (not taste or taste == d["taste"])
+            and q
+            in " ".join(
+                [d["name"], d["category"], d["taste"], d["cuisine"], *d["ingredients"]]
+            )
+        ]
+    )
+
+
+@api.get("/dishes/{i}")
+def detail(i: int, db=DB):
+    item = next((d for d in menu(db) if d["id"] == i), None)
+    check(item, "未找到菜品", 404)
+    return ok(item)
+
+
+@api.post("/recommendations")
+def rec(b: Choice, u=Me, db=DB):
+    items = rank(menu(db), params(u, b))
+    return ok(dict(items=items, message="" if items else "无匹配，请检查预算和忌口"))
+
+
+@api.post("/recommendations/random")
+def pick(b: Choice, u=Me, db=DB):
+    return ok(random_one(rank(menu(db), params(u, b))))
+
+
+@api.post("/meal-plans")
+def meals(b: Choice, u=Me, db=DB):
+    return ok(generate(menu(db), params(u, b), b.count))
+
+
+@api.post("/meal-plans/replace")
+def replace(b: Replacement, u=Me, db=DB):
+    check(
+        b.old in b.ids
+        and b.new not in b.ids
+        and len(set(b.ids)) == len(b.ids) == b.count
+    )
+    p = params(u, b)
+    p["min"] = 0
+    ids = (set(b.ids) - {b.old}) | {b.new}
+    items = [d for d in rank(menu(db), p) if d["id"] in ids]
+    check(len(items) == b.count, "新组合不符合条件")
+    return ok(plan(items, p["budget"]))
+
+
+@api.get("/favorites")
+def favorites(u=Me, db=DB):
+    ids = set(db.scalars(select(Favorite.dish_id).filter_by(user_id=u.id)))
+    return ok([d for d in menu(db) if d["id"] in ids])
+
+
+@api.post("/favorites")
+@api.delete("/favorites")
+def star(request: Request, dish_id: int, u=Me, db=DB):
+    check(db.get(Dish, dish_id))
+    row = db.get(Favorite, (u.id, dish_id))
+    if request.method == "POST" and not row:
+        db.add(Favorite(user_id=u.id, dish_id=dish_id))
+    if request.method == "DELETE" and row:
+        db.delete(row)
+    db.commit()
+    return favorites(u, db)
+
+
+class Meal(BaseModel):
+    record_date: date
+    portion: float = Field(gt=0, le=10000)
+    dish_id: int | None = None
+    dish_name: str = ""
+    category: str = "未分类"
+
+
+def record_data(r):
+    return dict(id=r.id, record_date=r.record_date, **r.details)
+
+
+def fill(db, r, b):
+    d = db.get(Dish, b.dish_id) if b.dish_id else None
+    check(d if b.dish_id is not None else b.dish_name.strip(), "请选择菜品或填写菜名")
+    n = d.nutrition if d else None
+    r.record_date = b.record_date.isoformat()
+    r.details = dict(
+        dish_id=b.dish_id,
+        dish_name=d.name if d else b.dish_name,
+        category=d.category if d else b.category or "未分类",
+        portion=b.portion,
+        estimated_kcal=round(n["energy_kcal"] * b.portion / 100, 1)
+        if n and n.get("source") and n.get("energy_kcal") is not None
+        else None,
+        source=n.get("source") if n else None,
+    )
+    db.add(r)
+    db.commit()
+    return ok(record_data(r))
+
+
+@api.post("/records")
+def add(
+    b: Meal, u=Me, db=DB, idempotency_key: str | None = Header(None, max_length=64)
+):
+    if idempotency_key:
+        existing = db.scalar(
+            select(Record).filter_by(user_id=u.id, request_id=idempotency_key)
+        )
+        if existing:
+            return ok(record_data(existing))
+    return fill(db, Record(user_id=u.id, request_id=idempotency_key), b)
+
+
+@api.put("/records/{i}")
+def edit(i: int, b: Meal, u=Me, db=DB):
+    return fill(db, owned(db, Record, i, u), b)
+
+
+@api.delete("/records/{i}")
+def remove(i: int, u=Me, db=DB):
+    db.delete(owned(db, Record, i, u))
+    db.commit()
+    return ok(i)
+
+
+@api.get("/records")
+def records(day: date | None = None, u=Me, db=DB):
+    stmt = select(Record).filter_by(user_id=u.id)
+    if day:
+        stmt = stmt.filter_by(record_date=day.isoformat())
+    return ok(
+        [record_data(r) for r in db.scalars(stmt.order_by(Record.record_date.desc()))]
+    )
+
+
+@api.get("/records/summary")
+def summary(day: date, days: int = 1, u=Me, db=DB):
+    check(days in (1, 7))
+    start = (day - timedelta(days=days - 1)).isoformat()
+    rows = [
+        r
+        for r in records(None, u, db)["data"]
+        if start <= r["record_date"] <= day.isoformat()
+    ]
+    calories = [r["estimated_kcal"] for r in rows if r["estimated_kcal"] is not None]
+    return ok(
+        dict(
+            count=len(rows),
+            categories=Counter(r["category"] for r in rows),
+            estimated_kcal=sum(calories)
+            if rows and len(calories) == len(rows)
+            else None,
+            target=(u.preferences.get("target") or 0) * days or None,
+            sources=sorted({r["source"] for r in rows if r["source"]}),
+        )
+    )
+
+
+from . import rooms, ocr
+
+app.include_router(api)
+
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+site = Path(__file__).parent / "site"
+app.mount("/ui", StaticFiles(directory=site))
+
+
+@app.get("/", include_in_schema=False)
+def homepage():
+    return FileResponse(site / "index.html")
