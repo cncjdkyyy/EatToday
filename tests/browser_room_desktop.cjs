@@ -1,0 +1,87 @@
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const BASE=process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18866',OUT=process.env.EATTODAY_TEST_OUTPUT||'D:/EatToday-test-output';
+fs.mkdirSync(OUT,{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({channel:process.env.PLAYWRIGHT_CHANNEL||'msedge',headless:true});
+ const result={checks:[],layouts:[],errors:[]};
+ try{
+ async function state(p){return p.evaluate(()=>({id:room.id,phase:room.phase,snapshot_version:room.snapshot_version,plan_version:room.plan_version,round_id:room.round_id,plans:room.plans,votes:room.votes,feedback:room.feedback,requests:room.requests,history:room.history,members:room.members,limit:room.limit}));}
+ async function clickDone(p,id){await p.click('#'+id);await p.waitForFunction(id=>!document.getElementById(id).disabled,id);}
+ async function synced(p){await p.waitForFunction(()=>roomOnline&&!roomBusy);await p.evaluate(async()=>await refresh());}
+ async function screenshot(p,name,fullPage=false){await p.waitForSelector('#toast',{state:'hidden'});await p.screenshot({path:path.join(OUT,name+'.png'),fullPage});}
+ async function layout(p,label){
+  await p.evaluate(()=>window.scrollTo(0,0));
+  const m=await p.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth,nav:document.querySelector('nav').getBoundingClientRect().toJSON(),main:document.querySelector('main').getBoundingClientRect().toJSON(),room:document.getElementById('room').getBoundingClientRect().toJSON(),cards:[...document.querySelectorAll('#room .plan-card')].map(c=>c.getBoundingClientRect().toJSON())}));
+  assert.ok(m.document<=m.viewport+1,label+' horizontal overflow '+JSON.stringify(m));result.layouts.push({label,...m});
+ }
+ async function createUser(n,width=1440,height=1000){
+  const p=await browser.newPage({viewport:{width,height}});p.setDefaultTimeout(12000);p.on('pageerror',e=>result.errors.push(e.message));
+  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.waitForSelector('#account:has-text("退出")');await p.evaluate(async()=>await health());return p;
+ }
+ const a=await createUser('owner'),b=await createUser('member',390,844);
+ await layout(b,'mobile personal');await b.click('[data-page=health]');await b.waitForSelector('#analysis svg');await layout(b,'mobile health');await b.click('[data-page=personal]');await layout(a,'desktop personal');await screenshot(a,'desktop-personal');
+ await a.click('#suggest');await a.fill('#taste','清淡');await a.click('#goSuggest');await a.waitForSelector('#resultList article');await layout(a,'desktop recommendation dialog');await a.locator('#resultList article').first().getByRole('button',{name:'就选它了',exact:true}).click();await a.fill('#portion','150');await clickDone(a,'confirmPortion');await a.waitForSelector('#portionDlg',{state:'hidden'});result.checks.push('新版个人推荐及份量记录保持可用');
+ await a.click('#shuffle');await a.click('#goShuffle');await a.waitForFunction(()=>document.querySelectorAll('#wheel path').length===8);await a.click('#spin');await a.waitForSelector('#wheelResult article');await a.evaluate(()=>closeDialogs());result.checks.push('转盘与候选结果保持可用');
+ await a.click('[data-page=health]');await a.waitForSelector('#analysis svg');await layout(a,'desktop health');await screenshot(a,'desktop-health');
+ await a.click('[data-page=group]');await b.click('[data-page=group]');await layout(b,'mobile lobby');await layout(a,'desktop lobby');await screenshot(a,'desktop-lobby');
+ await a.fill('#roomName','周末聚餐 · 一起选一桌');await clickDone(a,'create');await synced(a);assert.equal((await state(a)).phase,'已创建');
+ await a.fill('#rtaste','清淡');await a.fill('#ravoid','花生');await a.fill('#limit','60');await clickDone(a,'submit');await synced(a);assert.equal((await state(a)).phase,'反馈中');
+ const code=await a.evaluate(()=>room.invite_code);await b.fill('#code',code);await clickDone(b,'join');await synced(b);await a.waitForFunction(()=>Object.keys(room.members).length===2);
+ assert.equal(await b.locator('#openRoomSettings').isVisible(),false);assert.equal(await b.locator('#change').isVisible(),false);result.checks.push('非房主不显示房间设置入口');
+ // Verify server remains authoritative even when a request bypasses the hidden controls.
+ const forbidden=await b.evaluate(async()=>{const r=await fetch('/api/v1/rooms/'+room.id,{method:'PATCH',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:JSON.stringify({budget:500})});return r.status});assert.equal(forbidden,403);result.checks.push('服务端拒绝成员越权设置（403）');
+ await b.fill('#rtaste','偏辣');await b.fill('#ravoid','虾');await b.fill('#limit','50');await clickDone(b,'submit');await a.waitForFunction(()=>Object.values(room.members).filter(m=>m.submitted).length===2);await synced(a);
+ assert.equal((await state(a)).limit,10000);result.checks.push('双方条件广播与最低人均预算合并');
+ // Owner settings are real backend updates, distinct from the create form.
+ await a.click('#openRoomSettings');await a.fill('#editCost','180');await a.fill('#editCount','3');await a.fill('#editSize','4');await clickDone(a,'change');await a.waitForSelector('#roomSettingsDlg',{state:'hidden'});
+ await b.waitForFunction(()=>room.count===3&&room.budget===18000&&room.max_members===4);result.checks.push('房间设置与另一个客户端快照一致');
+ // An unrelated vote/feedback event must not overwrite a condition draft.
+ await b.fill('#rtaste','正在编辑的草稿');
+ await a.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>!roomBusy);await b.waitForFunction(()=>Object.keys(room.feedback).length>0);assert.equal(await b.inputValue('#rtaste'),'正在编辑的草稿');result.checks.push('无关广播保留未提交草稿');
+ await b.reload();await b.click('[data-page=group]');await synced(b);assert.equal(await b.inputValue('#rtaste'),'偏辣');assert.equal(await b.inputValue('#ravoid'),'虾');assert.equal(await b.inputValue('#limit'),'50');result.checks.push('整页刷新回填本人服务端条件');
+ // Fail an approval that cannot be included; audit and plan version must remain untouched.
+ const impossible=await a.evaluate(()=>catalog.find(d=>d.price>room.limit||!d.ingredients.length||d.ingredients.includes('花生')||d.ingredients.includes('虾')).id);
+ await b.selectOption('#reqDish',String(impossible));await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===1);await synced(a);
+ const beforeFailure=await state(a);await a.locator('#roomRequests button').first().click();await a.fill('#reviewReason','测试失败审批回滚');await a.click('#approveRequest');await a.waitForSelector('#requestReviewDlg .dlg-error');
+ assert.equal((await state(a)).plan_version,beforeFailure.plan_version);assert.equal((await state(a)).requests[0].status,'待处理');await a.click('#rejectRequest');await a.waitForSelector('#requestReviewDlg',{state:'hidden'});await b.waitForFunction(()=>room.requests[0].status==='已拒绝');result.checks.push('失败批准不推进状态，拒绝原因可回读');
+ const possible=await b.evaluate(()=>room.plans[0].items[0].id);await b.selectOption('#reqDish',String(possible));await clickDone(b,'reqAdd');await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===2);await synced(a);assert.equal((await state(a)).requests.length,2);
+ await a.locator('#roomRequests [data-request-id="2"] button').click();await a.fill('#reviewReason','大家都可以接受这道菜');await clickDone(a,'approveRequest');await a.waitForSelector('#requestReviewDlg',{state:'hidden'});await b.waitForFunction(()=>room.requests.some(r=>r.id===2&&r.status==='已批准'));result.checks.push('同成员同菜不重复，批准后保留说明并重算');
+ const backend=await a.evaluate(async()=>await api('rooms/'+room.id+'/snapshot'));const amounts=await a.locator('#room .plan-cost').allTextContents();assert.equal(amounts.length,backend.plans.length);
+ assert.equal(await a.locator('#room .plan-item').count(),backend.plans.reduce((n,p)=>n+p.items.length,0));result.checks.push('方案数、逐菜明细与服务端一致');
+ for(const [w,h,label] of [[1440,1000,'desktop'],[1920,1080,'wide'],[1024,768,'tablet-landscape'],[768,1024,'tablet-portrait'],[390,844,'mobile'],[320,740,'small-mobile']]){await a.setViewportSize({width:w,height:h});await layout(a,label+' room');await screenshot(a,label+'-room',w===1440);}
+ await a.setViewportSize({width:1440,height:1000});await b.setViewportSize({width:390,height:844});
+ await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ assert.equal((await state(a)).phase,'投票中');assert.ok(await b.locator('[data-vote-plan]').count()>=2);
+ await b.locator('[data-vote-plan="1"]').click();await b.waitForFunction(()=>!roomBusy&&room.votes[String(user.id)]===1);await a.waitForFunction(()=>Object.values(room.votes).includes(1));assert.equal(await b.locator('[data-vote-plan="1"]').textContent(),'已投这套');assert.equal(await b.locator('[data-vote-plan="1"]').isDisabled(),true);
+ await b.locator('[data-vote-plan="2"]').click();await b.waitForFunction(()=>!roomBusy&&room.votes[String(user.id)]===2);await a.waitForFunction(()=>Object.values(room.votes).includes(2));assert.equal(await b.locator('[data-vote-plan="2"]').textContent(),'已投这套');
+ assert.equal(Object.values((await state(a)).votes).filter(x=>x===2).length,1);result.checks.push('投票与改票：仅保留最新选择，双方一致');
+ await a.locator('[data-vote-plan="2"]').click();await a.waitForFunction(()=>!roomBusy&&Object.keys(room.votes).length===2);await screenshot(a,'desktop-voting',true);await screenshot(b,'mobile-voting');
+ await a.getByRole('button',{name:'结束投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='已确认');assert.equal(await b.getByRole('button',{name:'确认并保存',exact:true}).count(),0);
+ await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForFunction(()=>room.phase==='已保存');assert.equal(await b.locator('#submit').isDisabled(),true);await a.waitForSelector('#historySection',{state:'visible'});result.checks.push('最高票确认与保存仅房主可操作，清单双方持久化');
+ await screenshot(a,'desktop-saved',true);await screenshot(b,'mobile-saved',true);
+ const savedVersion=(await state(b)).plan_version;
+ await a.getByRole('button',{name:'开启下一轮',exact:true}).click();await b.waitForFunction(version=>room.plan_version>version,savedVersion);assert.equal((await state(b)).history.length,1);result.checks.push('开启下一轮保留历史');
+ // Empty and tied ballots must follow backend phases, including winner-only confirmation.
+ await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.getByRole('button',{name:'结束投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='反馈中');assert.equal((await state(b)).history.length,1);result.checks.push('空票结束回到反馈阶段，历史不丢失');
+ await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.locator('[data-vote-plan="1"]').click();await a.waitForFunction(()=>!roomBusy);await b.waitForFunction(()=>Object.keys(room.votes).length===1);
+ await b.locator('[data-vote-plan="2"]').click();await b.waitForFunction(()=>!roomBusy);await a.waitForFunction(()=>Object.keys(room.votes).length===2);
+ await a.getByRole('button',{name:'结束投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='已确认');assert.equal(await a.getByRole('button',{name:'确认并保存',exact:true}).count(),2);assert.equal(await b.getByRole('button',{name:'确认并保存',exact:true}).count(),0);
+ await a.locator('#room [data-plan-id="2"]').getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForFunction(()=>room.phase==='已保存');assert.equal((await state(b)).history.length,2);result.checks.push('平票仅最高票方案允许房主保存');
+ await a.getByRole('button',{name:'开启下一轮',exact:true}).click();await b.waitForFunction(()=>room.phase==='反馈中');
+ const oldPlanVersion=(await state(b)).plan_version,oldRound=(await state(b)).round_id;
+ await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.click('#regenerateRoom');await b.waitForFunction(v=>room.phase==='反馈中'&&room.plan_version>v,oldPlanVersion);
+ const stale=await b.evaluate(async data=>{const r=await fetch('/api/v1/rooms/'+room.id+'/votes/me',{method:'PUT',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:JSON.stringify({plan_version:data.version,round_id:data.round+1,plan_id:1})});return r.status},{version:oldPlanVersion,round:oldRound});assert.equal(stale,409);assert.equal(Object.keys((await state(b)).votes).length,0);result.checks.push('重新生成使旧轮次失效，服务端409拒绝旧票');
+
+ // Actual network outage: action controls must be disabled, then recover by server snapshot.
+ await b.context().setOffline(true);await b.evaluate(()=>ws.close());await b.waitForFunction(()=>!roomOnline);assert.equal(await b.locator('#submit').isDisabled(),true);assert.equal(await b.locator('#reqAdd').isDisabled(),true);
+ await b.context().setOffline(false);await b.waitForFunction(()=>roomOnline,{},{timeout:15000});await synced(b);result.checks.push('离线阻止写操作，重连重新读取服务端快照');
+ await a.click('#switchRoom');assert.equal(await a.locator('#roomLobby').isVisible(),true);await a.click('#returnRoom');assert.equal(await a.locator('#roomWorkspace').isVisible(),true);result.checks.push('大厅与当前房间切换不伪装退出成员');
+ assert.equal(result.errors.length,0,result.errors.join('\n'));
+ result.passed=true;console.log('PASS',JSON.stringify(result,null,2));
+ }catch(e){result.passed=false;result.failure=e.stack;console.error(e);throw e}
+ finally{fs.writeFileSync(path.join(OUT,'desktop-room-results.json'),JSON.stringify(result,null,2));await browser.close()}
+})().catch(()=>{process.exitCode=1});

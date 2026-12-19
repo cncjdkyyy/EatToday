@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=6">
-<header><b>◒ 今天吃啥</b><button id="account">登录 / 注册</button></header>
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=7">
+<header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true">◒</span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
 <div class="hero"><small>一人食 · 随心选</small><h1>今天，想吃点什么？</h1>
@@ -9,21 +9,39 @@
 </div>
 <div id="today" class="card"></div>
 </section>
-<section id="group" hidden><h1>今晚一起吃</h1>
-<div class="hero"><input id="roomName" placeholder="聚餐名称" value="周末聚餐"><div class="row"><label>人数上限<input id="size" type="number" value="8"></label><label>总预算 ￥<input id="cost" type="number" value="200"></label><label>菜品数<input id="num" type="number" value="4"></label></div>
-<div class="row"><button id="create" class="primary">创建房间</button><button id="change">更新设置</button></div>
-<div class="row"><input id="code" placeholder="输入邀请码"><button id="join">加入</button></div></div>
-<div id="sync"></div><div id="info"></div>
-<details open><summary>我的本次条件</summary><input id="rtaste" placeholder="口味"><input id="ravoid" placeholder="额外忌口"><input type="number" id="limit" placeholder="人均上限（选填）"><button id="submit">提交并重算</button></details>
-<details><summary>申请加菜</summary><select id="reqDish"></select><button id="reqAdd">申请加入聚餐</button></details>
-<div id="room"></div></section>
+<section id="group" hidden>
+<div class="page-heading"><div><span class="eyebrow">一起吃饭，一起决定</span><h1>多人选餐</h1><p>收集每个人的想法，选出这一桌的好味道。</p></div><div class="page-heading-actions"><button id="returnRoom" class="ghost" hidden>返回当前房间</button><span class="feature-pill">实时协同 · 每人一票</span></div></div>
+<div id="roomLobby" class="room-lobby">
+ <article class="lobby-card"><span class="card-kicker">发起一桌</span><h2>今天，约大家一起吃</h2><p>设好预算和菜品数，再邀请朋友加入。</p>
+  <label for="roomName">聚餐名称</label><input id="roomName" maxlength="64" value="周末聚餐" placeholder="给这一餐起个名字">
+  <div class="field-grid"><label>人数上限<input id="size" type="number" min="1" max="8" value="8"></label><label>整桌预算（元）<input id="cost" type="number" min="0.01" step="0.01" value="200"></label><label>菜品数<input id="num" type="number" min="1" max="8" value="4"></label></div>
+  <button id="create" class="primary wide">创建房间</button><p class="hint">最多 8 人、8 道菜，生成的方案始终遵守预算和忌口。</p>
+ </article>
+ <article class="lobby-card join-card"><span class="card-kicker">加入朋友</span><h2>已经收到邀请？</h2><p>输入朋友分享的邀请码，加入同一间聚餐房。</p><label for="code">房间邀请码</label><input id="code" class="invite-input" maxlength="16" placeholder="例如 A1B2C3" autocomplete="off"><button id="join" class="primary wide">加入房间</button><div class="join-steps"><p><span>01</span> 填写自己的口味和忌口</p><p><span>02</span> 比较方案，表达喜欢与反对</p><p><span>03</span> 投一票，保存这次点餐清单</p></div></article>
+</div>
+<div id="roomWorkspace" hidden>
+ <div class="room-topbar"><div><div class="inline-labels"><span id="roomRole" class="badge"></span><span id="sync" class="connection-state" role="status" aria-live="polite">同步中</span></div><h2 id="activeRoomName"></h2><p id="roomSubtitle"></p></div><div class="room-tools"><button id="regenerateRoom" class="ghost" data-room-action="true" hidden title="重新生成候选并重置本轮反馈和投票，保留历史清单">重新生成</button><button id="jumpConditions" class="ghost">我的条件</button><button id="copyInvite" class="ghost">复制邀请码</button><button id="refreshRoom" class="ghost">刷新</button><button id="switchRoom" class="ghost">切换房间</button></div></div>
+ <ol id="roomSteps" class="room-steps" aria-label="聚餐进度"></ol>
+ <div class="room-layout"><aside class="room-sidebar">
+  <article class="room-panel"><div class="panel-heading"><h3>这一桌的约定</h3><button id="openRoomSettings" class="text-button" hidden>调整</button></div><dl id="roomFacts" class="room-facts"></dl><div id="info" class="room-members"></div></article>
+  <article class="room-panel"><div class="panel-heading"><h3>我的本次条件</h3><span id="myConditionState" class="badge"></span></div><p id="conditionHelp" class="hint"></p><fieldset id="conditionFields"><label for="rtaste">口味偏好</label><input id="rtaste" placeholder="如 清淡、偏辣"><label for="ravoid">本次额外忌口</label><input id="ravoid" placeholder="如 花生、虾"><label for="limit">人均预算上限（元，可选）</label><input type="number" id="limit" min="0.01" step="0.01" placeholder="不填写则遵守整桌预算"><button id="submit" class="primary wide">提交并重算</button></fieldset></article>
+  <article id="requestComposer" class="room-panel"><div class="panel-heading"><h3>想再加一道？</h3><span class="badge neutral">房主审批</span></div><p class="hint">批准后会重算方案，仍须满足大家的预算和忌口。</p><label class="sr-only" for="reqDish">申请菜品</label><select id="reqDish"></select><button id="reqAdd" class="wide">申请加入聚餐</button><p id="requestHelp" class="hint"></p></article>
+ </aside><div class="room-main">
+  <div id="roomNext" class="next-action" role="status" aria-live="polite"></div>
+  <div class="workspace-heading"><div><span class="eyebrow">一起比较，再做决定</span><h2 id="plansHeading">本轮候选方案</h2></div><span id="plansMeta" class="hint"></span></div>
+  <div id="room" class="plan-grid"></div>
+  <div id="requestSection" class="workspace-section" hidden><div class="workspace-heading"><h2>加菜申请</h2><span id="requestCount" class="hint"></span></div><div id="roomRequests" class="request-list"></div></div>
+  <div id="historySection" class="workspace-section" hidden><div class="workspace-heading"><h2>已保存清单</h2><span class="hint">每一轮的决定，都留在这里</span></div><div id="roomHistory" class="history-list"></div></div>
+ </div></div>
+</div>
+</section>
 <section id="health" hidden><h1>我的饮食</h1>
 <div class="hero"><input id="day" type="date"><div class="row"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
 <h2>营养分析</h2><div id="analysis" class="card"></div>
 <h2>当日记录</h2><div id="records"></div>
 <h2>我的收藏</h2><div id="stars"></div></section>
 </main>
-<nav><button data-page="personal" class="active">个人选餐</button><button data-page="group">多人选餐</button><button data-page="health">健康管理</button></nav>
+<nav class="main-nav" aria-label="主要导航"><span class="nav-heading">每一餐的灵感</span><button data-page="personal" class="active"><span class="nav-symbol" aria-hidden="true">◉</span>个人选餐<span class="nav-caption">选一道，合你心意</span></button><button data-page="group"><span class="nav-symbol" aria-hidden="true">◈</span>多人选餐<span class="nav-caption">这一桌，一起决定</span></button><button data-page="health"><span class="nav-symbol" aria-hidden="true">▤</span>健康管理<span class="nav-caption">记下来，吃得均衡</span></button><div class="nav-footnote">好好吃饭<br>也是认真生活的一部分。</div></nav>
 
 <dialog id="auth"><h2>欢迎入席</h2><input id="name" placeholder="用户名" autocomplete="username"><input id="pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password"><div class="row"><button id="login" class="primary">登录</button><button id="register">注册</button><button id="close">取消</button></div><p id="authMsg"></p></dialog>
 
@@ -69,4 +87,6 @@
 <p class="hint">保存后可在“健康管理”里修改份量或删除。</p>
 <div class="row"><button class="primary" id="confirmPortion">确认记录</button><button class="ghost" data-close>取消</button></div></dialog>
 
-<div id="toast" hidden></div><script src="/ui/app.js?v=6"></script></html>
+<dialog id="roomSettingsDlg" class="sheet"><div class="dlg-head"><h2>调整房间设置</h2><button class="ghost" data-close>关闭</button></div><p class="hint">更新后会重新生成候选方案，并重置本轮反馈与投票。</p><label>整桌预算（元）<input id="editCost" type="number" min="0.01" step="0.01"></label><div class="field-grid two"><label>人数上限<input id="editSize" type="number" min="1" max="8"></label><label>菜品数<input id="editCount" type="number" min="1" max="8"></label></div><button id="change" class="primary wide">更新设置</button></dialog>
+<dialog id="requestReviewDlg" class="sheet"><div class="dlg-head"><h2>处理加菜申请</h2><button class="ghost" data-close>关闭</button></div><p id="reviewDish"></p><label for="reviewReason">处理说明（可选）</label><textarea id="reviewReason" maxlength="500" placeholder="给申请的朋友留一句说明"></textarea><div class="row"><button id="rejectRequest" class="ghost">拒绝申请</button><button id="approveRequest" class="primary">批准并重算</button></div></dialog>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=7"></script></html>

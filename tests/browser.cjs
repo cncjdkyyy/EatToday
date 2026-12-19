@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
   const p=await browser.newPage({viewport:{width:390,height:844}});
   p.setDefaultTimeout(9000);
   p.on('pageerror',err=>errors.push(err.message));
-  await p.goto('http://127.0.0.1:18765/');
+  await p.goto(process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18765/');
   await p.click('#account');await p.fill('#name','同学'+i+Date.now().toString().slice(-6));await p.fill('#pass','demoonly');await p.click('#register');
   await p.waitForSelector('#account:has-text("退出")');return p
  }
@@ -40,8 +40,8 @@ const {chromium}=require('playwright');
  // 多人选餐
  for(const p of [a,b])await p.click('[data-page=group]');
  await a.click('#create');await a.waitForSelector('#sync:has-text("已同步")');await b.fill('#code',await a.inputValue('#code'));await b.click('#join');await b.waitForSelector('#sync:has-text("已同步")');
- await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#info:has-text("100.00")');
- await a.click('text=发起投票');await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:'docs/room.png'});await a.click('text=结束投票');await a.click('text=确认并保存');await b.waitForSelector('text=已保存清单');
+ await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
+ await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:'docs/room.png'});await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForSelector('text=已保存清单');
  if(errors.length)throw Error(errors.join(','));
  console.log('PASS Edge x2: signup, preferences dialog, recommendation dialog, portion, health charts, wheel, text/ocr record, join, cap, vote, save')
  }finally{await browser.close()}
