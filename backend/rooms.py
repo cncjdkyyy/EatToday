@@ -77,11 +77,11 @@ def constraints(s):
     return dict(
         budget=cap,
         avoid=sum([m["avoid"] for m in members], []),
-        taste=sum([m["taste"] for m in members], []),
+        member_preferences=[dict(taste=m["taste"]) for m in members],
     )
 
 
-def refresh(s, db):
+def refresh(s, db, preserve_requests=False):
     p = constraints(s)
     s.update(
         limit=p["budget"],
@@ -89,9 +89,12 @@ def refresh(s, db):
         votes={},
         feedback={},
         winners=[],
-        requests=[],
         phase="收集中",
     )
+    if not preserve_requests:
+        for item in s["requests"]:
+            if item["status"] == "待处理":
+                item.update(status="已失效", reason="房间条件或方案已变更")
     s.update(generate(menu(db), p, s["count"], s["required"]))
     if s["plans"]:
         s["phase"] = "反馈中"
@@ -268,22 +271,33 @@ async def change(
             s["feedback"][f"{uid}:{b.dish_id}"] = b.type
         elif op == "add-requests":
             check(b.dish_id in [d["id"] for d in menu(db)])
+            if b.dish_id in s["required"] or any(
+                x["member"] == uid and x["dish_id"] == b.dish_id
+                and x["status"] == "待处理" for x in s["requests"]
+            ):
+                return ok(snapshot(r, u.id))
             s["requests"].append(
                 dict(
-                    id=len(s["requests"]) + 1,
+                    id=max((x["id"] for x in s["requests"]), default=0) + 1,
+                    plan_version=s["plan_version"],
                     dish_id=b.dish_id,
                     member=uid,
                     status="待处理",
                 )
             )
         else:
-            check(request_id and 1 <= request_id <= len(s["requests"]))
-            item = s["requests"][request_id - 1]
+            item = next((x for x in s["requests"] if x["id"] == request_id), None)
+            check(item, "加菜申请不存在", 404)
             check(item["status"] == "待处理" and b.type in ("approve", "reject"))
             if b.type == "approve":
-                s["required"].append(item["dish_id"])
-                refresh(s, db)
+                if item["dish_id"] not in s["required"]:
+                    s["required"].append(item["dish_id"])
+                item.update(status="已批准", reason=b.reason)
+                refresh(s, db, preserve_requests=True)
                 check(s["plans"], "加入后超出预算")
+                for other in s["requests"]:
+                    if other["dish_id"] == item["dish_id"] and other["status"] == "待处理":
+                        other.update(status="已批准", reason="同菜品申请已获批准")
             else:
                 item.update(status="已拒绝", reason=b.reason)
     return await commit(db, r, u, s)
