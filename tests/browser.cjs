@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
@@ -11,26 +12,69 @@ const {chromium}=require('playwright');
   await p.click('#account');await p.fill('#name','同学'+i+Date.now().toString().slice(-6));await p.fill('#pass','demoonly');await p.click('#register');
   await p.waitForSelector('#account:has-text("退出")');return p
  }
+ const guest=await browser.newPage({viewport:{width:360,height:800}});
+ await guest.goto(process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18765/');
+ assert.ok(await guest.locator('#browse').isVisible(),'游客无法浏览菜品');
+ assert.ok(await guest.evaluate(()=>document.body.scrollWidth<=innerWidth));
+ await guest.click('#browse');
+ await guest.fill('#query','宫保');await guest.fill('#ingredient','花生');
+ await guest.selectOption('#category','荤菜');await guest.fill('#cap','25');
+ await guest.waitForSelector('#menuList article',{state:'detached'});
+ await guest.fill('#cap','26');
+ await guest.waitForSelector('#menuList article:has-text("宫保鸡丁")');
+ assert.equal(await guest.locator('#menuList article').count(),1);
+ await guest.click('#menuList button.primary');await guest.waitForSelector('#auth[open]');
+ await guest.close();
  const a=await create(1),b=await create(2);
- // 首屏只有三个入口
+ await a.screenshot({path:'docs/home.png'});
+ await a.click('#combo');await a.click('#generate');
+ await a.waitForSelector('#sets article:nth-of-type(2)');
+ const plan=a.locator('#sets article').first();
+ const old=await plan.locator('.combo-items').textContent();
+ await plan.locator('.swap').first().click();
+ await plan.locator('button.apply').click();
+ await a.waitForFunction(old=>document.querySelector('#sets .combo-items').textContent!==old,old);
+ const amounts=(await plan.locator('.totals').textContent()).match(/[\d.]+/g).map(Number);
+ assert.equal(Math.round((amounts[0]+amounts[1])*100),20000);
+ const dishPrices=await plan.locator('.combo-items small').allTextContents();
+ assert.equal(dishPrices.reduce((sum,v)=>sum+Number(v.slice(1)),0),amounts[0]);
+ await a.screenshot({path:'docs/combo.png'});
+ assert.ok(await a.locator('#comboDlg [data-close]').evaluate(b=>
+  b.getBoundingClientRect().top>=b.closest('dialog').getBoundingClientRect().top
+ ),'查看方案时应能直接关闭弹窗');
+ await a.click('#comboDlg [data-close]');
  await a.waitForSelector('#suggest');await a.waitForSelector('#shuffle');await a.waitForSelector('#openRecord');
  // 为我推荐：偏好弹窗 -> 结果弹窗 -> 填写份量 -> 记入当天
  await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
+ await a.fill('#minimum','8');await a.fill('#budget','18');
  await a.fill('#taste','偏辣');await a.fill('#avoid','花生');await a.click('#save');await a.waitForSelector('#toast:has-text("偏好已保存")');
  await a.click('#goSuggest');await a.waitForSelector('#resultDlg[open] #resultList article');
- if(await a.locator('#resultList').textContent().then(t=>t.includes('￥')))throw Error('菜品卡片不应显示价格');
+ const prices=await a.locator('#resultList .price').allTextContents();
+ assert.ok(prices.length&&prices.every(x=>Number(x.slice(1))>=8&&Number(x.slice(1))<=18));
+ assert.match(await a.locator('#resultList article').first().textContent(),/kcal/);
+ await a.locator('#resultList button:has-text("收藏")').first().click();
+ await a.waitForSelector('#resultList button:has-text("取消收藏")');
  await a.screenshot({path:'docs/personal.png'});
  await a.click('#resultList article:first-child button.primary');await a.waitForSelector('#portionDlg[open]');
  await a.fill('#portion','150');await a.click('#confirmPortion');await a.waitForFunction(()=>!document.getElementById('portionDlg').open);
  await a.waitForSelector('#today:has-text("已记录")');
  await a.click('[data-page=health]');await a.waitForSelector('#records article');await a.waitForSelector('#analysis svg');await a.waitForSelector('#analysis .finding');
+ await a.waitForSelector('#stars article button:has-text("取消收藏")');
  await a.screenshot({path:'docs/health.png',fullPage:true});
  // 随机来一道：忌口弹窗 -> 转盘 -> 结果
  await a.click('[data-page=personal]');await a.click('#shuffle');await a.waitForSelector('#avoidDlg[open]');
+ assert.equal(await a.inputValue('#wheelMax'),'18');
+ await a.fill('#wheelMin','22');await a.fill('#wheelMax','22');
  await a.fill('#shuffleAvoid','花生');await a.click('#goShuffle');await a.waitForSelector('#wheelDlg[open]');
  await a.waitForSelector('#wheel path');await a.click('#spin');await a.waitForSelector('#wheelResult article',{timeout:12000});
+ assert.equal(await a.locator('#wheelResult .price').textContent(),'￥22.00');
  await a.screenshot({path:'docs/wheel.png'});
  await a.click('#wheelDlg .dlg-head [data-close]');
+ await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
+ assert.equal(await a.inputValue('#budget'),'18');
+ await a.check('#free');await a.click('#goSuggest');
+ await a.waitForSelector('#resultList .price:has-text("38.00")');
+ await a.click('#resultDlg [data-close]');
  // 文字记录
  await a.click('#openRecord');await a.waitForSelector('#recordDlg[open]');await a.fill('#meal','米饭');await a.fill('#grams','200');await a.click('#record');
  await a.waitForFunction(()=>!document.getElementById('recordDlg').open);await a.waitForSelector('#toast:has-text("已记录")');
@@ -43,6 +87,6 @@ const {chromium}=require('playwright');
  await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
  await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:'docs/room.png'});await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForSelector('text=已保存清单');
  if(errors.length)throw Error(errors.join(','));
- console.log('PASS Edge x2: signup, preferences dialog, recommendation dialog, portion, health charts, wheel, text/ocr record, join, cap, vote, save')
+ console.log('PASS Edge: guest search, combo swap, signup, budget, favorites, recommendations, portion, health charts, wheel, text/ocr record, join, cap, vote, save')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

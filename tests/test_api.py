@@ -59,6 +59,34 @@ def test_auth(client):
     call(client, "auth/login", body | dict(password="xxxxxx"), status=401)
 
 
+def test_edit_taste_preserves_budget(client):
+    h = signup(client)
+    path = "users/me/preferences"
+    call(client, path, dict(minimum=8, budget=18), h, "PUT")
+    p = call(client, path, dict(taste=["偏辣"]), h, "PUT")
+    assert (p["minimum"], p["budget"]) == (8, 18)
+    call(client, path, dict(minimum=19), h, "PUT", 400)
+    for endpoint, key in [("recommendations", "items"), ("recommendations/random", "candidates")]:
+        rows = call(client, endpoint, dict(slices=8), h)[key]
+        assert rows and all(800 <= d["price"] <= 1800 for d in rows)
+
+
+def test_unlimited_does_not_override_explicit_budget(client):
+    h = signup(client)
+    call(client, "users/me/preferences", dict(no_budget=True, budget=30), h, "PUT")
+    assert len(call(client, "recommendations", {}, h)["items"]) == 100
+    assert not call(client, "recommendations", dict(budget=1), h)["items"]
+
+
+def test_set_has_independent_budget_and_safe_swaps(client):
+    h = signup(client)
+    call(client, "users/me/preferences", dict(minimum=60, budget=80), h, "PUT")
+    result = call(client, "meal-plans", dict(budget=50, count=3, avoid=["花生"]), h)
+    assert result["plans"] and all(p["total"] <= 5000 for p in result["plans"])
+    allowed = {d["id"] for d in seed() if eligible(d, ["花生"])}
+    assert result["candidates"] and all(d["id"] in allowed for d in result["candidates"])
+
+
 def test_a1(client, a):
     call(client, "users/me/restrictions?ingredient=花生", {}, a)
     call(client, "users/me/preferences", dict(taste=["偏辣"], budget=30), a, "PUT")

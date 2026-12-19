@@ -248,3 +248,44 @@ dialog.full { width:min(90vw,800px); }
 @media(max-width:767px) {
  .room-layout{display:flex;flex-direction:column}.room-main{order:1;width:100%}.room-sidebar{order:2;width:100%}.room-topbar{gap:8px}.room-tools{gap:5px}.room-tools button{padding:7px 9px}.room-steps{margin-bottom:16px}.page-heading{margin-bottom:16px}.room-main>.next-action{margin-top:0}.plan-items{padding:0 18px}
 }
+
+/* 个人选餐、菜单和套餐 */
+.tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.tools button { margin: 0; padding: 15px; text-align: left; border-radius: 18px; white-space: normal; font-size: 17px; background: #dfede2; }
+.tools button + button { background: #f2e9d8; color: #73471a; }
+.tools small { font-size: 12px; font-weight: 400; margin: 3px 0 0; color: inherit; }
+.price { color: #975322; font-size: 17px; white-space: nowrap; }
+.limits { margin: 8px 0; padding: 12px; border-radius: 15px; background: #f1f6f1; }
+.limits b { font-size: 14px; }
+.limits .row:first-child label { flex: none; display: flex; align-items: center; gap: 6px; }
+.limits input[type=checkbox] { width: 17px; height: 17px; accent-color: #175845; }
+.limits input:disabled { opacity: .45; }
+#menuDlg, #comboDlg { background: #f2f6f1; }
+:is(#menuDlg,#comboDlg,#resultDlg) { scroll-padding-top: 72px; padding-top: 0; }
+:is(#menuDlg,#comboDlg,#resultDlg) > .dlg-head {
+ position: sticky; top: 0; z-index: 2; margin: 0 -18px;
+ padding: 12px 18px; background: inherit; border-bottom: 1px solid #dae6dd;
+}
+#menuDlg .ghost { background: #e2ece2; padding: 6px 12px; font-size: 13px; }
+#filters input, #filters select, #comboFields input { padding: 10px; font-size: 14px; }
+#generate { width: 100%; }
+.totals { color: #175845; font-weight: 650; background: #eef6ee; padding: 9px; border-radius: 10px; }
+.combo-items .row { border-bottom: 1px solid #e5eee6; padding: 3px 0; }
+.combo-items small { margin-left: auto; }
+.combo-items .swap { margin-right: 0; padding: 6px 12px; }
+@media(max-width:380px) {
+ .tools button { padding: 12px 9px; }
+ .tools small { font-size: 11px; }
+ :is(#comboDlg,#menuDlg,#prefDlg,#avoidDlg) button { padding-inline: 10px; font-size: 14px; }
+ #personal .hero .row button { padding-inline: 6px; font-size: 15px; }
+
+}
+
+@media (min-width:1101px) {
+ #personal .tools { grid-column:1/-1; grid-row:2; }
+ #personal .tools button { padding:22px 26px; }
+}
+@media (min-width:768px) {
+ #menuList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+ #menuList article { margin:0; }
+}
