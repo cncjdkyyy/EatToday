@@ -11,6 +11,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import declarative_base, sessionmaker
 from .rules import seed, check
+from .nutrition import table as nutrition_table
 
 Base = declarative_base()
 
@@ -88,11 +89,12 @@ def init():
         if not db.scalar(select(Dish.id)):
             db.add_all(Dish(**d) for d in seed())
             db.flush()
-        for dish in db.scalars(select(Dish).filter_by(name="米饭")):
-            if not dish.nutrition:
-                dish.nutrition = dict(
-                    energy_kcal=116, source="北京市卫健委《喝粥有营养吗？》2024-11-21"
-                )
+        table = nutrition_table()
+        for dish in db.scalars(select(Dish)):
+            current = dish.nutrition or {}
+            target = table.get(dish.name)
+            if target and any(current.get(k) is None for k in ("source", "protein_g", "fat_g", "carbs_g")):
+                dish.nutrition = target
 
 
 def menu(db):

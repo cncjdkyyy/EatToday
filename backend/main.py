@@ -1,4 +1,4 @@
-import hashlib, secrets, time, logging
+import hashlib, secrets, time, logging, random
 from datetime import date, timedelta
 from collections import Counter
 from contextlib import asynccontextmanager
@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 from .store import init, User, Token, Dish, Record, Favorite, session, owned, menu
 from .rules import check, money, rank, generate, random_one, plan, canonical
+from . import nutrition
 
 
 @asynccontextmanager
@@ -127,6 +128,8 @@ class Choice(Pref):
     avoid: list[str] = []
     count: int = Field(4, ge=1, le=8)
     people: int = Field(1, ge=1, le=8)
+    no_budget: bool = False
+    slices: int = Field(1, ge=1, le=8)
 
 
 class Replacement(Choice):
@@ -140,6 +143,8 @@ def params(u, b):
     p["budget"] = money(p["budget"])
     p["min"] = money(p["minimum"], True)
     check(p["min"] <= p["budget"], "最低预算不能高于上限")
+    if p.pop("no_budget", False):
+        p["unlimited"] = True
     p["avoid"] = u.restrictions + p.get("avoid", [])
     return p
 
@@ -204,15 +209,54 @@ def detail(i: int, db=DB):
     return ok(item)
 
 
+def nutrition_rows(db, u):
+    """当前用户全部饮食记录，附带营养数值。"""
+    dishes = {d["id"]: d for d in menu(db)}
+    return [nutrition.enrich(r, dishes) for r in records(None, u, db)["data"]]
+
+
+def today_advice(db, u):
+    rows = [r for r in nutrition_rows(db, u) if r["record_date"] == date.today().isoformat()]
+    result = nutrition.analyze(rows, (u.preferences or {}).get("target"))
+    return nutrition.advice(result)
+
+
 @api.post("/recommendations")
 def rec(b: Choice, u=Me, db=DB):
     items = rank(menu(db), params(u, b))
-    return ok(dict(items=items, message="" if items else "无匹配，请检查预算和忌口"))
+    specs = today_advice(db, u) if items else []
+    if specs:
+        boosted = []
+        for item in items:
+            labels = [s["label"] for s in specs if nutrition.matches(s["key"], item)]
+            if labels:
+                item = dict(
+                    item,
+                    score=round(item["score"] + sum(s["weight"] for s in specs if s["label"] in labels), 3),
+                    tags=labels,
+                    reason=(" · ".join(labels) if item["reason"] == "综合推荐" else item["reason"] + " · " + " · ".join(labels)),
+                )
+            boosted.append(item)
+        items = sorted(boosted, key=lambda d: -d["score"])
+    return ok(
+        dict(
+            items=items,
+            advice=[s["text"] for s in specs],
+            message="" if items else "无匹配，请调整口味或忌口条件",
+        )
+    )
 
 
 @api.post("/recommendations/random")
 def pick(b: Choice, u=Me, db=DB):
-    return ok(random_one(rank(menu(db), params(u, b))))
+    rows = rank(menu(db), params(u, b))
+    advice = [s["text"] for s in today_advice(db, u)]
+    if b.slices == 1:
+        return ok(dict(random_one(rows), advice=advice))
+    check(rows, "无符合忌口的菜品，请调整条件")
+    n = min(b.slices, len(rows))
+    candidates = random.sample(rows, n)
+    return ok(dict(pick=random.choice(candidates), candidates=candidates, advice=advice))
 
 
 @api.post("/meal-plans")
@@ -271,15 +315,21 @@ def fill(db, r, b):
     check(d if b.dish_id is not None else b.dish_name.strip(), "请选择菜品或填写菜名")
     n = d.nutrition if d else None
     r.record_date = b.record_date.isoformat()
+
+    def per(key):
+        value = n.get(key) if n and n.get("source") else None
+        return round(value * b.portion / 100, 1) if value is not None else None
+
     r.details = dict(
         dish_id=b.dish_id,
         dish_name=d.name if d else b.dish_name,
         category=d.category if d else b.category or "未分类",
         portion=b.portion,
-        estimated_kcal=round(n["energy_kcal"] * b.portion / 100, 1)
-        if n and n.get("source") and n.get("energy_kcal") is not None
-        else None,
-        source=n.get("source") if n else None,
+        estimated_kcal=per("energy_kcal"),
+        protein_g=per("protein_g"),
+        fat_g=per("fat_g"),
+        carbs_g=per("carbs_g"),
+        source=n.get("source") if n and n.get("source") else None,
     )
     db.add(r)
     db.commit()
@@ -342,6 +392,16 @@ def summary(day: date, days: int = 1, u=Me, db=DB):
             sources=sorted({r["source"] for r in rows if r["source"]}),
         )
     )
+
+
+@api.get("/records/analysis")
+def record_analysis(day: date, u=Me, db=DB):
+    rows = nutrition_rows(db, u)
+    today = [r for r in rows if r["record_date"] == day.isoformat()]
+    result = nutrition.analyze(today, (u.preferences or {}).get("target"))
+    result["trend"] = nutrition.trend(rows, day, 7)
+    result["day"] = day.isoformat()
+    return ok(result)
 
 
 from . import rooms, ocr

@@ -186,7 +186,7 @@ def test_a5(client, a, b):
     assert call(client, summary, h=a)["categories"] == {"荤菜": 2}
     call(client, path, h=a, method="DELETE")
     assert call(client, summary, h=a)["count"] == 1
-    assert call(client, summary, h=a)["estimated_kcal"] is None
+    assert call(client, summary, h=a)["estimated_kcal"] == 186.0
 
 
 def test_star(client, b):
@@ -229,6 +229,74 @@ def test_nutrition(client, b):
     call(client, "records", dict(record_date=day, dish_id=61, portion=150), b)
     r = call(client, "records/summary?days=7&day=" + day, h=b)
     assert r["estimated_kcal"] == 174 and r["sources"]
+
+
+def test_nutrition_data_all_dishes(client):
+    from backend.nutrition import table, RICE_SOURCE
+
+    rows = table()
+    dishes = call(client, "dishes")
+    assert len(dishes) == 100
+    for d in dishes:
+        n = d["nutrition"]
+        assert n and n["source"]
+        for k in ("energy_kcal", "protein_g", "fat_g", "carbs_g"):
+            assert n[k] is not None and n[k] >= 0
+    assert rows["米饭"]["source"] == RICE_SOURCE
+
+
+def test_analysis_trend_and_missing(client):
+    h = signup(client)
+    day = str(date.today())
+    empty = call(client, "records/analysis?day=" + day, h=h)
+    assert empty["count"] == 0 and not empty["findings"] and empty["suggestions"]
+    assert len(empty["trend"]) == 7 and empty["trend"][-1]["date"] == day
+    call(client, "records", dict(record_date=day, dish_id=2, portion=200), h)
+    call(client, "records", dict(record_date=day, dish_id=61, portion=200), h)
+    call(client, "records", dict(record_date=day, dish_name="自制沙拉", portion=100), h)
+    r = call(client, "records/analysis?day=" + day, h=h)
+    assert r["count"] == 3 and r["estimated_count"] == 2
+    assert r["missing"] == ["自制沙拉"]
+    assert r["totals"]["energy_kcal"] == 604.0
+    assert r["totals"]["protein_g"] == 35.2
+    levels = {f["code"]: f["level"] for f in r["findings"]}
+    assert levels["protein"] == "low" and levels["veg"] == "low" and levels["staple"] == "ok"
+    assert r["trend"][-1]["energy_kcal"] == 604.0
+    assert any("自制沙拉" in s for s in r["suggestions"])
+
+
+def test_recommendation_advice_no_budget(client):
+    h = signup(client)
+    day = str(date.today())
+    call(client, "records", dict(record_date=day, dish_id=61, portion=100), h)
+    call(client, "users/me/preferences", dict(taste=["偏辣"], budget=1), h, "PUT")
+    limited = call(client, "recommendations", {}, h)
+    free = call(client, "recommendations", dict(no_budget=True), h)
+    assert all(x["price"] <= 100 for x in limited["items"])
+    assert len(free["items"]) == 100
+    assert all("预算内" not in x["reason"] for x in free["items"])
+    assert free["advice"] and any("蛋白质" in s for s in free["advice"])
+    assert any("补充蛋白质" in x.get("tags", []) for x in free["items"])
+
+
+def test_random_wheel_slices(client):
+    h = signup(client)
+    call(client, "users/me/restrictions?ingredient=花生", {}, h)
+    r = call(client, "recommendations/random", dict(no_budget=True, slices=8), h)
+    rows = r["candidates"]
+    assert len(rows) == 8 and r["pick"]["id"] in [x["id"] for x in rows]
+    assert len({x["id"] for x in rows}) == 8
+    assert all(eligible(x, ["花生"]) and "score" in x for x in rows)
+    assert "advice" in r
+
+
+def test_record_stores_nutrition(client):
+    h = signup(client)
+    day = str(date.today())
+    row = call(client, "records", dict(record_date=day, dish_id=2, portion=200), h)
+    assert row["estimated_kcal"] == 372.0 and row["protein_g"] == 30.0
+    assert row["fat_g"] == 23.0 and row["carbs_g"] == 9.0 and row["source"]
+    assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 372.0
 
 
 def test_ocr_image(client, a):

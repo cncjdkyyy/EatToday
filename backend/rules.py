@@ -3,6 +3,7 @@ from decimal import Decimal
 from itertools import combinations, islice
 from pathlib import Path
 from fastapi import HTTPException
+from .nutrition import table as nutrition_table
 
 
 def check(ok, msg="参数不正确", status=400):
@@ -61,6 +62,7 @@ def seed():
                 cuisine=cuisine,
                 taste=taste,
                 ingredients=[] if ingredients == "?" else ingredients.split(","),
+                nutrition=nutrition_table().get(name),
             )
         )
     return rows
@@ -84,33 +86,32 @@ plan_weights = configured_weights("PLAN_SCORE_WEIGHTS", "0.35,0.30,0.25,0.10")
 
 def rank(menu, p):
     out = []
+    unlimited = p.get("unlimited", False)
     for d in menu:
-        if not p.get("min", 0) <= d["price"] <= p["budget"] or not eligible(
-            d, p.get("avoid", [])
-        ):
+        in_budget = unlimited or p.get("min", 0) <= d["price"] <= p["budget"]
+        if not in_budget or not eligible(d, p.get("avoid", [])):
             continue
         profiles = p.get("member_preferences") or [p]
         matches = [
             sum(d[field] in profile.get(key, []) for profile in profiles) / len(profiles)
             for field, key in [("taste", "taste"), ("cuisine", "cuisine")]
         ] + [1, sum(d["category"] in profile.get("goal", []) for profile in profiles) / len(profiles)]
+        # 预算项只在评分中保留固定权重，不写入推荐理由（价格不对用户展示）
         why = [
             d["taste"] + "口味",
             d["cuisine"] + "菜系",
-            "预算内",
+            None,
             d["category"] + "目标",
         ]
+        score = sum(match * w for match, w in zip(matches, weights))
         hits = sorted(
-            [(match * w, r) for match, w, r in zip(matches, weights, why) if match], reverse=True
+            [(match * w, r) for match, w, r in zip(matches, weights, why) if match and r],
+            reverse=True,
         )
-        out.append(
-            dict(
-                d,
-                score=round(sum(w for w, _ in hits), 3),
-                reason=" · ".join(r for _, r in hits[:2])
-                + (" · 食材待核对" if not d["ingredients"] else ""),
-            )
-        )
+        reason = " · ".join(r for _, r in hits[:2]) or "综合推荐"
+        if not d["ingredients"]:
+            reason += " · 食材待核对"
+        out.append(dict(d, score=round(score, 3), reason=reason))
     return sorted(out, key=lambda d: -d["score"])
 
 

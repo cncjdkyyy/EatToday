@@ -1,33 +1,72 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="stylesheet" href="/ui/style.css">
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=6">
 <header><b>◒ 今天吃啥</b><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
 <div class="hero"><small>一人食 · 随心选</small><h1>今天，想吃点什么？</h1>
-<div class="row"><input id="taste" placeholder="口味，如偏辣"><input id="budget" type="number" value="30" placeholder="预算（元）"></div>
-<details open><summary>偏好与忌口</summary>
-<div class="row"><input id="cuisine" placeholder="菜系，如川菜"><input id="goal" placeholder="类别，如素菜"></div>
-<input id="avoid" placeholder="忌口，多项用逗号分开，如花生,虾">
-<div class="row"><input id="minimum" type="number" placeholder="最低预算（元）"><input id="target" type="number" placeholder="日参考目标 kcal"></div>
-<button id="save">保存为长期偏好</button></details>
-<div class="row"><button class="primary" id="suggest">为我推荐</button><button id="shuffle">随机来一道</button></div></div>
-<details><summary>整餐搭配</summary><div class="row"><label>人数<input id="people" value="4" type="number"></label><label>菜品数<input id="count" value="4" type="number"></label><label>总预算 ￥<input id="total" value="200" type="number"></label></div><button id="generate">生成搭配</button><div id="sets"></div></details>
-<details><summary>菜单与配料核对</summary><select id="kind"><option value="menu">菜单</option><option value="ingredients">配料表</option><option value="dish">单菜包装文字</option></select>
-<input type="file" accept="image/*" id="photo"><img id="preview" hidden alt="上传图片"><textarea id="manual" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low"></div><button id="check">核对并匹配菜品</button></details>
-<h2 id="title">浏览菜品</h2><div class="row"><input id="query" placeholder="搜菜名、口味、类别或食材"><input type="number" id="cap" placeholder="最高价"><button id="search">搜索</button></div>
-<div id="list"></div></section>
+<div class="row"><button class="primary" id="suggest">为我推荐</button><button id="shuffle">随机来一道</button></div>
+<div class="row"><button id="openRecord">记录今天吃了什么</button></div>
+</div>
+<div id="today" class="card"></div>
+</section>
 <section id="group" hidden><h1>今晚一起吃</h1>
 <div class="hero"><input id="roomName" placeholder="聚餐名称" value="周末聚餐"><div class="row"><label>人数上限<input id="size" type="number" value="8"></label><label>总预算 ￥<input id="cost" type="number" value="200"></label><label>菜品数<input id="num" type="number" value="4"></label></div>
 <div class="row"><button id="create" class="primary">创建房间</button><button id="change">更新设置</button></div>
 <div class="row"><input id="code" placeholder="输入邀请码"><button id="join">加入</button></div></div>
 <div id="sync"></div><div id="info"></div>
 <details open><summary>我的本次条件</summary><input id="rtaste" placeholder="口味"><input id="ravoid" placeholder="额外忌口"><input type="number" id="limit" placeholder="人均上限（选填）"><button id="submit">提交并重算</button></details>
+<details><summary>申请加菜</summary><select id="reqDish"></select><button id="reqAdd">申请加入聚餐</button></details>
 <div id="room"></div></section>
-<section id="health" hidden><h1>我的饮食</h1><div class="hero">
-<input id="day" type="date"><div class="row"><button id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
-<h2 id="editTitle">记录一餐</h2><input id="meal" list="catalog" placeholder="选择或填写菜名"><datalist id="catalog"></datalist>
-<div class="row"><input id="category" placeholder="类别"><input type="number" id="grams" placeholder="份量（克）"></div><button class="primary" id="record">保存记录</button>
-<h2>当日记录</h2><div id="records"></div><h2>我的收藏</h2><div id="stars"></div></section>
-</main><nav><button data-page="personal" class="active">个人选餐</button><button data-page="group">多人选餐</button><button data-page="health">健康管理</button></nav>
+<section id="health" hidden><h1>我的饮食</h1>
+<div class="hero"><input id="day" type="date"><div class="row"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
+<h2>营养分析</h2><div id="analysis" class="card"></div>
+<h2>当日记录</h2><div id="records"></div>
+<h2>我的收藏</h2><div id="stars"></div></section>
+</main>
+<nav><button data-page="personal" class="active">个人选餐</button><button data-page="group">多人选餐</button><button data-page="health">健康管理</button></nav>
+
 <dialog id="auth"><h2>欢迎入席</h2><input id="name" placeholder="用户名" autocomplete="username"><input id="pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password"><div class="row"><button id="login" class="primary">登录</button><button id="register">注册</button><button id="close">取消</button></div><p id="authMsg"></p></dialog>
-<div id="toast" hidden></div><script src="/ui/app.js"></script></html>
+
+<dialog id="prefDlg" class="sheet"><div class="dlg-head"><h2>我的偏好</h2><button class="ghost" data-close>关闭</button></div>
+<p class="hint">按口味、菜系、类别推荐；忌口会严格过滤。</p>
+<div class="row"><input id="taste" placeholder="口味，如偏辣"><input id="cuisine" placeholder="菜系，如川菜"></div>
+<div class="row"><input id="goal" placeholder="类别，如素菜"><input id="target" type="number" placeholder="日参考目标 kcal（选填）"></div>
+<input id="avoid" placeholder="忌口，多项用逗号分开，如花生,虾">
+<div class="row"><button id="save">保存为长期偏好</button><button class="primary" id="goSuggest">开始推荐</button></div></dialog>
+
+<dialog id="avoidDlg" class="sheet"><div class="dlg-head"><h2>随机来一道</h2><button class="ghost" data-close>关闭</button></div>
+<p class="hint">不用填口味偏好，只避开忌口。</p>
+<input id="shuffleAvoid" placeholder="忌口，多项用逗号分开，如花生,虾">
+<div class="row"><button id="saveAvoid">保存为长期忌口</button><button class="primary" id="goShuffle">开始随机</button></div></dialog>
+
+<dialog id="wheelDlg" class="sheet"><div class="dlg-head"><h2 id="wheelTitle">今天随机吃…</h2><button class="ghost" data-close>关闭</button></div>
+<div id="wheelAdvice" class="advice"></div>
+<div class="wheel-wrap"><div class="wheel-pointer">▼</div><svg id="wheel" viewBox="0 0 200 200" aria-label="随机转盘"></svg></div>
+<div class="row center"><button class="primary" id="spin">转一下</button></div>
+<div id="wheelResult"></div></dialog>
+
+<dialog id="resultDlg" class="sheet full"><div class="dlg-head"><h2 id="resultTitle">为你推荐</h2><button class="ghost" data-close>关闭</button></div>
+<div id="resultAdvice" class="advice"></div><div id="resultList"></div></dialog>
+
+<dialog id="recordDlg" class="sheet full"><div class="dlg-head"><h2 id="editTitle">记录今天吃了什么</h2><button class="ghost" data-close>关闭</button></div>
+<div class="tabs"><button class="tab active" data-tab="text">文字记录</button><button class="tab" data-tab="ocr">拍照记录</button></div>
+<div id="tab-text">
+<input id="meal" list="catalog" placeholder="菜名（可自由填写）"><datalist id="catalog"></datalist>
+<div class="row"><input id="rcategory" placeholder="类别（如荤菜、素菜、主食）"><input id="grams" type="number" placeholder="份量（克）"></div>
+<input id="rdate" type="date" aria-label="日期">
+<p class="hint" id="matchHint"></p>
+<div class="row"><button class="primary" id="record">保存记录</button><button id="cancelEdit" hidden>取消修改</button></div>
+</div>
+<div id="tab-ocr" hidden>
+<p class="hint">可拍菜单或配料表照片（识别后文字可修改），也可以直接输入文字后核对。</p>
+<select id="kind"><option value="menu">菜单</option><option value="ingredients">配料表</option><option value="dish">单菜包装文字</option></select>
+<input type="file" accept="image/*" id="photo"><img id="preview" hidden alt="上传图片"><textarea id="manual" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low"></div><button id="check" class="primary">核对并匹配菜品</button>
+</div></dialog>
+
+<dialog id="portionDlg" class="sheet small"><div class="dlg-head"><h2>记录份量</h2><button class="ghost" data-close>关闭</button></div>
+<p id="portionDish"></p>
+<label>份量（克）<input id="portion" type="number" min="1" max="10000" step="10" placeholder="请填写份量，如 200"></label>
+<p class="hint">保存后可在“健康管理”里修改份量或删除。</p>
+<div class="row"><button class="primary" id="confirmPortion">确认记录</button><button class="ghost" data-close>取消</button></div></dialog>
+
+<div id="toast" hidden></div><script src="/ui/app.js?v=6"></script></html>
