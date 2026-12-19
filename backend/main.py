@@ -121,6 +121,7 @@ class Pref(BaseModel):
     goal: list[str] = []
     budget: float = 30
     minimum: float = 0
+    no_budget: bool = False
     target: int | None = Field(None, gt=0)
 
 
@@ -128,7 +129,6 @@ class Choice(Pref):
     avoid: list[str] = []
     count: int = Field(4, ge=1, le=8)
     people: int = Field(1, ge=1, le=8)
-    no_budget: bool = False
     slices: int = Field(1, ge=1, le=8)
 
 
@@ -138,8 +138,13 @@ class Replacement(Choice):
     new: int
 
 
-def params(u, b):
+def params(u, b, *, meal=False):
     p = Pref().model_dump() | u.preferences | b.model_dump(exclude_unset=True)
+    if meal:
+        # 套餐使用整桌总额，个人单菜的上下限不参与。
+        p.update(minimum=0, no_budget=False)
+    elif isinstance(b, Choice) and "budget" in b.model_fields_set and "no_budget" not in b.model_fields_set:
+        p["no_budget"] = False
     p["budget"] = money(p["budget"])
     p["min"] = money(p["minimum"], True)
     check(p["min"] <= p["budget"], "最低预算不能高于上限")
@@ -157,7 +162,7 @@ def prefs(u=Me):
 @api.put("/users/me/preferences")
 def save(b: Pref, u=Me, db=DB):
     params(u, b)
-    u.preferences = b.model_dump()
+    u.preferences = u.preferences | b.model_dump(exclude_unset=True)
     db.commit()
     return prefs(u)
 
@@ -253,7 +258,7 @@ def pick(b: Choice, u=Me, db=DB):
     advice = [s["text"] for s in today_advice(db, u)]
     if b.slices == 1:
         return ok(dict(random_one(rows), advice=advice))
-    check(rows, "无符合忌口的菜品，请调整条件")
+    check(rows, "没有符合条件的菜品，请检查预算和忌口")
     n = min(b.slices, len(rows))
     candidates = random.sample(rows, n)
     return ok(dict(pick=random.choice(candidates), candidates=candidates, advice=advice))
@@ -261,7 +266,14 @@ def pick(b: Choice, u=Me, db=DB):
 
 @api.post("/meal-plans")
 def meals(b: Choice, u=Me, db=DB):
-    return ok(generate(menu(db), params(u, b), b.count))
+    dishes = menu(db)
+    p = params(u, b, meal=True)
+    result = generate(dishes, p, b.count)
+    result["candidates"] = [
+        {key: d[key] for key in ("id", "name", "price")}
+        for d in rank(dishes, p)
+    ]
+    return ok(result)
 
 
 @api.post("/meal-plans/replace")
@@ -271,8 +283,7 @@ def replace(b: Replacement, u=Me, db=DB):
         and b.new not in b.ids
         and len(set(b.ids)) == len(b.ids) == b.count
     )
-    p = params(u, b)
-    p["min"] = 0
+    p = params(u, b, meal=True)
     ids = (set(b.ids) - {b.old}) | {b.new}
     items = [d for d in rank(menu(db), p) if d["id"] in ids]
     check(len(items) == b.count, "新组合不符合条件")

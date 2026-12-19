@@ -47,12 +47,32 @@ for(const op of ['login','register'])click(op,async()=>{
 });
 
 // ---------- 偏好、忌口 ----------
-function prefBody(){return {taste:tags('taste'),cuisine:tags('cuisine'),goal:tags('goal'),target:num('target')||null}}
+function budgetFields(low,high,free){
+ const toggle=()=>{$(low).disabled=$(high).disabled=$(free).checked};
+ $(free).onchange=toggle;
+ return {
+  fill(p){
+   $(low).value=p.minimum;$(high).value=p.budget;$(free).checked=p.no_budget;
+   toggle()
+  },
+  read(){
+   if($(free).checked)return {no_budget:true};
+   const minimum=num(low),budget=num(high);
+   if(!$(low).checkValidity()||!$(high).checkValidity()||budget<=0||minimum>budget)
+    throw Error('请填写有效价格区间，最高价须大于 0，金额最多两位小数');
+   return {minimum,budget,no_budget:false}
+  }
+ }
+}
+const personalBudget=budgetFields('minimum','budget','free');
+const wheelBudget=budgetFields('wheelMin','wheelMax','wheelFree');
+function prefBody(){return {taste:tags('taste'),cuisine:tags('cuisine'),goal:tags('goal'),target:num('target')||null,...personalBudget.read()}}
 async function syncRestrictions(next){
  const old=await api('users/me/restrictions');
  for(const x of new Set([...old,...next]))if(old.includes(x)!==next.includes(x))await api('users/me/restrictions?ingredient='+encodeURIComponent(x),{},next.includes(x)?'POST':'DELETE');
 }
 function fillPref(p){
+ personalBudget.fill(p);
  for(const id of ['taste','cuisine','goal'])$(id).value=(p[id]||[]).join(',');
  $('target').value=p.target??'';$('avoid').value=(p.avoid||[]).join(',');
 }
@@ -67,22 +87,26 @@ click('save',async()=>{
  note('偏好已保存')
 });
 click('goSuggest',async()=>{
- const r=await api('recommendations',{...prefBody(),avoid:tags('avoid'),no_budget:true});
+ const r=await api('recommendations',{...prefBody(),avoid:tags('avoid')});
+ if(!r.items.length)throw Error('没有匹配的菜品，请检查预算和忌口');
  $('prefDlg').close();showResults('为你推荐',r.items,r.advice)
 });
 
-// ---------- 菜品卡片与结果弹层（不显示价格） ----------
+// ---------- 菜品卡片与结果弹层 ----------
 function dishCard(root,d,opts={}){
  const a=el(root,'article');
- el(a,'b',d.name);
- el(a,'small',[d.category,d.cuisine,d.taste].filter(Boolean).join(' · '));
+ const heading=el(a,'div','','row');
+ el(heading,'b',d.name);el(heading,'strong',price(d.price),'price');
+ const kcal=d.nutrition?.energy_kcal;
+ el(a,'small',[d.category,d.cuisine,d.taste,kcal==null?'热量待核对':'约 '+kcal+' kcal / 100 克'].filter(Boolean).join(' · '));
  el(a,'p',(d.ingredients&&d.ingredients.length)?d.ingredients.join('、'):'食材不完整，请线下核对');
  if(d.reason)el(a,'p',d.reason,'reason');
  if(d.tags&&d.tags.length){const t=el(a,'div','','tags');d.tags.forEach(x=>el(t,'span',x,'tag'))}
  const bar=el(a,'div');
- button(bar,'就选它了',()=>askPortion(d),'primary');
+ button(bar,'就选它了',()=>{if(requireLogin())askPortion(d)},'primary');
  const saved=stars.some(x=>x.id===d.id);
  button(bar,saved?'取消收藏':'收藏',async()=>{
+  if(!requireLogin())return;
   stars=await api('favorites?dish_id='+d.id,{},saved?'DELETE':'POST');note(saved?'已取消收藏':'已收藏');
   if(opts.redraw)opts.redraw();
  });
@@ -99,6 +123,77 @@ function renderResults(){
  const root=reset('resultList');
  if(!lastResults.items.length)el(root,'p',lastResults.title==='为你推荐'?'没有符合条件的菜品，请调整口味或忌口。':'没有匹配到菜品，可在文字记录里直接填写菜名。');
  lastResults.items.forEach(d=>dishCard(root,d,{redraw:renderResults}));
+}
+
+// 菜单来自公开接口，游客筛选时不写入任何个人偏好。
+function renderMenu(){
+ const root=reset('menuList'),category=val('category'),query=val('query'),ingredients=tags('ingredient');
+ const low=num('floor'),high=val('cap')?num('cap'):Infinity;
+ if(low<0||high<low){
+  $('matches').textContent='请检查最低价和最高价';return
+ }
+ const rows=catalog.filter(d=>d.name.includes(query)&&(!category||d.category===category)
+  &&d.price/100>=low&&d.price/100<=high
+  &&ingredients.every(word=>d.ingredients.some(item=>item.includes(word))));
+ $('matches').textContent=rows.length?'共 '+rows.length+' 道菜 · 价格单位为元':'没找到菜品，试试减少筛选条件';
+ rows.forEach(d=>dishCard(root,d,{redraw:renderMenu}))
+}
+click('browse',()=>{renderMenu();$('menuDlg').showModal();$('menuDlg').scrollTop=0});
+$('filters').oninput=renderMenu;
+click('clearFilters',()=>{
+ for(const field of $('filters').querySelectorAll('input,select'))field.value='';
+ renderMenu()
+});
+
+// 套餐保留生成时的条件，替换候选已由服务端按忌口筛选。
+click('combo',()=>{
+ if(!requireLogin())return;
+ $('comboDlg').showModal()
+});
+$('comboFields').oninput=()=>reset('sets');
+click('generate',async()=>{
+ const spec={people:num('people'),count:num('count'),budget:num('total'),avoid:tags('comboAvoid')};
+ if(![spec.people,spec.count].every(v=>Number.isInteger(v)&&v>=1&&v<=8))
+  throw Error('用餐人数和菜品数须为 1～8 的整数');
+ if(spec.budget<=0||!$('total').checkValidity())throw Error('请填写有效总预算，最多两位小数');
+ const root=reset('sets'),list=el(root,'div');
+ const result=await api('meal-plans',spec);
+ if(result.message)el(list,'p',result.message);
+ for(const plan of result.plans){
+  const card=el(list,'article');
+  renderComboPlan(card,plan,spec,result.candidates)
+ }
+ if(result.truncated&&result.plans.length)el(list,'small','展示限定搜索范围内评分最高的组合。');
+ if(root.contains(list))root.scrollIntoView({block:'nearest'})
+});
+function renderComboPlan(card,plan,spec,candidates){
+ card.replaceChildren();
+ const header=el(card,'div','','row');
+ el(header,'b','方案 '+plan.id);
+ el(header,'small',spec.people+' 人 · 人均 '+price(plan.total/spec.people));
+ el(card,'p','合计 '+price(plan.total)+'　剩余 '+price(plan.balance),'totals');
+ const rows=el(card,'div','','combo-items');
+ const ids=plan.items.map(d=>d.id);
+ const picker=el(card,'div');
+ for(const dish of plan.items){
+  const row=el(rows,'div','','row');
+  el(row,'span',dish.name);el(row,'small',price(dish.price));
+  button(row,'换菜',()=>{
+   picker.replaceChildren();
+   const options=candidates.filter(d=>!ids.includes(d.id)&&d.price<=plan.balance+dish.price);
+   if(!options.length){el(picker,'p','没有符合忌口和剩余预算的替换菜品');return}
+   el(picker,'small','将「'+dish.name+'」换成');
+   const select=el(picker,'select');select.setAttribute('aria-label','替换菜品');
+   for(const d of options)select.add(new Option(d.name+' · '+price(d.price),d.id));
+   button(picker,'确认换菜',async()=>{
+    const updated=await api('meal-plans/replace',{...spec,ids,old:dish.id,new:Number(select.value)});
+    renderComboPlan(card,{...updated,id:plan.id},spec,candidates)
+   },'primary apply');
+   button(picker,'取消',()=>picker.replaceChildren(),'ghost');
+   picker.scrollIntoView({block:'nearest'})
+  },'swap')
+ }
+ if(plan.review.length)el(card,'small','食材待核对 · '+plan.review.join('、'))
 }
 
 // ---------- 选择份量并记入当天 ----------
@@ -118,18 +213,20 @@ click('confirmPortion',async()=>{
 // ---------- 随机来一道（忌口弹窗 + 转盘） ----------
 click('shuffle',async()=>{
  if(!requireLogin())return;
- $('shuffleAvoid').value=(await api('users/me/restrictions')).join(',');
+ const p=await api('users/me/preferences');
+ wheelBudget.fill(p);$('shuffleAvoid').value=p.avoid.join(',');
  $('avoidDlg').showModal()
 });
 click('saveAvoid',async()=>{await syncRestrictions(tags('shuffleAvoid'));note('忌口已保存')});
 click('goShuffle',async()=>{
- wheel.avoid=tags('shuffleAvoid');$('avoidDlg').close();
+ wheel.filters={avoid:tags('shuffleAvoid'),...wheelBudget.read(),slices:8};
+ const r=await api('recommendations/random',wheel.filters);
+ $('avoidDlg').close();
  wheel.items=[];wheel.pick=null;wheel.rot=0;wheel.busy=false;wheel.spun=false;
  $('wheelTitle').textContent='今天随机吃…';$('wheel').style.transform='rotate(0deg)';
  $('spin').textContent='加载中…';$('spin').disabled=true;
  reset('wheelResult');reset('wheelAdvice');reset('wheel');
  $('wheelDlg').showModal();
- const r=await api('recommendations/random',{avoid:wheel.avoid,no_budget:true,slices:8});
  wheel.items=r.candidates;wheel.pick=r.pick;
  drawWheel(wheel.items);renderWheelAdvice(r.advice);
  $('spin').textContent='转一下';$('spin').disabled=false
@@ -143,7 +240,14 @@ function drawWheel(items){
   const [tx,ty]=polar((a0+a1)/2,60),mid=(a0+a1)/2,name=items[i].name,fs=name.length>5?7:8.5;
   html+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+fs+'" font-weight="600" fill="#243b32" transform="rotate('+mid.toFixed(1)+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+name+'</text>';
  }
- svg.innerHTML=html;svg.style.transition='none';svg.style.transform='rotate(0deg)';void svg.getBoundingClientRect();svg.style.transition='';
+ if(n===1)html='<circle cx="100" cy="100" r="95" fill="'+COLORS[0]+'"/>';
+ svg.innerHTML=html;
+ if(n===1){
+  const text=document.createElementNS(svg.namespaceURI,'text');
+  text.setAttribute('x',100);text.setAttribute('y',103);text.setAttribute('text-anchor','middle');
+  text.textContent=items[0].name;svg.append(text)
+ }
+ svg.style.transition='none';svg.style.transform='rotate(0deg)';void svg.getBoundingClientRect();svg.style.transition='';
 }
 function renderWheelAdvice(list){
  const adv=reset('wheelAdvice');(list||[]).forEach(t=>el(adv,'p',t));
@@ -156,7 +260,7 @@ click('spin',async()=>{
  try{
   if(wheel.spun){
    $('spin').textContent='加载中…';
-   const r=await api('recommendations/random',{avoid:wheel.avoid,no_budget:true,slices:8});
+   const r=await api('recommendations/random',wheel.filters);
    wheel.items=r.candidates;wheel.pick=r.pick;wheel.rot=0;
    $('wheel').style.transform='rotate(0deg)';drawWheel(wheel.items);renderWheelAdvice(r.advice);
   }
@@ -589,6 +693,9 @@ function render(r){
 // ---------- 启动 ----------
 async function load(){
  catalog=await api('dishes');reset('catalog');for(const d of catalog)el($('catalog'),'option').value=d.name;
+ $('category').length=1;
+ for(const category of new Set(catalog.map(d=>d.category)))$('category').add(new Option(category,category));
+ if($('menuDlg').open)renderMenu();
  const sel=reset('reqDish');catalog.forEach(d=>sel.add(new Option(d.name,d.id)));
  if(user){
   $('account').textContent=user.username+' · 退出';
