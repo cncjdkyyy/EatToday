@@ -1,5 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),val=id=>$(id).value.trim(),num=id=>Number(val(id)),tags=id=>val(id).split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+let roomFormRoom;
 let user=JSON.parse(sessionStorage.getItem('user')||'null'),catalog=[],stars=[],room,ws,editId,ocrId,timer,receipt;
 const price=x=>'￥'+(x/100).toFixed(2);
 function note(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3500)}
@@ -88,7 +89,7 @@ async function refresh(){
 }
 function enter(r){
  room=r;sessionStorage.setItem('room',r.id);$('code').value=r.invite_code;$('cost').value=r.budget/100;$('num').value=r.count;$('size').value=r.max_members;
- $('rtaste').value=r.members[user.id].taste.join(',');render(r);connect()
+ render(r);connect()
 }
 function connect(){
  if(ws){ws.onclose=null;ws.close()}
@@ -100,7 +101,16 @@ function connect(){
 }
 function render(r){
  if(r.id!==room.id||r.snapshot_version<room.snapshot_version)return;
+ const previous=room,force=roomFormRoom!==r.id;
  room=r;
+ const mine=r.members[user.id],old=previous?.members[user.id];
+ for(const [id,value,before] of [
+  ['cost',r.budget/100,previous?.budget/100],['num',r.count,previous?.count],['size',r.max_members,previous?.max_members],
+  ['rtaste',(mine.taste||[]).join(','),(old?.taste||[]).join(',')],
+  ['ravoid',(mine.avoid||[]).join(','),(old?.avoid||[]).join(',')],
+  ['limit',mine.cap==null?'':mine.cap/100,old?.cap==null?'':old.cap/100]
+ ])if(force||value!==before)$(id).value=value;
+ roomFormRoom=r.id;
  const owner=r.owner_id===user.id,root=reset('room'),info=reset('info');
  el(info,'h2',r.name+' · '+r.invite_code);el(info,'p',r.phase+'　版本 '+r.plan_version+'　实际上限 '+price(r.limit));el(info,'p',Object.values(r.members).map(x=>x.name+(x.online?' 在线':' 离线')+(x.submitted?' ✓':'')).join('　'));
  button(info,'刷新',refresh);

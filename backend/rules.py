@@ -1,4 +1,4 @@
-import os, random
+import os, random, math
 from decimal import Decimal
 from itertools import combinations, islice
 from pathlib import Path
@@ -71,7 +71,15 @@ def eligible(d, banned):
     return not banned or bool(parts and not parts.intersection(map(canonical, banned)))
 
 
-weights = list(map(float, os.getenv("SCORE_WEIGHTS", "0.35,0.25,0.20,0.20").split(",")))
+def configured_weights(name, default):
+    values = tuple(map(float, os.getenv(name, default).split(",")))
+    if len(values) != 4 or not all(math.isfinite(x) and x >= 0 for x in values) or not math.isclose(sum(values), 1):
+        raise ValueError(f"{name} must contain four non-negative weights summing to 1")
+    return values
+
+
+weights = configured_weights("SCORE_WEIGHTS", "0.35,0.25,0.20,0.20")
+plan_weights = configured_weights("PLAN_SCORE_WEIGHTS", "0.35,0.30,0.25,0.10")
 
 
 def rank(menu, p):
@@ -81,10 +89,11 @@ def rank(menu, p):
             d, p.get("avoid", [])
         ):
             continue
-        matches = [d[k] in p.get(k, []) for k in ["taste", "cuisine"]] + [
-            True,
-            d["category"] in p.get("goal", []),
-        ]
+        profiles = p.get("member_preferences") or [p]
+        matches = [
+            sum(d[field] in profile.get(key, []) for profile in profiles) / len(profiles)
+            for field, key in [("taste", "taste"), ("cuisine", "cuisine")]
+        ] + [1, sum(d["category"] in profile.get("goal", []) for profile in profiles) / len(profiles)]
         why = [
             d["taste"] + "口味",
             d["cuisine"] + "菜系",
@@ -92,7 +101,7 @@ def rank(menu, p):
             d["category"] + "目标",
         ]
         hits = sorted(
-            [(w, r) for ok, w, r in zip(matches, weights, why) if ok], reverse=True
+            [(match * w, r) for match, w, r in zip(matches, weights, why) if match], reverse=True
         )
         out.append(
             dict(
@@ -137,10 +146,10 @@ def generate(menu, p, count, required=()):
         key = tuple(sorted(x["id"] for x in items))
         diversity = len(set(x["category"] for x in items)) / count
         found[key] = (
-            0.35 * sum(x["score"] for x in items) / count
-            + 0.30 * diversity
-            + 0.25 * cost / p["budget"]
-            + 0.10 * sum(bool(d["ingredients"]) for d in items) / count,
+            plan_weights[0] * cost / p["budget"]
+            + plan_weights[1] * sum(x["score"] for x in items) / count
+            + plan_weights[2] * diversity
+            + plan_weights[3] * sum(bool(d["ingredients"]) for d in items) / count,
             items,
         )
 
@@ -163,8 +172,8 @@ def generate(menu, p, count, required=()):
     best = sorted(found.values(), key=lambda x: -x[0])[:3]
     return dict(
         plans=[
-            dict(plan(items, p["budget"]), id=i + 1)
-            for i, (_, items) in enumerate(best)
+            dict(plan(items, p["budget"]), id=i + 1, score=round(score, 6))
+            for i, (score, items) in enumerate(best)
         ],
         truncated=truncated,
         message="" if best else "无可行组合，请提高预算或减少菜品数",

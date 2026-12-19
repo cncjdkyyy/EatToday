@@ -9,17 +9,17 @@ os.chdir(root)
 import hashlib
 
 folder = (
-    Path(os.environ["LOCALAPPDATA"])
+    Path(os.getenv("EATTODAY_RUNTIME_DIR", "D:/EatToday-runtime"))
     / ("EatToday_" + hashlib.sha256(str(root).encode()).hexdigest()[:12])
     if not str(root).isascii()
     else root / ".local"
 )
 print(folder)
-folder.mkdir(exist_ok=True)
+folder.mkdir(parents=True, exist_ok=True)
 port = 13387 if {"pytest", "tests.browser_run"} & set(sys.argv) else 13386
 if port == 13387:
     folder = folder / "tests"
-    folder.mkdir(exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
 default_mysql = (
     Path(os.environ.get("ProgramFiles", "C:/Program Files"))
     / "MySQL/MySQL Server 8.0/bin/mysqld.exe"
