@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id),val=id=>$(id).value.trim(),num=id=>Number(val(id)),tags=id=>val(id).split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
-let roomFormRoom;
+let roomFormRoom,roomBusy=false,roomOnline=false,reviewRequestId=null,roomDisplay="lobby";
 let user=JSON.parse(sessionStorage.getItem('user')||'null'),catalog=[],stars=[],room,ws,editId,ocrId,timer,receipt,pendingDish,matchedDish,lastResults;
 const wheel={items:[],pick:null,rot:0,busy:false,spun:false,avoid:[]};
 const COLORS=['#f6c67a','#9fd3b4','#f2a39b','#a9c7ec','#e6d08b','#c9b3e0','#8fc9c9','#f3b7d3'];
@@ -13,7 +13,7 @@ function showError(msg){
  if(dlg){let p=dlg.querySelector('.dlg-error');if(!p){p=el(dlg,'p','','dlg-error');dlg.appendChild(p);}p.textContent=msg;clearTimeout(p._t);p._t=setTimeout(()=>p.remove(),4000);}
  else note(msg);
 }
-function run(fn){return async e=>{const btn=e?.currentTarget;if(btn&&'disabled' in btn)btn.disabled=true;try{await fn(e)}catch(err){showError(err.message);$('authMsg').textContent=err.message}finally{if(btn&&'disabled' in btn)btn.disabled=false}}}
+function run(fn){return async e=>{const btn=e?.currentTarget;if(btn&&'disabled' in btn)btn.disabled=true;try{await fn(e)}catch(err){showError(err.message);$('authMsg').textContent=err.message}finally{if(btn&&'disabled' in btn)btn.disabled=false;if(room)roomAvailability()}}}
 function click(id,fn){$(id).onclick=run(fn)}
 function el(parent,tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;parent.append(x);return x}
 function button(parent,label,fn,cls){const b=el(parent,'button',label,cls);b.onclick=run(fn);return b}
@@ -29,6 +29,7 @@ async function api(path,body,method,extra={}){
  if(!res.ok)throw Error(json.message||'请求失败，请重试');return json.data
 }
 function page(id){
+ document.body.dataset.page=id;
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
  window.scrollTo(0,0);if(id==='health'&&user)run(health)()
@@ -36,6 +37,7 @@ function page(id){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 window.openTab=page;
+document.querySelector('.brand').onclick=e=>{e.preventDefault();page('personal')};
 
 // ---------- 登录 / 注册 ----------
 click('account',()=>{if(user){sessionStorage.clear();location.reload()}else $('auth').showModal()});
@@ -336,74 +338,252 @@ async function health(days=1){
 }
 click('daily',()=>health());click('weekly',()=>health(7));$('day').onchange=run(()=>health());
 
-// ---------- 多人选餐（房间协同） ----------
-function settings(){return {budget:num('cost'),max_members:num('size'),count:num('num')}}
-click('create',async()=>enter(await api('rooms',{...settings(),name:val('roomName')})));
-click('join',async()=>enter(await api('rooms/join',{invite_code:val('code')})));
-click('change',()=>act('',settings(),'PATCH'));
-click('submit',()=>act('conditions',{taste:tags('rtaste'),avoid:tags('ravoid'),per_person_budget:val('limit')?num('limit'):null},'PUT'));
-click('reqAdd',()=>act('add-requests',{dish_id:+val('reqDish')}));
+// ---------- 多人选餐：所有状态来自服务端快照 ----------
+function roomSettings(edit=false){
+ const budget=num(edit?'editCost':'cost'),max_members=num(edit?'editSize':'size'),count=num(edit?'editCount':'num');
+ if(!Number.isFinite(budget)||budget<=0||budget>=100000000||Math.abs(budget*100-Math.round(budget*100))>1e-6)throw Error('整桌预算须为正数，最多两位小数');
+ if(!Number.isInteger(max_members)||max_members<1||max_members>8)throw Error('人数上限须为 1–8 的整数');
+ if(!Number.isInteger(count)||count<1||count>8)throw Error('菜品数须为 1–8 的整数');
+ if(edit&&room&&max_members<Object.keys(room.members).length)throw Error('人数上限不能少于已加入人数');
+ return {budget,max_members,count};
+}
+click('create',async()=>{
+ if(!requireLogin())return;
+ const name=val('roomName');if(!name)throw Error('请填写聚餐名称');
+ enter(await api('rooms',{...roomSettings(),name}));
+});
+click('join',async()=>{
+ if(!requireLogin())return;
+ const invite_code=val('code').toUpperCase();if(!invite_code)throw Error('请填写房间邀请码');
+ enter(await api('rooms/join',{invite_code}));
+});
+click('switchRoom',()=>{
+ roomDisplay='lobby';$('roomLobby').hidden=false;$('roomWorkspace').hidden=true;
+ $('returnRoom').hidden=!room;note('可创建或加入另一间房；返回后仍可查看当前房间');
+});
+click('returnRoom',()=>{
+ if(!room)return;roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;render(room);run(refresh)();
+});
+click('copyInvite',async()=>{
+ if(!room)return;
+ try{await navigator.clipboard.writeText(room.invite_code);note('邀请码 '+room.invite_code+' 已复制')}
+ catch(e){note('房间邀请码：'+room.invite_code)}
+});
+click('refreshRoom',refresh);
+click('regenerateRoom',()=>act('plans/generate'));
+click('jumpConditions',()=>{$('conditionFields').scrollIntoView({behavior:'smooth',block:'center'});$('rtaste').focus({preventScroll:true})});
+click('openRoomSettings',()=>{
+ if(!room||room.owner_id!==user?.id)return;
+ $('editCost').value=room.budget/100;$('editSize').value=room.max_members;$('editCount').value=room.count;
+ $('roomSettingsDlg').showModal();
+});
+click('change',async()=>{await act('',roomSettings(true),'PATCH');$('roomSettingsDlg').close()});
+click('submit',async()=>{
+ const value=val('limit'),cap=value?num('limit'):null;
+ if(cap!==null&&(!Number.isFinite(cap)||cap<=0||Math.abs(cap*100-Math.round(cap*100))>1e-6))throw Error('人均上限须为正数，最多两位小数');
+ await act('conditions',{taste:tags('rtaste'),avoid:tags('ravoid'),per_person_budget:cap},'PUT');note('本次条件已保存，方案已同步重算');
+});
+click('reqAdd',async()=>{
+ const dish_id=+val('reqDish');if(!dish_id)throw Error('请选择申请菜品');
+ const exists=room?.requests.some(x=>x.member===String(user.id)&&x.dish_id===dish_id&&x.status==='待处理');
+ await act('add-requests',{dish_id});note(exists?'这道菜已经申请过，等待房主处理即可':'加菜申请已提交');
+});
+function openRequestReview(id){
+ const req=room?.requests.find(x=>x.id===id);
+ if(!req||req.status!=='待处理'||room.owner_id!==user?.id)return;
+ reviewRequestId=id;const dish=catalog.find(d=>d.id===req.dish_id);
+ $('reviewDish').textContent=(room.members[req.member]?.name||'成员')+' 申请添加 '+(dish?.name||'菜品');
+ $('reviewReason').value='';$('requestReviewDlg').showModal();
+}
+async function reviewRequest(type){
+ if(reviewRequestId==null)return;
+ await act('add-requests/'+reviewRequestId,{type,reason:val('reviewReason')},'PUT');
+ $('requestReviewDlg').close();reviewRequestId=null;note(type==='approve'?'申请已批准，方案已重新生成':'已保留拒绝记录及说明');
+}
+click('approveRequest',()=>reviewRequest('approve'));
+click('rejectRequest',()=>reviewRequest('reject'));
+function roomAction(parent,label,op,data={},method='POST',cls='primary'){
+ const b=button(parent,label,()=>act(op,data,method),cls);b.dataset.roomAction='true';return b;
+}
+function roomAvailability(){
+ const unavailable=roomBusy||!roomOnline;
+ for(const btn of document.querySelectorAll('[data-room-action]'))btn.disabled=unavailable||btn.dataset.unavailable==='true';
+ if(!room)return;
+ const saved=room.phase==='已保存',feedback=room.phase==='反馈中';
+ $('conditionFields').disabled=unavailable||saved;
+ $('reqDish').disabled=unavailable||!feedback;
+ $('reqAdd').disabled=unavailable||!feedback;
+ $('change').disabled=unavailable||saved||room.owner_id!==user?.id;
+ $('approveRequest').disabled=$('rejectRequest').disabled=unavailable||!feedback||room.owner_id!==user?.id;
+ $('openRoomSettings').disabled=unavailable;
+ $('refreshRoom').disabled=roomBusy;
+}
+function setRoomOnline(online){
+ roomOnline=online;$('sync').dataset.connected=String(online);
+ $('sync').textContent=online?'已同步':'离线 · 正在重连';roomAvailability();
+}
 async function act(op,data={},method='POST'){
  if(!room)throw Error('请先加入房间');
- if(ws?.readyState!==1)throw Error('房间离线，请等待重连');
- const r=room;
- try{render(await api('rooms/'+r.id+(op?'/'+op:''),{snapshot_version:r.snapshot_version,plan_version:r.plan_version,round_id:r.round_id,...data},method))}
- catch(e){await refresh();throw e}
+ if(!roomOnline||ws?.readyState!==1)throw Error('房间离线，请等待重连');
+ if(roomBusy)throw Error('上一步正在同步，请稍候');
+ const current=room;roomBusy=true;roomAvailability();
+ try{
+  const state=await api('rooms/'+current.id+(op?'/'+op:''),{snapshot_version:current.snapshot_version,plan_version:current.plan_version,round_id:current.round_id,...data},method);
+  if(room?.id===current.id)render(state);return state;
+ }catch(error){try{if(room?.id===current.id)await refresh()}catch(refreshError){setRoomOnline(false)}throw error}
+ finally{roomBusy=false;roomAvailability()}
 }
 async function refresh(){
- let r=await api('rooms/'+room.id+'/snapshot');render(r);if(ws?.readyState===1)$('sync').textContent='已同步'
+ if(!room)return;
+ const id=room.id,r=await api('rooms/'+id+'/snapshot');
+ if(room?.id===id){render(r);if(ws?.readyState===1)setRoomOnline(true)}
 }
 function enter(r){
- room=r;sessionStorage.setItem('room',r.id);$('code').value=r.invite_code;$('cost').value=r.budget/100;$('num').value=r.count;$('size').value=r.max_members;
- render(r);connect()
+ roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;$('returnRoom').hidden=true;
+ roomFormRoom=room?.id===r.id?roomFormRoom:null;
+ room=r;sessionStorage.setItem('room',r.id);$('code').value=r.invite_code;
+ setRoomOnline(false);render(r);connect();
 }
 function connect(){
  if(ws){ws.onclose=null;ws.close()}
- $('sync').textContent='同步中';
- const socket=ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/v1/ws/rooms/'+room.id);
+ if(!room||!user)return;
+ roomOnline=false;$('sync').textContent='同步中';$('sync').dataset.connected='false';roomAvailability();
+ const id=room.id,socket=ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/v1/ws/rooms/'+id);
  socket.onopen=()=>socket.send(user.token);
- socket.onmessage=()=>{if(ws===socket)run(refresh)()};
- socket.onclose=()=>{if(ws!==socket)return;$('sync').textContent='离线 · 正在重连';setTimeout(()=>{if(ws===socket)connect()},1500)}
+ socket.onmessage=()=>{if(ws===socket&&room?.id===id)run(refresh)()};
+ socket.onclose=()=>{if(ws!==socket)return;setRoomOnline(false);setTimeout(()=>{if(ws===socket&&room?.id===id)connect()},1500)};
 }
-function combo(parent,p){
- let a=el(parent,'article');el(a,'b','方案 '+p.id+'　'+price(p.total));el(a,'p',p.items.map(d=>d.name).join('、'));el(a,'small',p.categories.join(' · ')+'　余额 '+price(p.balance));
- if(p.review.length)el(a,'p','需线下核对：'+p.review.join('、'));return a
+function phaseIndex(phase){return phase==='已保存'?3:(phase==='投票中'||phase==='已确认')?2:phase==='反馈中'?1:0}
+function roomMembers(r){
+ const root=reset('info'),members=Object.entries(r.members),submitted=members.filter(([,m])=>m.submitted).length;
+ const progress=el(root,'div','','member-progress');el(progress,'span','成员条件');el(progress,'span',submitted+' / '+members.length+' 人已提交');
+ const track=el(root,'div','','progress-track'),fill=el(track,'div','','progress-fill');fill.style.width=(submitted/members.length*100)+'%';
+ for(const [id,m] of members){
+  const row=el(root,'div','','member-row');el(row,'span',Array.from(m.name)[0]||'友','member-avatar');
+  const copy=el(row,'div','','member-copy');el(copy,'strong',m.name+(id===String(user.id)?'（我）':'')+(+id===r.owner_id?' · 房主':''));
+  el(copy,'small',(m.online?'在线':'离线')+' · '+(m.submitted?'条件已提交':'尚未提交条件'));
+  if(r.votes[id]!=null)el(row,'span','已投票','badge');
+ }
+}
+function renderRoomNext(r){
+ const root=reset('roomNext'),copy=el(root,'div'),owner=r.owner_id===user.id;
+ const pending=r.requests.filter(x=>x.status==='待处理').length,submitted=Object.values(r.members).filter(m=>m.submitted).length;
+ let title,detail;
+ if(r.phase==='已保存'){
+  title='这一桌，已经决定好了';detail='最终清单已保存，可在下方查看。房主可以发起下一轮，并保留历史清单。';
+  if(owner)roomAction(root,'开启下一轮','plans/generate');
+ }else if(r.phase==='投票中'){
+  title=r.votes[String(user.id)]?'你已投给方案 '+r.votes[String(user.id)]:'轮到你投出这一票了';
+  detail=Object.keys(r.votes).length+' / '+Object.keys(r.members).length+' 人已投票。每人一票，结束前可修改选择。'+(owner?'结束投票后，选择最高票方案保存。':'等待房主结束本轮投票。');
+  if(owner)roomAction(root,'结束投票','vote-rounds/'+r.round_id+'/close');
+ }else if(r.phase==='已确认'){
+  title=r.winners.length>1?'出现平票，由房主确认最终一套':'最高票方案已经产生';
+  detail=owner?'请在最高票方案下确认并保存。本轮投票已结束。':'等待房主确认并保存最高票方案。';
+ }else if(r.phase==='反馈中'){
+  title=pending&&owner?'还有 '+pending+' 条加菜申请待处理':'候选已就位，看看大家更喜欢哪一套';
+  detail=submitted+' / '+Object.keys(r.members).length+' 人已提交条件。'+(submitted<Object.keys(r.members).length?'未提交成员暂沿用加入时的长期偏好；房主可以继续收集或发起投票。':'可以点赞、反对或申请加菜，再发起投票。');
+  if(owner)roomAction(root,'发起投票','vote-rounds');
+ }else{
+  title=r.message?'暂时没有满足条件的方案':'先说说，你想怎么吃';
+  detail=r.message||'提交自己的口味、忌口和人均上限，系统会按大家的条件生成方案。';
+  if(owner)roomAction(root,'生成候选','plans/generate');
+ }
+ el(copy,'h3',title);el(copy,'p',detail);
+}
+function renderPlan(parent,p,r){
+ const mine=r.votes[String(user.id)]===p.id,winner=r.winners.includes(p.id),owner=r.owner_id===user.id;
+ const card=el(parent,'article','','plan-card'+(mine?' selected-plan':'')+(winner?' winner-plan':''));card.dataset.planId=p.id;
+ const header=el(card,'div','','plan-header'),row=el(header,'div','','plan-title-row');el(row,'h3','方案 '+p.id);
+ if(winner)el(row,'span','最高票','badge warm');else if(mine)el(row,'span','我的选择','badge');
+ const cost=el(header,'span',price(p.total),'plan-cost');el(cost,'small','整桌合计');
+ const meta=el(header,'div','','plan-meta');el(meta,'span',p.items.length+' 道菜');el(meta,'span',p.categories.join(' · '));el(meta,'span','余额 '+price(p.balance));
+ const list=el(card,'ul','','plan-items');
+ for(const d of p.items){
+  const li=el(list,'li','','plan-item'),line=el(li,'div','','dish-line');el(line,'strong',d.name);el(line,'span',price(d.price));
+  el(li,'p',[d.category,d.taste].filter(Boolean).join(' · '),'dish-detail');
+  if(r.phase==='反馈中'){
+   const bar=el(li,'div','','feedback-row');
+   for(const type of ['like','oppose']){
+    const n=Object.entries(r.feedback).filter(([key,v])=>key.endsWith(':'+d.id)&&v===type).length;
+    const selected=r.feedback[user.id+':'+d.id]===type;
+    const b=roomAction(bar,(type==='like'?'喜欢 ':'反对 ')+n,'feedback',{dish_id:d.id,type},'PUT',selected?'chosen':'');b.dataset.feedback=type;b.dataset.dishId=d.id;b.setAttribute('aria-pressed',String(selected));
+   }
+  }
+ }
+ const footer=el(card,'div','','plan-footer'),count=Object.values(r.votes).filter(v=>v===p.id).length;
+ if(r.phase==='投票中'||r.phase==='已确认'||r.phase==='已保存'){
+  const v=el(footer,'div','','vote-meta');el(v,'span',count+' 票');el(v,'span',mine?'你投了这一套':'每人一票');
+  const bar=el(footer,'div','','vote-bar'),fill=el(bar,'span');fill.style.width=(count/Object.keys(r.members).length*100)+'%';
+ }
+ if(r.phase==='投票中'){
+  const b=roomAction(footer,mine?'已投这套':r.votes[String(user.id)]!=null?'改投这套':'投给这套','votes/me',{plan_id:p.id},'PUT',mine?'ghost':'primary');b.dataset.votePlan=p.id;b.dataset.unavailable=String(mine);b.setAttribute('aria-pressed',String(mine));
+ }
+ if(owner&&winner&&r.phase==='已确认')roomAction(footer,'确认并保存','confirm',{plan_id:p.id});
+ if(p.review.length)el(footer,'p','食材信息待线下核对：'+p.review.join('、'),'plan-warning');
+ if(Number.isFinite(p.score)){
+  const detail=el(footer,'details','','score-details');el(detail,'summary','方案排序分 '+p.score.toFixed(3));el(detail,'p','分数由服务端计算，综合预算利用、成员偏好、类别多样性和信息完整度。先满足预算与忌口，再比较分数。');
+ }
+}
+function renderRequests(r){
+ const requests=r.requests,root=reset('roomRequests');$('requestSection').hidden=!requests.length;
+ $('requestCount').textContent=requests.filter(x=>x.status==='待处理').length+' 条待处理 · 共 '+requests.length+' 条';
+ for(const req of [...requests].reverse()){
+  const card=el(root,'article','','request-card'),copy=el(card,'div');card.dataset.requestId=req.id;
+  el(copy,'h3',(catalog.find(d=>d.id===req.dish_id)?.name||'菜品')+' · '+req.status);
+  el(copy,'p',(r.members[req.member]?.name||'成员')+' 申请'+(req.reason?' · '+req.reason:''));
+  if(r.owner_id===user.id&&req.status==='待处理'&&r.phase==='反馈中'){
+   const b=button(card,'处理申请',()=>openRequestReview(req.id),'ghost');b.dataset.roomAction='true';
+  }else el(card,'span',req.status,'badge'+(req.status==='待处理'?' warm':' neutral'));
+ }
+}
+function renderHistory(r){
+ const root=reset('roomHistory');$('historySection').hidden=!r.history.length;
+ for(const p of [...r.history].reverse()){
+  const card=el(root,'article','','history-card');el(card,'h3','第 '+p.round_id+' 轮 · 方案 '+p.id+'　'+price(p.total));
+  el(card,'p',p.items.length+' 道菜 · '+p.categories.join(' · ')+' · 生成版本 '+p.version);
+  const list=el(card,'div','','history-items');for(const d of p.items){const line=el(list,'div','','dish-line');el(line,'span',d.name);el(line,'span',price(d.price))}
+  if(p.review.length)el(card,'p','食材待核对：'+p.review.join('、'),'plan-warning');
+ }
 }
 function render(r){
- if(r.id!==room.id||r.snapshot_version<room.snapshot_version)return;
- const previous=room,force=roomFormRoom!==r.id;
- room=r;
- const mine=r.members[user.id],old=previous?.members[user.id];
+ if(!room||r.id!==room.id||r.snapshot_version<room.snapshot_version)return;
+ const previous=room,force=roomFormRoom!==r.id;room=r;
+ const mine=r.members[String(user.id)],old=previous?.members[String(user.id)];
+ if(!mine)return;
  for(const [id,value,before] of [
-  ['cost',r.budget/100,previous?.budget/100],['num',r.count,previous?.count],['size',r.max_members,previous?.max_members],
   ['rtaste',(mine.taste||[]).join(','),(old?.taste||[]).join(',')],
   ['ravoid',(mine.avoid||[]).join(','),(old?.avoid||[]).join(',')],
   ['limit',mine.cap==null?'':mine.cap/100,old?.cap==null?'':old.cap/100]
  ])if(force||value!==before)$(id).value=value;
  roomFormRoom=r.id;
- const owner=r.owner_id===user.id,root=reset('room'),info=reset('info');
- el(info,'h2',r.name+' · '+r.invite_code);el(info,'p',r.phase+'　版本 '+r.plan_version+'　实际上限 '+price(r.limit));el(info,'p',Object.values(r.members).map(x=>x.name+(x.online?' 在线':' 离线')+(x.submitted?' ✓':'')).join('　'));
- button(info,'刷新',refresh);
- if(owner){button(info,'重新生成',()=>act('plans/generate'));if(r.phase==='反馈中')button(info,'发起投票',()=>act('vote-rounds'));if(r.phase==='投票中')button(info,'结束投票',()=>act('vote-rounds/'+r.round_id+'/close'))}
- if(r.message)el(root,'p',r.message);
- for(const req of r.requests){
-  const a=el(root,'article');el(a,'p','加菜申请 · '+catalog.find(x=>x.id===req.dish_id)?.name+' '+req.status+' '+(req.reason||''));
-  if(owner&&req.status==='待处理'){button(a,'批准',()=>act('add-requests/'+req.id,{type:'approve'},'PUT'));button(a,'拒绝',()=>act('add-requests/'+req.id,{type:'reject',reason:'本轮不添加'},'PUT'))}
+ const owner=r.owner_id===user.id,saved=r.phase==='已保存';
+ $('roomRole').textContent=owner?'我是房主':'我是成员';$('activeRoomName').textContent=r.name;
+ $('roomSubtitle').textContent='邀请码 '+r.invite_code+' · '+r.phase+' · 本轮方案版本 '+r.plan_version;
+ $('openRoomSettings').hidden=!owner||saved;
+ $('regenerateRoom').hidden=!owner||saved||!r.plans.length;
+ $('myConditionState').textContent=mine.submitted?'已提交':'待填写';
+ $('myConditionState').className='badge'+(mine.submitted?'':' warm');
+ $('conditionHelp').textContent=saved?'本轮已保存，开启下一轮后可继续调整。':r.phase==='投票中'||r.phase==='已确认'?'修改条件会重算方案，并使本轮反馈和投票失效。':'长期忌口始终生效；本次填写的额外忌口只用于这个房间。提交后自动重算。';
+ $('submit').textContent=mine.submitted?'更新条件并重算':'提交并重算';
+ $('requestHelp').textContent=r.phase==='反馈中'?'同一道菜不必重复申请。':'方案反馈阶段可以申请加菜。';
+ const facts=reset('roomFacts');
+ for(const [name,value,compact] of [['整桌预算',price(r.budget)],['实际上限',price(r.limit)],['当前人数',Object.keys(r.members).length+' / '+r.max_members],['每套菜品',r.count+' 道']]){
+  const cell=el(facts,'div');el(cell,'dt',name);el(cell,'dd',value,compact?'compact':'');
  }
- for(const p of r.plans){
-  const a=combo(root,p);
-  if(r.phase==='反馈中')for(const d of p.items){
-   const line=el(a,'div',d.name+' ');
-   for(const type of ['like','oppose']){
-    const n=Object.entries(r.feedback).filter(([key,v])=>key.endsWith(':'+d.id)&&v===type).length;
-    button(line,(type==='like'?'赞 ':'反对 ')+n,()=>act('feedback',{dish_id:d.id,type},'PUT'))
-   }
-  }
-  if(r.phase==='投票中')button(a,'投给这套',()=>act('votes/me',{plan_id:p.id},'PUT'));
-  if(owner&&r.winners.includes(p.id)&&r.phase==='已确认')button(a,'确认并保存',()=>act('confirm',{plan_id:p.id}));
-  el(a,'small',Object.values(r.votes).filter(x=>x===p.id).length+' 票')
- }
- if(r.history.length)el(root,'h2','已保存清单');for(const p of r.history.slice().reverse())combo(root,p)
+ roomMembers(r);
+ const steps=reset('roomSteps'),index=phaseIndex(r.phase);
+ const submitted=Object.values(r.members).filter(m=>m.submitted).length,total=Object.keys(r.members).length;
+ ['提交条件','方案反馈','投票确认','保存清单'].forEach((label,i)=>{
+  const complete=i<index&&(i!==0||submitted===total),li=el(steps,'li','',complete?'complete':i===index?'current':'');
+  if(i===index)li.setAttribute('aria-current','step');el(li,'span',complete?'✓':String(i+1),'step-number');el(li,'span',i===0&&submitted<total?label+' '+submitted+'/'+total:label);
+ });
+ renderRoomNext(r);
+ $('plansHeading').textContent=saved?'本轮已完成':r.phase==='已确认'?'请选择最高票方案':'本轮候选方案';
+ $('plansMeta').textContent=r.plans.length+' 套可行方案'+(r.truncated?' · 搜索范围已截断':'');
+ const plans=reset('room');
+ if(!r.plans.length){const empty=el(plans,'div','','empty-room');el(empty,'h3','等大家说说想吃什么');el(empty,'p',r.message||'提交本次条件，或由房主生成第一轮候选。')}
+ else for(const p of r.plans)renderPlan(plans,p,r);
+ renderRequests(r);renderHistory(r);roomAvailability();
 }
 
 // ---------- 启动 ----------
