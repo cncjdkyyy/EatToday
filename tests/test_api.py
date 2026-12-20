@@ -87,6 +87,108 @@ def test_set_has_independent_budget_and_safe_swaps(client):
     assert result["candidates"] and all(d["id"] in allowed for d in result["candidates"])
 
 
+def test_active_room_rechecks_restrictions(client):
+    owner, guest = signup(client), signup(client)
+    path, s = room(client, owner, guest)
+    s = call(client, path+"conditions", dict(avoid=["虾"]), guest, "PUT")
+    v = dict(plan_version=s["plan_version"])
+    dish = next(d for d in s["plans"][0]["items"] if d["ingredients"])
+    s = call(client, path+"vote-rounds", v, owner)
+    vote = dict(**v, round_id=s["round_id"], plan_id=1)
+    s = call(client, path+"votes/me", vote, guest, "PUT")
+    path_ban = "users/me/restrictions?ingredient=" + dish["ingredients"][0]
+    call(client, path_ban, {}, guest)
+    new = call(client, path+"snapshot", h=owner)
+    assert new["plan_version"] > v["plan_version"] and not new["votes"]
+    assert all(dish["id"] != d["id"] for p in new["plans"] for d in p["items"])
+    assert all("extra_avoid" not in m for m in new["members"].values() if m["submitted"])
+    call(client, path+"confirm", vote, owner, status=409)
+    call(client, path_ban, {}, guest, "DELETE")
+    s = call(client, path+"snapshot", h=guest)
+    assert next(m for m in s["members"].values() if m["submitted"])["avoid"] == ["虾"]
+    assert s["plan_version"] > new["plan_version"]
+
+
+def test_ocr_menu_names_prices_and_conflicts(client):
+    h = signup(client)
+    call(client, "users/me/restrictions?ingredient=花生", {}, h)
+    out = call(client, "ocr/results/confirm", dict(text="宫保鸡丁 26元\n麻辣豆腐 ￥14\n新菜 12.50"), h)
+    assert out["conflicts"] == ["花生"]
+    assert [x["name"] for x in out["items"]] == ["宫保鸡丁", "麻辣豆腐"]
+    assert out["entries"][-1] == dict(name="新菜", price="12.50", matched=False)
+    assert out["items"][0]["conflicts"] == ["花生"]
+    out = call(client, "ocr/results/confirm", dict(text="落花生、牛乳", kind="ingredients"), h)
+    assert out["hits"] == [dict(raw="落花生", canonical="花生")]
+
+
+def test_no_unknown_spin_or_unexplained_failure(client):
+    h = signup(client)
+    call(client, "recommendations/random", dict(minimum=45, budget=45, slices=8), h, status=400)
+    assert "预算" in call(client, "recommendations", dict(budget=1), h)["message"]
+
+
+def test_favorite_combo(client):
+    h = signup(client)
+    spec = dict(budget=200, count=4, required=[3])
+    rows = call(client, "meal-plans", spec, h)["plans"]
+    assert rows and all(3 in [d["id"] for d in p["items"]] for p in rows)
+    call(client, "meal-plans", dict(**spec, avoid=["猪肉"]), h, status=400)
+
+
+def test_safe_suggestions_and_registration(client):
+    body = dict(username=secrets.token_hex(6), password="12345678", nickname="小禾")
+    call(client, "auth/register", dict(**body, confirm="wrong"), status=400)
+    user = call(client, "auth/register", dict(**body, confirm=body["password"]))
+    assert user["nickname"] == "小禾"
+    h = {"Authorization": "Bearer "+user["token"]}
+    call(client, "users/me/restrictions?ingredient=牛奶", {}, h)
+    day = str(date.today())
+    call(client, "records", dict(record_date=day, dish_id=61, portion=100), h)
+    r = call(client, "records/analysis?day="+day, h=h)
+    assert all("牛奶" not in line for line in r["suggestions"])
+
+
+def test_save_limits_once(client):
+    owner, guest = signup(client), signup(client)
+    path, before = room(client, owner, guest)
+    url = "users/me/preferences"
+    body = dict(avoid=["落花生", "牛乳", "花生"], budget=25)
+    saved = call(client, url, body, guest, "PUT")
+    assert set(saved["avoid"]) == {"花生", "牛奶"}
+    call(client, url, body, guest, "PUT")
+    call(client, url, dict(avoid=[], budget=-1), guest, "PUT", 400)
+    after = call(client, path+"snapshot", h=owner)
+    assert after["plan_version"] == before["plan_version"] + 1
+    assert call(client, url, h=guest) == saved
+
+
+def test_saved_history_and_new_round(client):
+    a, b = signup(client), signup(client)
+    path, s = room(client, a, b)
+    v = dict(plan_version=s["plan_version"])
+    s = call(client, path+"vote-rounds", v, a)
+    call(client, path+"votes/me", dict(**v, round_id=s["round_id"], plan_id=1), b, "PUT")
+    call(client, path+"vote-rounds/1/close", v, a)
+    old = call(client, path+"confirm", dict(**v, plan_id=1), a)
+    dish = next(d for d in old["history"][0]["items"] if d["ingredients"])
+    call(client, "users/me/restrictions?ingredient="+dish["ingredients"][0], {}, b)
+    assert call(client, path+"snapshot", h=a)["phase"] == "已保存"
+    new = call(client, path+"plans/generate", {}, a)
+    assert new["history"] == old["history"]
+    assert new["plans"] and all(d["id"] != dish["id"] for p in new["plans"] for d in p["items"])
+
+
+def test_week_and_repeat_import(client):
+    h = signup(client)
+    for i in (1, 2, 8, 8):
+        call(client, "records", dict(record_date=f"2026-12-{i:02d}", dish_id=61, portion=100),
+             h | {"Idempotency-Key": f"room-{i}-1-61"})
+    query = "?day=2026-12-08&days=7"
+    rows = call(client, "records"+query, h=h)
+    assert [r["record_date"] for r in rows] == ["2026-12-08", "2026-12-02"]
+    assert call(client, "records/summary"+query, h=h)["count"] == 2
+
+
 def test_a1(client, a):
     call(client, "users/me/restrictions?ingredient=花生", {}, a)
     call(client, "users/me/preferences", dict(taste=["偏辣"], budget=30), a, "PUT")
@@ -288,7 +390,7 @@ def test_analysis_trend_and_missing(client):
     assert r["totals"]["energy_kcal"] == 604.0
     assert r["totals"]["protein_g"] == 35.2
     levels = {f["code"]: f["level"] for f in r["findings"]}
-    assert levels["protein"] == "low" and levels["veg"] == "low" and levels["staple"] == "ok"
+    assert set(levels) == {"missing"} and not any("偏低" in x for x in r["suggestions"])
     assert r["trend"][-1]["energy_kcal"] == 604.0
     assert any("自制沙拉" in s for s in r["suggestions"])
 

@@ -87,7 +87,7 @@ def _level(value, ref, low, high):
     return "ok"
 
 
-def analyze(rows, target=None):
+def analyze(rows, target=None, avoid=()):
     """rows 为 enrich() 的结果（同一用户、任意日期）。返回某日汇总请先筛选。"""
     ref = reference(target)
     est = [r for r in rows if r["kcal"] is not None]
@@ -105,7 +105,7 @@ def analyze(rows, target=None):
     )
     findings, suggestions = [], []
     ratios = dict(fat=None, carb=None, protein=None)
-    if est:
+    if est and not missing:
         macro_kcal = totals["protein_g"] * 4 + totals["fat_g"] * 9 + totals["carbs_g"] * 4
         if macro_kcal > 0:
             ratios = dict(
@@ -119,7 +119,7 @@ def analyze(rows, target=None):
                 code="energy",
                 label=LABELS["energy"],
                 level=energy_level,
-                text=f"能量 {totals['energy_kcal']:.0f} kcal，参考 {ref['energy_kcal']} kcal",
+                text=f"估算能量 {totals['energy_kcal']:.0f} kcal，参考 {ref['energy_kcal']} kcal",
             )
         )
         protein_level = _level(totals["protein_g"], ref["protein_g"], 0.8, 1.5)
@@ -187,13 +187,15 @@ def analyze(rows, target=None):
             suggestions.append("今日能量已超过参考目标，下一餐选清淡低脂的菜。")
         if levels["energy"] == "low":
             suggestions.append("能量摄入偏低，可适当增加主食或加餐。")
+        if avoid:
+            suggestions = ["结合已记录的营养比例和个人忌口，在推荐页筛选下一餐。"]
     elif rows:
         findings.append(
             dict(
                 code="missing",
                 label=LABELS["missing"],
                 level="warn",
-                text=f"{len(rows)} 条记录均缺少营养数据，未计入估算",
+                text=f"仅 {len(est)}/{len(rows)} 条记录有营养数据，暂不判断全天摄入",
             )
         )
     if missing:
@@ -229,6 +231,7 @@ def trend(rows, end_day, days=7):
             dict(
                 date=d,
                 count=len(day_rows),
+                partial=len(est) != len(day_rows),
                 energy_kcal=round(sum(r["kcal"] for r in est), 1) if est else None,
                 protein_g=round(sum(r["protein_g"] or 0 for r in est), 1) if est else None,
             )
@@ -238,7 +241,7 @@ def trend(rows, end_day, days=7):
 
 def advice(result):
     """根据当日分析生成推荐建议条目（含权重与匹配键）。"""
-    if not result["estimated_count"]:
+    if result["missing"] or not result["estimated_count"]:
         return []
     levels = {f["code"]: f["level"] for f in result["findings"]}
     totals, ref = result["totals"], result["reference"]

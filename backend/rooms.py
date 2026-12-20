@@ -1,11 +1,11 @@
 from copy import deepcopy
-import secrets, asyncio
+import secrets, asyncio, time
 from collections import defaultdict, Counter
 from fastapi import WebSocket, WebSocketDisconnect, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from .main import api, DB, Me, identity, ok
-from .store import Room, Session, menu
+from .store import Room, Session, User, menu
 from .rules import money, generate, check, eligible
 
 connections = defaultdict(dict)
@@ -40,8 +40,9 @@ class Action(BaseModel):
 
 def member(u):
     return dict(
-        name=u.username,
+        name=u.preferences.get("nickname") or u.username,
         avoid=u.restrictions,
+        extra_avoid=[],
         taste=u.preferences.get("taste", []),
         cap=None,
         submitted=False,
@@ -60,8 +61,8 @@ def snapshot(r, uid):
     for k, m in s["members"].items():
         m["online"] = int(k) in connections.get(r.id, {}).values()
         if k != str(uid):
-            for field in ("avoid", "taste", "cap"):
-                m.pop(field)
+            for field in ("avoid", "taste", "cap", "extra_avoid"):
+                m.pop(field, None)
     return dict(
         s,
         id=r.id,
@@ -69,6 +70,34 @@ def snapshot(r, uid):
         invite_code=r.invite_code,
         snapshot_version=r.snapshot_version,
     )
+
+
+def update_restrictions(db, user):
+    """Rebuild active snapshots in the same transaction as the personal change."""
+    changed = []
+    uid = str(user.id)
+    ids = [i for i, state in db.execute(select(Room.id, Room.state))
+           if uid in state["members"] and state["phase"] != "已保存"]
+    for r in db.scalars(select(Room).where(Room.id.in_(ids)).order_by(Room.id).with_for_update()):
+        if r.state["phase"] == "已保存":
+            continue
+        s = deepcopy(r.state)
+        m = s["members"][uid]
+        # 旧版只存并集，无法区分重叠项，保留已提交的限制以供本人核对。
+        extra = m.setdefault("extra_avoid", m["avoid"] if m["submitted"] else [])
+        m["avoid"] = sorted(set(extra + user.restrictions))
+        if s["phase"] != "已创建":
+            s["required"] = []
+            refresh(s, db)
+        r.state = s
+        changed.append(r)
+    return changed
+
+
+def latest_limits(db, s):
+    ids = [int(uid) for uid in s["members"]]
+    return dict(db.execute(select(User.id, User.restrictions).where(User.id.in_(ids))
+                           .order_by(User.id).with_for_update()).all())
 
 
 def constraints(s):
@@ -88,6 +117,8 @@ def refresh(s, db, preserve_requests=False):
         plan_version=s["plan_version"] + 1,
         votes={},
         feedback={},
+        feedback_at={},
+        voted_at={},
         winners=[],
         phase="收集中",
     )
@@ -209,6 +240,7 @@ async def change(
         if op == "conditions":
             s["members"][uid].update(
                 taste=b.taste,
+                extra_avoid=sorted(set(b.avoid)),
                 avoid=sorted(set(u.restrictions + b.avoid)),
                 cap=money(b.per_person_budget)
                 if b.per_person_budget is not None
@@ -223,6 +255,10 @@ async def change(
             if b.max_members:
                 check(b.max_members >= len(s["members"]))
                 s["max_members"] = b.max_members
+        if phase == "已保存":
+            for member_id, bans in latest_limits(db, s).items():
+                m = s["members"][str(member_id)]
+                m["avoid"] = sorted(set(bans + m.get("extra_avoid", m["avoid"])))
         s["required"] = []
         refresh(s, db)
     elif op == "votes/me":
@@ -234,6 +270,7 @@ async def change(
             409,
         )
         s["votes"][uid] = b.plan_id
+        s.setdefault("voted_at", {})[uid] = time.time()
     elif op.endswith("/close"):
         check(phase == "投票中" and round_id == s["round_id"], "投票轮次已过期", 409)
         counts = Counter(s["votes"].values())
@@ -242,6 +279,8 @@ async def change(
     elif op == "confirm":
         check(phase == "已确认" and b.plan_id in s["winners"], "请选择最高票方案")
         p = constraints(s)
+        for bans in latest_limits(db, s).values():
+            p["avoid"].extend(bans)
         by_id = {d["id"]: d for d in menu(db)}
         chosen = next(x for x in s["plans"] if x["id"] == b.plan_id)
         check(
@@ -262,13 +301,14 @@ async def change(
     else:
         check(phase == "反馈中", "请先生成可用方案")
         if op == "vote-rounds":
-            s.update(phase="投票中", round_id=s["round_id"] + 1, votes={})
+            s.update(phase="投票中", round_id=s["round_id"] + 1, votes={}, voted_at={})
         elif op == "feedback":
             check(
                 b.type in ("like", "oppose")
                 and any(d["id"] == b.dish_id for p in s["plans"] for d in p["items"])
             )
             s["feedback"][f"{uid}:{b.dish_id}"] = b.type
+            s.setdefault("feedback_at", {})[f"{uid}:{b.dish_id}"] = time.time()
         elif op == "add-requests":
             check(b.dish_id in [d["id"] for d in menu(db)])
             if b.dish_id in s["required"] or any(

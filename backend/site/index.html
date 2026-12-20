@@ -1,14 +1,14 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=8">
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=9">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true">◒</span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
-<div class="hero"><small>一人食 · 随心选</small><h1>今天，想吃点什么？</h1>
+<div class="hero"><div class="meal-cover"><div><small>一人食 · 随心选</small><h1>今天，<br>想吃点什么？</h1></div><img src="/ui/bowl.svg" alt=""></div>
 <div class="row"><button class="primary" id="suggest">为我推荐</button><button id="shuffle">随机来一道</button></div>
 <div class="row"><button id="openRecord">记录今天吃了什么</button></div>
 </div>
 <div class="tools">
-<button id="browse">浏览菜品<small>按食材、分类和价格找菜</small></button>
+<button id="browse">浏览菜品<small>食材、口味和价格</small></button>
 <button id="combo">搭配套餐<small>按人数和总预算选菜</small></button>
 </div>
 <div id="today" class="card"></div>
@@ -39,22 +39,24 @@
  </div></div>
 </div>
 </section>
-<section id="health" hidden><h1>我的饮食</h1>
+<section id="health" hidden><h1 class="row">我的饮食<button id="addRecord" class="primary">＋ 新增记录</button></h1>
 <div class="hero"><input id="day" type="date"><div class="row"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
-<h2>营养分析</h2><div id="analysis" class="card"></div>
-<h2>当日记录</h2><div id="records"></div>
+<h2 id="analysisTitle">当日营养分析</h2><div id="analysis" class="card"></div>
+<h2 id="recordsTitle">当日记录</h2><div id="records"></div>
 <h2>我的收藏</h2><div id="stars"></div></section>
 </main>
 <nav class="main-nav" aria-label="主要导航"><span class="nav-heading">每一餐的灵感</span><button data-page="personal" class="active"><span class="nav-symbol" aria-hidden="true">◉</span>个人选餐<span class="nav-caption">选一道，合你心意</span></button><button data-page="group"><span class="nav-symbol" aria-hidden="true">◈</span>多人选餐<span class="nav-caption">这一桌，一起决定</span></button><button data-page="health"><span class="nav-symbol" aria-hidden="true">▤</span>健康管理<span class="nav-caption">记下来，吃得均衡</span></button><div class="nav-footnote">好好吃饭<br>也是认真生活的一部分。</div></nav>
 
-<dialog id="auth"><h2>欢迎入席</h2><input id="name" placeholder="用户名" autocomplete="username"><input id="pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password"><div class="row"><button id="login" class="primary">登录</button><button id="register">注册</button><button id="close">取消</button></div><p id="authMsg"></p></dialog>
+<dialog id="auth"><h2>欢迎入席</h2><input id="name" placeholder="用户名" autocomplete="username"><input id="pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password"><div id="registration" hidden><input id="confirmPass" type="password" autocomplete="new-password" placeholder="再次输入密码"><input id="nickname" maxlength="24" placeholder="房间昵称（可选）"></div>
+<div class="row"><button id="login" class="primary">登录</button><button id="register">注册</button><button class="primary" id="finishRegister" hidden>确认注册</button><button id="close">取消</button></div><p id="authMsg"></p></dialog>
 
 <dialog id="menuDlg" class="sheet full">
 <div class="dlg-head"><h2>浏览菜品</h2><button class="ghost" data-close>关闭</button></div>
 <div id="filters">
 <div class="row"><input type="search" id="query" aria-label="菜名" placeholder="搜索菜名"><input type="search" id="ingredient" aria-label="食材" placeholder="食材，如鸡肉"></div>
 <div class="row"><select id="category" aria-label="分类"><option value="">全部分类</option></select>
-<input id="floor" aria-label="最低价" type="number" min="0" placeholder="最低价"><input id="cap" aria-label="最高价" type="number" min="0" placeholder="最高价"></div>
+<select id="menuTaste" aria-label="口味"><option value="">全部口味</option></select></div>
+<div class="row"><input id="floor" aria-label="最低价" type="number" min="0" placeholder="最低价"><input id="cap" aria-label="最高价" type="number" min="0" placeholder="最高价"></div>
 </div>
 <div class="row"><small id="matches" aria-live="polite"></small><button class="ghost" id="clearFilters">重置</button></div>
 <div id="menuList"></div></dialog>
@@ -62,7 +64,7 @@
 <dialog id="comboDlg" class="sheet full">
 <div class="dlg-head"><h2>搭配套餐</h2><button class="ghost" data-close>关闭</button></div>
 <p class="hint">按整桌预算选菜，人数用于计算人均费用。自动避开长期忌口。</p>
-<div id="comboFields">
+<div id="comboFields"><label>从收藏中指定一道菜<select id="pin"><option value="">自由搭配</option></select></label>
 <div class="row"><label>用餐人数<input type="number" id="people" min="1" max="8" value="4"></label>
 <label>总预算（元）<input type="number" id="total" min="0.01" step="0.01" value="200"></label>
 <label>菜品数<input type="number" id="count" min="1" max="8" value="4"></label></div>
@@ -72,7 +74,7 @@
 <div id="sets" aria-live="polite"></div></dialog>
 
 <dialog id="prefDlg" class="sheet"><div class="dlg-head"><h2>我的偏好</h2><button class="ghost" data-close>关闭</button></div>
-<p class="hint">按口味、菜系、类别推荐；忌口会严格过滤。</p>
+<p class="hint">保存长期忌口后，进行中的聚餐会重新计算方案并清空旧票。本次推荐始终避开已保存的忌口。</p>
 <div class="row"><input id="taste" placeholder="口味，如偏辣"><input id="cuisine" placeholder="菜系，如川菜"></div>
 <div class="row"><input id="goal" placeholder="类别，如素菜"><input id="target" type="number" placeholder="日参考目标 kcal（选填）"></div>
 <input id="avoid" placeholder="忌口，多项用逗号分开，如花生,虾">
@@ -81,7 +83,7 @@
 <div class="row"><button id="save">保存为长期偏好</button><button class="primary" id="goSuggest">开始推荐</button></div></dialog>
 
 <dialog id="avoidDlg" class="sheet"><div class="dlg-head"><h2>随机来一道</h2><button class="ghost" data-close>关闭</button></div>
-<p class="hint">默认沿用长期偏好，这里的预算只对本次转盘生效。</p>
+<p class="hint">默认沿用长期偏好，这里的预算只对本次转盘生效。保存长期忌口会重算进行中的房间方案。</p>
 <input id="shuffleAvoid" placeholder="忌口，多项用逗号分开，如花生,虾">
 <div class="limits"><div class="row"><b>单菜预算（元）</b><label><input type="checkbox" id="wheelFree">不限预算</label></div>
 <div class="row"><label>最低价<input type="number" id="wheelMin" min="0" step="0.01"></label><label>最高价<input type="number" id="wheelMax" min="0.01" step="0.01"></label></div></div>
@@ -94,8 +96,12 @@
 <div id="wheelResult"></div></dialog>
 
 <dialog id="resultDlg" class="sheet full"><div class="dlg-head"><h2 id="resultTitle">为你推荐</h2><button class="ghost" data-close>关闭</button></div>
-<div id="resultAdvice" class="advice"></div><div id="resultList"></div></dialog>
+<button class="ghost" id="adjust" hidden>调整推荐条件</button><div id="resultAdvice" class="advice"></div><div id="resultList"></div></dialog>
 
+<dialog id="importDlg" class="sheet"><div class="dlg-head"><h2>记入我的饮食</h2><button class="ghost" data-close>关闭</button></div>
+<p class="hint">只勾选实际吃过的菜，填写你自己的份量。每轮每道菜只导入一次。</p>
+<label>用餐日期<input type="date" id="importDay"></label><div id="importList"></div>
+<button class="primary wide" id="importSave">确认记入</button></dialog>
 <dialog id="recordDlg" class="sheet full"><div class="dlg-head"><h2 id="editTitle">记录今天吃了什么</h2><button class="ghost" data-close>关闭</button></div>
 <div class="tabs"><button class="tab active" data-tab="text">文字记录</button><button class="tab" data-tab="ocr">拍照记录</button></div>
 <div id="tab-text">
@@ -106,9 +112,9 @@
 <div class="row"><button class="primary" id="record">保存记录</button><button id="cancelEdit" hidden>取消修改</button></div>
 </div>
 <div id="tab-ocr" hidden>
-<p class="hint">可拍菜单或配料表照片（识别后文字可修改），也可以直接输入文字后核对。</p>
+<p class="hint">上传菜单或配料表，核对后再使用。也可手动输入，每行一道菜和价格。</p>
 <select id="kind"><option value="menu">菜单</option><option value="ingredients">配料表</option><option value="dish">单菜包装文字</option></select>
-<input type="file" accept="image/*" id="photo"><img id="preview" hidden alt="上传图片"><textarea id="manual" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low"></div><button id="check" class="primary">核对并匹配菜品</button>
+<input type="file" accept="image/*" id="photo"><img id="preview" hidden alt="上传图片"><textarea id="manual" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low" role="status"></div><button id="check" class="primary">核对并匹配菜品</button>
 </div></dialog>
 
 <dialog id="portionDlg" class="sheet small"><div class="dlg-head"><h2>记录份量</h2><button class="ghost" data-close>关闭</button></div>
@@ -119,4 +125,4 @@
 
 <dialog id="roomSettingsDlg" class="sheet"><div class="dlg-head"><h2>调整房间设置</h2><button class="ghost" data-close>关闭</button></div><p class="hint">更新后会重新生成候选方案，并重置本轮反馈与投票。</p><label>整桌预算（元）<input id="editCost" type="number" min="0.01" step="0.01"></label><div class="field-grid two"><label>人数上限<input id="editSize" type="number" min="1" max="8"></label><label>菜品数<input id="editCount" type="number" min="1" max="8"></label></div><button id="change" class="primary wide">更新设置</button></dialog>
 <dialog id="requestReviewDlg" class="sheet"><div class="dlg-head"><h2>处理加菜申请</h2><button class="ghost" data-close>关闭</button></div><p id="reviewDish"></p><label for="reviewReason">处理说明（可选）</label><textarea id="reviewReason" maxlength="500" placeholder="给申请的朋友留一句说明"></textarea><div class="row"><button id="rejectRequest" class="ghost">拒绝申请</button><button id="approveRequest" class="primary">批准并重算</button></div></dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=8"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=9"></script></html>

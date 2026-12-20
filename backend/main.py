@@ -85,6 +85,11 @@ class Account(BaseModel):
     password: str = Field(min_length=6, max_length=128)
 
 
+class Registration(Account):
+    nickname: str = Field("", max_length=24)
+    confirm: str | None = None
+
+
 def password(p, salt):
     return hashlib.pbkdf2_hmac("sha256", p.encode(), salt.encode(), 600000).hex()
 
@@ -93,13 +98,14 @@ def issue(db, u):
     token = secrets.token_urlsafe(32)
     db.add(Token(id=digest(token), user_id=u.id, expires=int(time.time()) + 86400))
     db.commit()
-    return ok(dict(token=token, id=u.id, username=u.username))
+    return ok(dict(token=token, id=u.id, username=u.username, nickname=u.preferences.get("nickname") or u.username))
 
 
 @api.post("/auth/register")
-def register(a: Account, db=DB):
+def register(a: Registration, db=DB):
+    check(a.confirm is None or a.confirm == a.password, "两次密码不一致，请重新确认")
     salt = secrets.token_hex(16)
-    u = User(username=a.username, password_hash=salt + ":" + password(a.password, salt))
+    u = User(username=a.username, preferences={"nickname": a.nickname.strip()}, password_hash=salt + ":" + password(a.password, salt))
     db.add(u)
     db.flush()
     return issue(db, u)
@@ -132,7 +138,11 @@ class Choice(Pref):
     slices: int = Field(1, ge=1, le=8)
 
 
-class Replacement(Choice):
+class Combo(Choice):
+    required: list[int] = Field(default_factory=list, max_length=8)
+
+
+class Replacement(Combo):
     ids: list[int]
     old: int
     new: int
@@ -159,11 +169,26 @@ def prefs(u=Me):
     return ok(Pref().model_dump() | u.preferences | dict(avoid=u.restrictions))
 
 
-@api.put("/users/me/preferences")
-def save(b: Pref, u=Me, db=DB):
-    params(u, b)
-    u.preferences = u.preferences | b.model_dump(exclude_unset=True)
+class PreferenceUpdate(Pref):
+    avoid: list[str] = Field(default_factory=list, max_length=100)
+
+
+async def commit_preferences(db, u, values):
+    previous = u.restrictions
+    u.restrictions = sorted({canonical(x) for x in values if x.strip()})
+    changed = rooms.update_restrictions(db, u) if previous != u.restrictions else []
     db.commit()
+    for room in changed:
+        await rooms.notify(room.id, room.snapshot_version)
+
+
+@api.put("/users/me/preferences")
+async def save(b: PreferenceUpdate, u=Me, db=DB):
+    params(u, b)
+    fields = b.model_dump(exclude_unset=True)
+    values = fields.pop("avoid", u.restrictions)
+    u.preferences = u.preferences | fields
+    await commit_preferences(db, u, values)
     return prefs(u)
 
 
@@ -174,7 +199,7 @@ def avoid(u=Me):
 
 @api.post("/users/me/restrictions")
 @api.delete("/users/me/restrictions")
-def restrict(request: Request, ingredient: str, u=Me, db=DB):
+async def restrict(request: Request, ingredient: str, u=Me, db=DB):
     x = canonical(ingredient)
     check(x)
     values = set(u.restrictions)
@@ -182,8 +207,7 @@ def restrict(request: Request, ingredient: str, u=Me, db=DB):
         values.add(x)
     else:
         values.discard(x)
-    u.restrictions = sorted(values)
-    db.commit()
+    await commit_preferences(db, u, values)
     return avoid(u)
 
 
@@ -222,13 +246,23 @@ def nutrition_rows(db, u):
 
 def today_advice(db, u):
     rows = [r for r in nutrition_rows(db, u) if r["record_date"] == date.today().isoformat()]
-    result = nutrition.analyze(rows, (u.preferences or {}).get("target"))
+    result = nutrition.analyze(rows, (u.preferences or {}).get("target"), u.restrictions)
     return nutrition.advice(result)
+
+
+def no_match(dishes, p):
+    budgeted = rank(dishes, dict(p, avoid=[]))
+    if not budgeted:
+        return "当前预算区间内没有菜品，请调整最低价或最高价"
+    if not any(d["ingredients"] for d in budgeted):
+        return "当前价位只有食材待核对的菜品，请调整预算或自行核对菜单"
+    return "当前价位的菜品与忌口冲突或食材不完整，请扩大预算范围"
 
 
 @api.post("/recommendations")
 def rec(b: Choice, u=Me, db=DB):
-    items = rank(menu(db), params(u, b))
+    dishes, p = menu(db), params(u, b)
+    items = rank(dishes, p)
     specs = today_advice(db, u) if items else []
     if specs:
         boosted = []
@@ -247,31 +281,39 @@ def rec(b: Choice, u=Me, db=DB):
         dict(
             items=items,
             advice=[s["text"] for s in specs],
-            message="" if items else "无匹配，请调整口味或忌口条件",
+            message="" if items else no_match(dishes, p),
         )
     )
 
 
 @api.post("/recommendations/random")
 def pick(b: Choice, u=Me, db=DB):
-    rows = rank(menu(db), params(u, b))
+    dishes, p = menu(db), params(u, b)
+    rows = [d for d in rank(dishes, p) if d["ingredients"]]
+    if not rows:
+        raise HTTPException(400, no_match(dishes, p))
     advice = [s["text"] for s in today_advice(db, u)]
     if b.slices == 1:
         return ok(dict(random_one(rows), advice=advice))
-    check(rows, "没有符合条件的菜品，请检查预算和忌口")
     n = min(b.slices, len(rows))
     candidates = random.sample(rows, n)
     return ok(dict(pick=random.choice(candidates), candidates=candidates, advice=advice))
 
 
 @api.post("/meal-plans")
-def meals(b: Choice, u=Me, db=DB):
+def meals(b: Combo, u=Me, db=DB):
     dishes = menu(db)
     p = params(u, b, meal=True)
-    result = generate(dishes, p, b.count)
+    pool = rank(dishes, p)
+    check(set(b.required) <= {d["id"] for d in pool}, "指定菜品与预算或忌口冲突，请调整预算或移除指定菜品")
+    check(len(set(b.required)) <= b.count, "指定菜品太多，请增加菜品数")
+    result = generate(dishes, p, b.count, b.required)
+    if not result["plans"]:
+        result["message"] = ("可选菜品数量不足，请减少菜品数或调整预算"
+                             if len(pool) < b.count else "组合超出总预算，请提高预算或减少菜品数")
     result["candidates"] = [
         {key: d[key] for key in ("id", "name", "price")}
-        for d in rank(dishes, p)
+        for d in pool
     ]
     return ok(result)
 
@@ -279,7 +321,8 @@ def meals(b: Choice, u=Me, db=DB):
 @api.post("/meal-plans/replace")
 def replace(b: Replacement, u=Me, db=DB):
     check(
-        b.old in b.ids
+        set(b.required) <= set(b.ids) and b.old not in b.required
+        and b.old in b.ids
         and b.new not in b.ids
         and len(set(b.ids)) == len(b.ids) == b.count
     )
@@ -373,10 +416,12 @@ def remove(i: int, u=Me, db=DB):
 
 
 @api.get("/records")
-def records(day: date | None = None, u=Me, db=DB):
+def records(day: date | None = None, u=Me, db=DB, days: int = 1):
     stmt = select(Record).filter_by(user_id=u.id)
     if day:
-        stmt = stmt.filter_by(record_date=day.isoformat())
+        check(days in (1, 7))
+        start = (day - timedelta(days=days - 1)).isoformat()
+        stmt = stmt.where(Record.record_date.between(start, day.isoformat()))
     return ok(
         [record_data(r) for r in db.scalars(stmt.order_by(Record.record_date.desc()))]
     )
@@ -409,7 +454,7 @@ def summary(day: date, days: int = 1, u=Me, db=DB):
 def record_analysis(day: date, u=Me, db=DB):
     rows = nutrition_rows(db, u)
     today = [r for r in rows if r["record_date"] == day.isoformat()]
-    result = nutrition.analyze(today, (u.preferences or {}).get("target"))
+    result = nutrition.analyze(today, (u.preferences or {}).get("target"), u.restrictions)
     result["trend"] = nutrition.trend(rows, day, 7)
     result["day"] = day.isoformat()
     return ok(result)

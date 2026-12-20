@@ -17,7 +17,7 @@ fs.mkdirSync(OUT,{recursive:true});
  }
  async function createUser(n,width=1440,height=1000){
   const p=await browser.newPage({viewport:{width,height}});p.setDefaultTimeout(12000);p.on('pageerror',e=>result.errors.push(e.message));
-  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.waitForSelector('#account:has-text("退出")');await p.evaluate(async()=>await health());return p;
+  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.click('#finishRegister');await p.waitForSelector('#account:has-text("退出")');await p.evaluate(async()=>await health());return p;
  }
  const a=await createUser('owner'),b=await createUser('member',390,844);
  await layout(b,'mobile personal');await b.click('[data-page=health]');await b.waitForSelector('#analysis svg');await layout(b,'mobile health');await b.click('[data-page=personal]');await layout(a,'desktop personal');await screenshot(a,'desktop-personal');

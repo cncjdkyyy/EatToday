@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 214">
+ <defs>
+  <linearGradient id="rim" x2=".6" y2="1"><stop stop-color="#fffdf4"/><stop offset="1" stop-color="#ebddaf"/></linearGradient>
+  <linearGradient id="glaze"><stop stop-color="#28705a"/><stop offset="1" stop-color="#114735"/></linearGradient>
+  <g id="leaf"><path d="M0 0C-31-12-24-45-9-41C-2-61 29-31 0 0" fill="#499465"/><path d="M0-2L-4-32M-2-15L9-29M-3-20L-13-27" stroke="#bfd67d" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  <g id="tomato"><circle r="15" fill="#d9512f"/><circle cx="-1" cy="-2" r="12" fill="#fc8050"/><path d="M-10-3L10 2M1-12L-2 10" stroke="#ffbd7b" stroke-width="3"/><circle r="3" fill="#fff1bb"/></g>
+  <g id="grain" stroke="#e7be7b" stroke-width="3" stroke-linecap="round"><path d="M0 0l4 2m6-8l3-2m-2 14l4-1m-22-12l4 1"/></g>
+ </defs>
+ <ellipse cx="135" cy="187" rx="87" ry="12" fill="#a75a23" opacity=".15"/>
+ <g transform="rotate(-12 130 107)">
+  <circle cx="124" cy="107" r="91" fill="url(#glaze)"/><circle cx="124" cy="103" r="88" fill="url(#rim)"/>
+  <circle cx="124" cy="103" r="78" stroke="#e2ca96" stroke-width="2" fill="#fff5cd"/>
+  <use href="#grain" x="145" y="159"/><use href="#grain" x="125" y="171"/><use href="#grain" x="150" y="142"/><use href="#grain" x="176" y="134"/>
+  <use href="#leaf" transform="translate(103 93) rotate(-55)"/><use href="#leaf" transform="translate(114 82) rotate(-21)"/><use href="#leaf" transform="translate(130 77) rotate(25)"/><use href="#leaf" transform="translate(142 86) rotate(59)"/>
+  <g fill="#dc783b" stroke="#a6532c" stroke-width="2"><rect x="61" y="108" width="32" height="23" rx="7"/><rect x="87" y="136" width="31" height="24" rx="7"/><rect x="69" y="125" width="34" height="22" rx="7"/></g>
+  <g stroke="#ffc585" stroke-linecap="round" stroke-width="3"><path d="M67 115h11m-2 17h13m16 20h6"/></g>
+  <use href="#tomato" x="179" y="85"/><use href="#tomato" x="184" y="113"/><use href="#tomato" x="70" y="91"/>
+  <path d="M89 96Q83 75 106 73Q114 55 136 68Q167 66 164 95Q183 119 153 130Q142 152 120 136Q98 143 94 123Q74 115 89 96" fill="#fffef6" stroke="#f7dfa5" stroke-width="3"/>
+  <circle cx="125" cy="103" r="24" fill="#ed931e"/><circle cx="124" cy="100" r="22" fill="#ffbd32"/><path d="M110 97q3-10 14-11" fill="none" stroke="#ffe999" stroke-width="5" stroke-linecap="round"/>
+  <g fill="#498554"><rect x="116" y="150" width="8" height="6" rx="2"/><rect x="152" y="116" width="7" height="5" rx="1"/><rect x="97" y="91" width="7" height="5"/><rect x="82" y="56" width="5" height="7"/></g>
+ </g>
+ <g fill="#864423" transform="rotate(26 205 115)"><rect x="196" y="8" width="6" height="193" rx="3"/><rect x="208" y="8" width="6" height="193" rx="3"/><path d="M196 32h6m6 0h6m-18 6h6m6 0h6" stroke="#ffcc66" stroke-width="3"/></g>
+</svg>

@@ -57,6 +57,7 @@ async def scan(kind: str, file: UploadFile, u=Me, db=DB):
 
 
 class Confirm(BaseModel):
+    kind: str = "menu"
     id: int | None = None
     text: str = Field(min_length=1, max_length=5000)
 
@@ -64,17 +65,38 @@ class Confirm(BaseModel):
 @api.post("/ocr/results/confirm")
 def confirm(b: Confirm, u=Me, db=DB):
     r = owned(db, OCR, b.id, u) if b.id else OCR(user_id=u.id, data=dict(kind="manual"))
-    text = b.text
-    for alias, name in aliases.items():
-        text = text.replace(alias, name)
-    matches = [d for d in menu(db) if d["name"] in text]
-    conflicts = [x for x in u.restrictions if x in text]
-    prices = re.findall(r"([^\d\n￥]+)\s*￥?(\d+(?:\.\d{1,2})?)", text)
-    r.data = dict(
-        r.data, confirmed=True, text=b.text, conflicts=conflicts, prices=prices
-    )
+    kind = r.data.get("kind") if b.id else b.kind
+    check(kind in ("ingredients", "menu", "dish", "manual"), "请选择识别类型")
+    # 菜名保持原样。别名只用于核对配料，避免把麻辣豆腐改成麻辣大豆。
+    banned = set(u.restrictions)
+    hits = []
+    for raw in sorted(set(aliases) | banned, key=lambda x: (-len(x), x)):
+        key = aliases.get(raw, raw)
+        if key in banned and raw in b.text and not any(raw in x["raw"] for x in hits):
+            hits.append(dict(raw=raw, canonical=key))
+    conflicts = {hit["canonical"] for hit in hits}
+    items, entries = [], []
+    dishes = menu(db)
+    names = {d["name"] for d in dishes}
+    if kind != "ingredients":
+        for d in dishes:
+            if d["name"] in b.text:
+                blocked = sorted({aliases.get(x, x) for x in d["ingredients"]} & banned)
+                conflicts.update(blocked)
+                items.append(dict(d, conflicts=blocked))
+        # 允许 OCR 将菜名和价格分成两行。
+        lines = re.sub(r"\n[ \t]*(?=[￥¥]?\s*\d+(?:\.\d+)?\s*元?\s*(?:\n|$))", " ", b.text)
+        for line in lines.splitlines():
+            for part in re.split(r"[，,；;、]", line):
+                part = part.strip()
+                if not part:
+                    continue
+                m = re.fullmatch(r"(.+?)\s*[¥￥]?\s*(\d+(?:\.\d{1,2})?)\s*元?", part)
+                name, price = (m[1].strip(), m[2]) if m else (part, None)
+                entries.append(dict(name=name, price=price, matched=name in names))
+    prices = [[x["name"], x["price"]] for x in entries if x["price"]]
+    r.data = dict(r.data, kind=kind, confirmed=True, text=b.text, conflicts=sorted(conflicts),
+                  hits=hits, prices=prices, entries=entries)
     db.add(r)
     db.commit()
-    return ok(
-        dict(id=r.id, items=matches, **r.data, warning="未命中不代表不含，请核对原料")
-    )
+    return ok(dict(id=r.id, items=items, **r.data, warning="未命中不代表不含，请核对原料"))
