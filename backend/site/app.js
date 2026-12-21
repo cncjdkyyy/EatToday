@@ -43,6 +43,7 @@ function page(id){
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==id);
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
  window.scrollTo(0,0);if(id==='health'&&user)run(health)()
+ if(window.harmonyBridge&&window.harmonyBridge.onPageChange)try{window.harmonyBridge.onPageChange(id)}catch(e){}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>page(b.dataset.page));
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
@@ -572,7 +573,11 @@ click('returnRoom',()=>{
 });
 click('copyInvite',async()=>{
  if(!room)return;
- try{await navigator.clipboard.writeText(room.invite_code);note('邀请码 '+room.invite_code+' 已复制')}
+ try{
+  if(window.harmonyBridge&&window.harmonyBridge.copyText)window.harmonyBridge.copyText(room.invite_code);
+  else await navigator.clipboard.writeText(room.invite_code);
+  note('邀请码 '+room.invite_code+' 已复制')
+ }
  catch(e){note('房间邀请码：'+room.invite_code)}
 });
 click('refreshRoom',refresh);

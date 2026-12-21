@@ -465,9 +465,11 @@ from . import rooms, ocr
 app.include_router(api)
 
 from pathlib import Path
+import mimetypes
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
+mimetypes.add_type("image/svg+xml", ".svg")
 site = Path(__file__).parent / "site"
 app.mount("/ui", StaticFiles(directory=site))
 

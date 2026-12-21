@@ -1,5 +1,9 @@
 {
   "name": "entry",
   "version": "1.0.0",
+  "description": "今天吃啥客户端入口模块",
+  "main": "",
+  "author": "",
+  "license": "",
   "dependencies": {}
 }

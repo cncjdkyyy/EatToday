@@ -1,9 +1,9 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=9">
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=10">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true">◒</span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
-<div class="hero"><div class="meal-cover"><div><small>一人食 · 随心选</small><h1>今天，<br>想吃点什么？</h1></div><img src="/ui/bowl.svg" alt=""></div>
+<div class="hero"><div class="meal-cover"><div><small>一人食 · 随心选</small><h1>今天，<br>想吃点什么？</h1></div><img src="/ui/bowl.svg?v=2" alt=""></div>
 <div class="row"><button class="primary" id="suggest">为我推荐</button><button id="shuffle">随机来一道</button></div>
 <div class="row"><button id="openRecord">记录今天吃了什么</button></div>
 </div>
@@ -125,4 +125,4 @@
 
 <dialog id="roomSettingsDlg" class="sheet"><div class="dlg-head"><h2>调整房间设置</h2><button class="ghost" data-close>关闭</button></div><p class="hint">更新后会重新生成候选方案，并重置本轮反馈与投票。</p><label>整桌预算（元）<input id="editCost" type="number" min="0.01" step="0.01"></label><div class="field-grid two"><label>人数上限<input id="editSize" type="number" min="1" max="8"></label><label>菜品数<input id="editCount" type="number" min="1" max="8"></label></div><button id="change" class="primary wide">更新设置</button></dialog>
 <dialog id="requestReviewDlg" class="sheet"><div class="dlg-head"><h2>处理加菜申请</h2><button class="ghost" data-close>关闭</button></div><p id="reviewDish"></p><label for="reviewReason">处理说明（可选）</label><textarea id="reviewReason" maxlength="500" placeholder="给申请的朋友留一句说明"></textarea><div class="row"><button id="rejectRequest" class="ghost">拒绝申请</button><button id="approveRequest" class="primary">批准并重算</button></div></dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=9"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=10"></script></html>

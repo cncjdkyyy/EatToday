@@ -3,9 +3,16 @@
     "products": [
       {
         "name": "default",
-        "compileSdkVersion": 12,
-        "compatibleSdkVersion": 12,
-        "runtimeOS": "OpenHarmony"
+        "compileSdkVersion": "26.0.1",
+        "compatibleSdkVersion": "26.0.1",
+        "targetSdkVersion": "26.0.1",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
       }
     ],
     "buildModeSet": [
