@@ -45,13 +45,15 @@ fs.mkdirSync(OUT,{recursive:true});
  await b.selectOption('#reqDish',String(impossible));await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===1);await synced(a);
  const beforeFailure=await state(a);await a.locator('#roomRequests button').first().click();await a.fill('#reviewReason','测试失败审批回滚');await a.click('#approveRequest');await a.waitForSelector('#requestReviewDlg .dlg-error');
  assert.equal((await state(a)).plan_version,beforeFailure.plan_version);assert.equal((await state(a)).requests[0].status,'待处理');await a.click('#rejectRequest');await a.waitForSelector('#requestReviewDlg',{state:'hidden'});await b.waitForFunction(()=>room.requests[0].status==='已拒绝');result.checks.push('失败批准不推进状态，拒绝原因可回读');
- const possible=await b.evaluate(()=>room.plans[0].items[0].id);await b.selectOption('#reqDish',String(possible));await clickDone(b,'reqAdd');await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===2);await synced(a);assert.equal((await state(a)).requests.length,2);
+ const possible=await b.evaluate(()=>room.candidates[0].id);await b.selectOption('#reqDish',String(possible));await clickDone(b,'reqAdd');await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===2);await synced(a);assert.equal((await state(a)).requests.length,2);
  await a.locator('#roomRequests [data-request-id="2"] button').click();await a.fill('#reviewReason','大家都可以接受这道菜');await clickDone(a,'approveRequest');await a.waitForSelector('#requestReviewDlg',{state:'hidden'});await b.waitForFunction(()=>room.requests.some(r=>r.id===2&&r.status==='已批准'));result.checks.push('同成员同菜不重复，批准后保留说明并重算');
- const backend=await a.evaluate(async()=>await api('rooms/'+room.id+'/snapshot'));const amounts=await a.locator('#room .plan-cost').allTextContents();assert.equal(amounts.length,backend.plans.length);
- assert.equal(await a.locator('#room .plan-item').count(),backend.plans.reduce((n,p)=>n+p.items.length,0));result.checks.push('方案数、逐菜明细与服务端一致');
+ const backend=await a.evaluate(async()=>await api('rooms/'+room.id+'/snapshot'));assert.equal(backend.phase,'反馈中');const shown=Math.min(6,backend.candidates.length);assert.equal(await a.locator('#room .dish-card').count(),shown);
+ assert.equal(await a.locator('#room .dish-card [data-feedback=like]').count(),shown);
+ if(backend.candidates.length>6){const firstIds=await a.locator('#room .dish-card').evaluateAll(els=>els.map(e=>Number(e.dataset.dishId)));await a.getByRole('button',{name:'换一批菜品',exact:true}).click();await a.waitForFunction(prev=>{const ids=[...document.querySelectorAll('#room .dish-card')].map(e=>Number(e.dataset.dishId));return ids.length===6&&ids[0]!==prev[0]},firstIds);const nextIds=await a.locator('#room .dish-card').evaluateAll(els=>els.map(e=>Number(e.dataset.dishId)));const allIds=backend.candidates.map(d=>d.id);assert.ok(firstIds.every(id=>id===allIds[allIds.indexOf(id)])&&nextIds.every(id=>allIds.includes(id)));assert.ok(nextIds.some(id=>!firstIds.includes(id)));result.checks.push('候选菜品每页约 6 道，换一批仅切换本人视图')}
+ result.checks.push('反馈阶段仅展示菜品候选，逐页与服务端候选池一致');
  for(const [w,h,label] of [[1440,1000,'desktop'],[1920,1080,'wide'],[1024,768,'tablet-landscape'],[768,1024,'tablet-portrait'],[390,844,'mobile'],[320,740,'small-mobile']]){await a.setViewportSize({width:w,height:h});await layout(a,label+' room');await screenshot(a,label+'-room',w===1440);}
  await a.setViewportSize({width:1440,height:1000});await b.setViewportSize({width:390,height:844});
- await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
  assert.equal((await state(a)).phase,'投票中');assert.ok(await b.locator('[data-vote-plan]').count()>=2);
  await b.locator('[data-vote-plan="1"]').click();await b.waitForFunction(()=>!roomBusy&&room.votes[String(user.id)]===1);await a.waitForFunction(()=>Object.values(room.votes).includes(1));assert.equal(await b.locator('[data-vote-plan="1"]').textContent(),'已投这套');assert.equal(await b.locator('[data-vote-plan="1"]').isDisabled(),true);
  await b.locator('[data-vote-plan="2"]').click();await b.waitForFunction(()=>!roomBusy&&room.votes[String(user.id)]===2);await a.waitForFunction(()=>Object.values(room.votes).includes(2));assert.equal(await b.locator('[data-vote-plan="2"]').textContent(),'已投这套');
@@ -63,16 +65,16 @@ fs.mkdirSync(OUT,{recursive:true});
  const savedVersion=(await state(b)).plan_version;
  await a.getByRole('button',{name:'开启下一轮',exact:true}).click();await b.waitForFunction(version=>room.plan_version>version,savedVersion);assert.equal((await state(b)).history.length,1);result.checks.push('开启下一轮保留历史');
  // Empty and tied ballots must follow backend phases, including winner-only confirmation.
- await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
  await a.getByRole('button',{name:'结束投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='反馈中');assert.equal((await state(b)).history.length,1);result.checks.push('空票结束回到反馈阶段，历史不丢失');
- await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
  await a.locator('[data-vote-plan="1"]').click();await a.waitForFunction(()=>!roomBusy);await b.waitForFunction(()=>Object.keys(room.votes).length===1);
  await b.locator('[data-vote-plan="2"]').click();await b.waitForFunction(()=>!roomBusy);await a.waitForFunction(()=>Object.keys(room.votes).length===2);
  await a.getByRole('button',{name:'结束投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='已确认');assert.equal(await a.getByRole('button',{name:'确认并保存',exact:true}).count(),2);assert.equal(await b.getByRole('button',{name:'确认并保存',exact:true}).count(),0);
  await a.locator('#room [data-plan-id="2"]').getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForFunction(()=>room.phase==='已保存');assert.equal((await state(b)).history.length,2);result.checks.push('平票仅最高票方案允许房主保存');
  await a.getByRole('button',{name:'开启下一轮',exact:true}).click();await b.waitForFunction(()=>room.phase==='反馈中');
  const oldPlanVersion=(await state(b)).plan_version,oldRound=(await state(b)).round_id;
- await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
+ await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await b.waitForFunction(()=>room.phase==='投票中');
  await a.click('#regenerateRoom');await b.waitForFunction(v=>room.phase==='反馈中'&&room.plan_version>v,oldPlanVersion);
  const stale=await b.evaluate(async data=>{const r=await fetch('/api/v1/rooms/'+room.id+'/votes/me',{method:'PUT',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:JSON.stringify({plan_version:data.version,round_id:data.round+1,plan_id:1})});return r.status},{version:oldPlanVersion,round:oldRound});assert.equal(stale,409);assert.equal(Object.keys((await state(b)).votes).length,0);result.checks.push('重新生成使旧轮次失效，服务端409拒绝旧票');
 

@@ -32,6 +32,13 @@ class Token(Base):
     expires = Column(Integer)
 
 
+class Recovery(Base):
+    __tablename__ = "recoveries"
+    user_id = Column(ForeignKey("users.id"), primary_key=True)
+    question = Column(String(120), nullable=False)
+    answer_hash = Column(String(200), nullable=False)
+
+
 class Dish(Base):
     __tablename__ = "dishes"
     id = Column(Integer, primary_key=True)

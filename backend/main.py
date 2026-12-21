@@ -1,4 +1,4 @@
-import hashlib, secrets, time, logging, random
+import hashlib, secrets, time, logging, random, unicodedata
 from datetime import date, timedelta
 from collections import Counter
 from contextlib import asynccontextmanager
@@ -6,10 +6,10 @@ from fastapi import FastAPI, APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, ConfigDict
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
-from .store import init, User, Token, Dish, Record, Favorite, session, owned, menu
+from .store import init, User, Token, Recovery, Dish, Record, Favorite, session, owned, menu
 from .rules import check, money, rank, generate, random_one, plan, canonical
 from . import nutrition
 
@@ -88,10 +88,17 @@ class Account(BaseModel):
 class Registration(Account):
     nickname: str = Field("", max_length=24)
     confirm: str | None = None
+    question: str = Field("", max_length=80)
+    answer: str = Field("", max_length=128)
 
 
 def password(p, salt):
     return hashlib.pbkdf2_hmac("sha256", p.encode(), salt.encode(), 600000).hex()
+
+
+def recovery_digest(answer, salt):
+    normalized = unicodedata.normalize("NFKC", answer).strip().casefold()
+    return hashlib.pbkdf2_hmac("sha256", normalized.encode(), salt.encode(), 600000).hex()
 
 
 def issue(db, u):
@@ -104,10 +111,15 @@ def issue(db, u):
 @api.post("/auth/register")
 def register(a: Registration, db=DB):
     check(a.confirm is None or a.confirm == a.password, "两次密码不一致，请重新确认")
+    question, answer = a.question.strip(), a.answer.strip()
+    check(not (question or answer) or (question and answer), "密保问题和答案需同时填写")
     salt = secrets.token_hex(16)
     u = User(username=a.username, preferences={"nickname": a.nickname.strip()}, password_hash=salt + ":" + password(a.password, salt))
     db.add(u)
     db.flush()
+    if question:
+        answer_salt = secrets.token_hex(16)
+        db.add(Recovery(user_id=u.id, question=question, answer_hash=answer_salt + ":" + recovery_digest(answer, answer_salt)))
     return issue(db, u)
 
 
@@ -118,6 +130,39 @@ def login(a: Account, db=DB):
     salt, h = u.password_hash.split(":")
     check(secrets.compare_digest(h, password(a.password, salt)), "账号或密码错误", 401)
     return issue(db, u)
+
+
+class RecoveryName(BaseModel):
+    username: str = Field(min_length=1, max_length=48, pattern=r"^[\w.-]+$")
+
+
+class ResetPassword(RecoveryName):
+    answer: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=6, max_length=128)
+    confirm: str | None = None
+
+
+@api.post("/auth/recover/question")
+def recover_question(a: RecoveryName, db=DB):
+    u = db.scalar(select(User).filter_by(username=a.username))
+    rec = db.get(Recovery, u.id) if u else None
+    check(rec, "该账号未设置密保问题，无法找回密码", 404)
+    return ok(dict(question=rec.question))
+
+
+@api.post("/auth/recover/reset")
+def reset_password(a: ResetPassword, db=DB):
+    check(a.confirm is None or a.confirm == a.password, "两次密码不一致，请重新确认")
+    u = db.scalar(select(User).filter_by(username=a.username))
+    rec = db.get(Recovery, u.id) if u else None
+    check(rec, "该账号未设置密保问题，无法找回密码", 404)
+    answer_salt, answer_hash = rec.answer_hash.split(":")
+    check(secrets.compare_digest(answer_hash, recovery_digest(a.answer, answer_salt)), "密保答案不正确")
+    salt = secrets.token_hex(16)
+    u.password_hash = salt + ":" + password(a.password, salt)
+    db.execute(delete(Token).where(Token.user_id == u.id))
+    db.commit()
+    return ok(dict(message="密码已重置，请使用新密码登录"))
 
 
 class Pref(BaseModel):

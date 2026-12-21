@@ -6,9 +6,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from .main import api, DB, Me, identity, ok
 from .store import Room, Session, User, menu
-from .rules import money, generate, check, eligible
+from .rules import money, generate, check, eligible, candidates
 
 connections = defaultdict(dict)
+CANDIDATE_LIMIT = 48
 
 
 class Create(BaseModel):
@@ -20,6 +21,10 @@ class Create(BaseModel):
 
 class Join(BaseModel):
     invite_code: str
+
+
+class MorePlans(BaseModel):
+    seen: list[list[int]] = Field(default_factory=list, max_length=100)
 
 
 class Action(BaseModel):
@@ -110,6 +115,42 @@ def constraints(s):
     )
 
 
+def feedback_bias(s):
+    """Net like/oppose support for each dish, normalized by room size."""
+    total = Counter()
+    for key, value in s.get("feedback", {}).items():
+        uid, _, dish = key.partition(":")
+        if uid in s["members"] and value in ("like", "oppose") and dish.isdigit():
+            total[int(dish)] += 1 if value == "like" else -1
+    size = max(1, len(s["members"]))
+    return {dish: score / size for dish, score in total.items() if score}
+
+
+def opposed_ids(s):
+    out = set()
+    for key, value in s.get("feedback", {}).items():
+        uid, _, dish = key.partition(":")
+        if uid in s["members"] and value == "oppose" and dish.isdigit():
+            out.add(int(dish))
+    return out
+
+
+def room_plans(s, db, exclude=()):
+    p = constraints(s)
+    p["feedback"] = feedback_bias(s)
+    p["composition"] = True
+    opposed = opposed_ids(s)
+    check(not (set(s["required"]) & opposed), "被反对的菜品不能进入方案，请调整反馈或加菜申请")
+    dishes = [d for d in menu(db) if d["id"] not in opposed]
+    allowed = {d["id"] for d in s.get("candidates", [])}
+    pool = [d for d in dishes if d["id"] in allowed]
+    if set(s["required"]) <= allowed and len(pool) >= s["count"]:
+        result = generate(pool, p, s["count"], s["required"], exclude=exclude)
+        if result["plans"]:
+            return result
+    return generate(dishes, p, s["count"], s["required"], exclude=exclude)
+
+
 def refresh(s, db, preserve_requests=False):
     p = constraints(s)
     s.update(
@@ -121,13 +162,18 @@ def refresh(s, db, preserve_requests=False):
         voted_at={},
         winners=[],
         phase="收集中",
+        plans=[],
+        truncated=False,
     )
     if not preserve_requests:
         for item in s["requests"]:
             if item["status"] == "待处理":
                 item.update(status="已失效", reason="房间条件或方案已变更")
-    s.update(generate(menu(db), p, s["count"], s["required"]))
-    if s["plans"]:
+    s["candidates"] = candidates(
+        menu(db), dict(p, composition=True), s["count"], s["required"], CANDIDATE_LIMIT
+    )
+    s["message"] = "" if s["candidates"] else "当前条件下可选菜品不足，或不满足荤素/汤搭配，请调整预算、忌口或菜品数"
+    if s["candidates"]:
         s["phase"] = "反馈中"
 
 
@@ -163,15 +209,20 @@ def create(b: Create, u=Me, db=DB):
             max_members=b.max_members,
             count=b.count,
             members={str(u.id): member(u)},
+            candidates=[],
             plans=[],
             plan_version=0,
             round_id=0,
             votes={},
             feedback={},
+            feedback_at={},
+            voted_at={},
             history=[],
             required=[],
             requests=[],
             winners=[],
+            message="",
+            truncated=False,
             phase="已创建",
         ),
     )
@@ -203,6 +254,24 @@ async def join(b: Join, u=Me, db=DB):
 @api.get("/rooms/{i}/snapshot")
 def read(i: int, u=Me, db=DB):
     return ok(snapshot(access(db, i, u.id), u.id))
+
+
+@api.post("/rooms/{i}/plans/more")
+def more_plans(i: int, b: MorePlans, u=Me, db=DB):
+    """Return extra candidate plans for the requesting member only; room state is untouched."""
+    r = access(db, i, u.id)
+    s = r.state
+    seen = {tuple(sorted(d["id"] for d in plan_["items"])) for plan_ in s.get("plans", [])}
+    seen |= {tuple(sorted(group)) for group in b.seen if group}
+    result = room_plans(s, db, exclude=seen)
+    return ok(
+        dict(
+            plans=result["plans"],
+            truncated=result["truncated"],
+            message=result["message"],
+            exhausted=not result["plans"] and bool(seen),
+        )
+    )
 
 
 @api.patch("/rooms/{i}")
@@ -274,8 +343,13 @@ async def change(
     elif op.endswith("/close"):
         check(phase == "投票中" and round_id == s["round_id"], "投票轮次已过期", 409)
         counts = Counter(s["votes"].values())
-        s["winners"] = [k for k, v in counts.items() if v == max(counts.values())]
-        s["phase"] = "已确认" if counts else "反馈中"
+        if counts:
+            s["winners"] = [k for k, v in counts.items() if v == max(counts.values())]
+            s["phase"] = "已确认"
+        else:
+            s["winners"] = []
+            s["plans"] = []
+            s["phase"] = "反馈中"
     elif op == "confirm":
         check(phase == "已确认" and b.plan_id in s["winners"], "请选择最高票方案")
         p = constraints(s)
@@ -301,11 +375,17 @@ async def change(
     else:
         check(phase == "反馈中", "请先生成可用方案")
         if op == "vote-rounds":
-            s.update(phase="投票中", round_id=s["round_id"] + 1, votes={}, voted_at={})
+            result = room_plans(s, db)
+            check(result["plans"], result["message"] or "无可行组合，请调整预算或减少菜品数")
+            s["plans"] = result["plans"]
+            s["truncated"] = result["truncated"]
+            s["message"] = result["message"]
+            s["plan_version"] += 1
+            s.update(phase="投票中", round_id=s["round_id"] + 1, votes={}, voted_at={}, winners=[])
         elif op == "feedback":
             check(
                 b.type in ("like", "oppose")
-                and any(d["id"] == b.dish_id for p in s["plans"] for d in p["items"])
+                and any(d["id"] == b.dish_id for d in s.get("candidates", []))
             )
             s["feedback"][f"{uid}:{b.dish_id}"] = b.type
             s.setdefault("feedback_at", {})[f"{uid}:{b.dish_id}"] = time.time()
@@ -334,7 +414,7 @@ async def change(
                     s["required"].append(item["dish_id"])
                 item.update(status="已批准", reason=b.reason)
                 refresh(s, db, preserve_requests=True)
-                check(s["plans"], "加入后超出预算")
+                check(s["candidates"], "加入后超出预算或不满足荤素/汤搭配")
                 for other in s["requests"]:
                     if other["dish_id"] == item["dish_id"] and other["status"] == "待处理":
                         other.update(status="已批准", reason="同菜品申请已获批准")

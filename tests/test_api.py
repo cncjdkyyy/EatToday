@@ -91,16 +91,19 @@ def test_active_room_rechecks_restrictions(client):
     owner, guest = signup(client), signup(client)
     path, s = room(client, owner, guest)
     s = call(client, path+"conditions", dict(avoid=["虾"]), guest, "PUT")
+    assert s["phase"] == "反馈中" and s["candidates"] and not s["plans"]
+    s = call(client, path+"vote-rounds", dict(plan_version=s["plan_version"]), owner)
+    assert s["phase"] == "投票中" and s["plans"]
     v = dict(plan_version=s["plan_version"])
     dish = next(d for d in s["plans"][0]["items"] if d["ingredients"])
-    s = call(client, path+"vote-rounds", v, owner)
     vote = dict(**v, round_id=s["round_id"], plan_id=1)
     s = call(client, path+"votes/me", vote, guest, "PUT")
     path_ban = "users/me/restrictions?ingredient=" + dish["ingredients"][0]
     call(client, path_ban, {}, guest)
     new = call(client, path+"snapshot", h=owner)
     assert new["plan_version"] > v["plan_version"] and not new["votes"]
-    assert all(dish["id"] != d["id"] for p in new["plans"] for d in p["items"])
+    assert new["phase"] == "反馈中" and not new["plans"]
+    assert all(dish["id"] != d["id"] for d in new["candidates"])
     assert all("extra_avoid" not in m for m in new["members"].values() if m["submitted"])
     call(client, path+"confirm", vote, owner, status=409)
     call(client, path_ban, {}, guest, "DELETE")
@@ -165,17 +168,18 @@ def test_save_limits_once(client):
 def test_saved_history_and_new_round(client):
     a, b = signup(client), signup(client)
     path, s = room(client, a, b)
+    s = call(client, path+"vote-rounds", dict(plan_version=s["plan_version"]), a)
     v = dict(plan_version=s["plan_version"])
-    s = call(client, path+"vote-rounds", v, a)
     call(client, path+"votes/me", dict(**v, round_id=s["round_id"], plan_id=1), b, "PUT")
-    call(client, path+"vote-rounds/1/close", v, a)
+    call(client, path+f"vote-rounds/{s['round_id']}/close", v, a)
     old = call(client, path+"confirm", dict(**v, plan_id=1), a)
     dish = next(d for d in old["history"][0]["items"] if d["ingredients"])
     call(client, "users/me/restrictions?ingredient="+dish["ingredients"][0], {}, b)
     assert call(client, path+"snapshot", h=a)["phase"] == "已保存"
     new = call(client, path+"plans/generate", {}, a)
     assert new["history"] == old["history"]
-    assert new["plans"] and all(d["id"] != dish["id"] for p in new["plans"] for d in p["items"])
+    assert new["phase"] == "反馈中" and new["candidates"] and not new["plans"]
+    assert all(d["id"] != dish["id"] for d in new["candidates"])
 
 
 def test_week_and_repeat_import(client):
@@ -239,10 +243,11 @@ def test_a3_a4(client, a, b):
         )
         assert ws.receive_json()["snapshot_version"] == s["snapshot_version"]
         print("two-user update ms", round((time.perf_counter() - start) * 1000, 2))
-        assert s["limit"] == 8000 and s["plans"]
+        assert s["limit"] == 8000 and s["candidates"] and not s["plans"]
         assert call(client, path + "snapshot", h=b)["plan_version"] == s["plan_version"]
+    s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), a)
+    assert s["phase"] == "投票中" and s["plans"]
     v = dict(plan_version=s["plan_version"])
-    s = call(client, path + "vote-rounds", v, a)
     for n in [1, 2, 2]:
         s = call(
             client,
@@ -256,52 +261,142 @@ def test_a3_a4(client, a, b):
         ws.receive_json()
         r = call(client, path + "snapshot", h=b)
         assert r["votes"] == s["votes"] and r["plan_version"] == s["plan_version"]
-    s = call(client, path + "vote-rounds/1/close", v, a)
+    s = call(client, path + f"vote-rounds/{s['round_id']}/close", v, a)
     assert s["winners"] == [2]
     assert call(client, path + "confirm", dict(**v, plan_id=2), a)["history"]
 
 
 def test_expire(client, a, b):
     path, s = room(client, a, b)
+    call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), b, status=403)
+    s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), a)
     v = dict(plan_version=s["plan_version"])
-    call(client, path + "vote-rounds", v, b, status=403)
-    call(client, path + "vote-rounds", v, a)
     call(client, path[:-1], dict(budget=100), a, "PATCH")
-    call(client, path + "votes/me", dict(**v, round_id=1, plan_id=1), b, "PUT", 409)
+    call(client, path + "votes/me", dict(**v, round_id=s["round_id"], plan_id=1), b, "PUT", 409)
     call(client, path + "snapshot", h=signup(client), status=403)
 
 
 def test_tie(client, a, b):
     path, s = room(client, a, b)
-    v = dict(plan_version=s["plan_version"])
     for n in [1, 2]:
-        call(client, path + "vote-rounds", v, a)
+        s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), a)
+        v = dict(plan_version=s["plan_version"], round_id=s["round_id"])
         if n == 2:
             for h, i in [(a, 1), (b, 2)]:
-                call(
-                    client,
-                    path + "votes/me",
-                    dict(**v, round_id=n, plan_id=i),
-                    h,
-                    "PUT",
-                )
-        r = call(client, path + f"vote-rounds/{n}/close", v, a)
+                call(client, path + "votes/me", dict(**v, plan_id=i), h, "PUT")
+        r = call(client, path + f"vote-rounds/{v['round_id']}/close", v, a)
         assert sorted(r["winners"]) == ([] if n == 1 else [1, 2])
 
 
 def test_feedback(client, a, b):
     path, s = room(client, a, b)
-    v = dict(plan_version=s["plan_version"], dish_id=s["plans"][0]["items"][0]["id"])
+    assert s["phase"] == "反馈中" and s["candidates"] and not s["plans"]
+    v = dict(plan_version=s["plan_version"], dish_id=s["candidates"][0]["id"])
     for x in ("like", "oppose"):
         s = call(client, path + "feedback", dict(**v, type=x), b, "PUT")
     assert list(s["feedback"].values()) == ["oppose"]
     call(client, path + "add-requests", v, b)
-    assert (
-        call(client, path + "add-requests/1", dict(**v, type="approve"), a, "PUT")[
-            "plan_version"
-        ]
-        > v["plan_version"]
+    approved = call(client, path + "add-requests/1", dict(**v, type="approve"), a, "PUT")
+    assert approved["plan_version"] > v["plan_version"]
+    snap = call(client, path + "snapshot", h=a)
+    hidden = next(
+        d for d in call(client, "dishes")
+        if d["id"] not in {x["id"] for x in snap["candidates"]}
     )
+    call(
+        client,
+        path + "feedback",
+        dict(plan_version=snap["plan_version"], dish_id=hidden["id"], type="like"),
+        b,
+        "PUT",
+        status=400,
+    )
+
+
+def test_feedback_guides_room_plans(client):
+    owner, guest = signup(client), signup(client)
+    path, s = room(client, owner, guest)
+    assert s["candidates"]
+    for dish in s["candidates"]:
+        s = call(
+            client,
+            path + "feedback",
+            dict(plan_version=s["plan_version"], dish_id=dish["id"], type="like"),
+            guest,
+            "PUT",
+        )
+    s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
+    assert s["phase"] == "投票中" and s["plans"]
+    assert all(
+        "成员喜欢" in dish["reason"]
+        for plan in s["plans"]
+        for dish in plan["items"]
+    )
+
+
+def test_room_composition_hard_rules_and_oppose(client):
+    from collections import Counter
+    from backend.rules import meal_composition
+
+    owner, guest = signup(client), signup(client)
+    for count in (2, 3, 4, 5):
+        r = call(client, "rooms", dict(budget=300, max_members=2, count=count), owner)
+        s = call(client, "rooms/join", dict(invite_code=r["invite_code"]), guest)
+        path = "rooms/%d/" % r["id"]
+        assert s["phase"] == "反馈中" and 24 < len(s["candidates"]) <= 48
+        s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
+        assert s["phase"] == "投票中" and s["plans"], (count, s["message"])
+        limits = meal_composition(count)
+        for plan in s["plans"]:
+            items = plan["items"]
+            cats = Counter(d["category"] for d in items)
+            assert len(items) == count and plan["total"] <= 30000
+            assert all(cats[c] >= n for c, n in limits["min"].items())
+            assert all(cats[c] <= n for c, n in limits["max"].items())
+        # Opposing any candidate removes it from every generated plan.
+        new_owner, new_guest = signup(client), signup(client)
+        r2 = call(client, "rooms", dict(budget=300, max_members=2, count=count), new_owner)
+        s2 = call(client, "rooms/join", dict(invite_code=r2["invite_code"]), new_guest)
+        path2 = "rooms/%d/" % r2["id"]
+        target = s2["candidates"][0]["id"]
+        s2 = call(
+            client,
+            path2 + "feedback",
+            dict(plan_version=s2["plan_version"], dish_id=target, type="oppose"),
+            new_guest,
+            "PUT",
+        )
+        s2 = call(client, path2 + "vote-rounds", dict(plan_version=s2["plan_version"]), new_owner)
+        assert s2["plans"]
+        assert all(d["id"] != target for plan in s2["plans"] for d in plan["items"])
+
+
+def test_room_plan_ignores_unbalanced_likes():
+    from collections import Counter
+    from backend.rules import generate, meal_composition, seed
+
+    menu = seed()
+    meat = {d["id"]: 1.0 for d in menu if d["category"] == "荤菜"}
+    for count in (2, 3, 4, 5, 6):
+        p = dict(
+            budget=30000,
+            min=0,
+            taste=[],
+            cuisine=[],
+            goal=[],
+            avoid=[],
+            composition=True,
+            feedback=meat,
+        )
+        result = generate(menu, p, count)
+        assert result["plans"], count
+        limits = meal_composition(count)
+        for plan in result["plans"]:
+            items = plan["items"]
+            cats = Counter(d["category"] for d in items)
+            assert len(items) == count and plan["total"] <= p["budget"]
+            assert all(cats[c] >= n for c, n in limits["min"].items())
+            assert cats["荤菜"] <= limits["max"]["荤菜"]
 
 
 def test_a5(client, a, b):
@@ -447,3 +542,74 @@ def test_ocr_image(client, a):
     ).json()["data"]
     print("OCR:", out["lines"])
     assert "宫保鸡丁" in "".join(x["text"] for x in out["lines"])
+
+
+def test_password_recovery(client):
+    username = secrets.token_hex(5)
+    body = dict(
+        username=username,
+        password="12345678",
+        question="我最喜欢的菜",
+        answer="  宫保鸡丁 ",
+    )
+    call(client, "auth/register", dict(username=username, password="12345678", question="只有问题"), status=400)
+    account = call(client, "auth/register", body)
+    old = {"Authorization": "Bearer " + account["token"]}
+    assert call(
+        client,
+        "auth/recover/question",
+        dict(username=username),
+    )["question"] == "我最喜欢的菜"
+    call(
+        client,
+        "auth/recover/reset",
+        dict(username=username, answer="错答案", password="87654321", confirm="87654321"),
+        status=400,
+    )
+    call(client, "favorites", h=old)
+    out = call(
+        client,
+        "auth/recover/reset",
+        dict(username=username, answer="宫保鸡丁", password="87654321", confirm="87654321"),
+    )
+    assert "密码已重置" in out["message"]
+    call(client, "favorites", h=old, status=401)
+    call(client, "auth/login", body, status=401)
+    assert call(client, "auth/login", dict(username=username, password="87654321"))["token"]
+    legacy = signup(client)
+    call(client, "auth/recover/question", dict(username=username), status=200)
+    no_question = dict(username=secrets.token_hex(5), password="12345678")
+    call(client, "auth/register", no_question)
+    call(client, "auth/recover/question", dict(username=no_question["username"]), status=404)
+
+
+def test_room_more_plans_are_personal(client):
+    owner, guest = signup(client), signup(client)
+    path, s = room(client, owner, guest)
+    assert s["candidates"] and not s["plans"]
+    dish_id = s["candidates"][0]["id"]
+    s = call(
+        client,
+        path + "feedback",
+        dict(plan_version=s["plan_version"], dish_id=dish_id, type="like"),
+        guest,
+        "PUT",
+    )
+    s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
+    assert s["phase"] == "投票中" and s["plans"]
+    version = s["plan_version"]
+    feedback = dict(s["feedback"])
+    keys = lambda plans: {tuple(sorted(d["id"] for d in p["items"])) for p in plans}
+    base = keys(s["plans"])
+    first = call(client, "rooms/%d/plans/more" % s["id"], dict(seen=[]), guest)
+    assert first["plans"] and not (keys(first["plans"]) & base)
+    seen = [[d["id"] for d in p["items"]] for p in first["plans"]]
+    second = call(client, "rooms/%d/plans/more" % s["id"], dict(seen=seen), guest)
+    assert second["plans"] and not (keys(second["plans"]) & base)
+    assert not (keys(second["plans"]) & keys(first["plans"]))
+    after = call(client, path + "snapshot", h=owner)
+    assert after["plan_version"] == version and after["feedback"] == feedback
+    assert keys(after["plans"]) == base
+    assert after["plans"] == s["plans"]
+    other = call(client, "rooms/%d/plans/more" % s["id"], dict(seen=[]), owner)
+    assert keys(other["plans"]) == keys(first["plans"])

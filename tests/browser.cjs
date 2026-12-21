@@ -71,7 +71,7 @@ const assert=require('node:assert/strict');
  await a.fill('#wheelMin','22');await a.fill('#wheelMax','22');
  await a.fill('#shuffleAvoid','花生');await a.click('#goShuffle');await a.waitForSelector('#wheelDlg[open]');
  await a.waitForSelector('#wheel path');await a.click('#spin');await a.waitForSelector('#wheelResult article',{timeout:12000});
- assert.equal(await a.locator('#wheelResult .price').textContent(),'￥22.00');
+ assert.equal(await a.locator('#wheelResult .price').textContent(),'参考价 ￥22.00');
  await a.screenshot({path:'docs/wheel.png'});
  await a.click('#wheelDlg .dlg-head [data-close]');
  await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
@@ -93,7 +93,8 @@ const assert=require('node:assert/strict');
  for(const p of [a,b])await p.click('[data-page=group]');
  await a.click('#create');await a.waitForSelector('#sync:has-text("已同步")');await b.fill('#code',await a.inputValue('#code'));await b.click('#join');await b.waitForSelector('#sync:has-text("已同步")');
  await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
- await a.getByRole('button',{name:'发起投票',exact:true}).click();await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:'docs/room.png'});await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForSelector('text=已保存清单');
+ await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
+ await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:'docs/room.png'});await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForSelector('text=已保存清单');
  await b.locator('#roomHistory button:has-text("记入饮食")').first().click();
  await b.locator('#importList input[type=checkbox]').first().check();
  await b.locator('#importList input[type=number]').first().fill('120');
@@ -111,6 +112,6 @@ const assert=require('node:assert/strict');
  await b.waitForSelector('#auth[open]');
  assert.equal(await b.locator('#records article').count(),0);
  if(errors.length)throw Error(errors.join(','));
- console.log('PASS Edge: guest search, combo swap, signup, budget, favorites, recommendations, portion, health charts, wheel, text/ocr record, join, cap, vote, save')
+ console.log('PASS Edge: guest search, combo swap, signup, budget, favorites, recommendations, portion, health charts, wheel, text/ocr record, join, dish feedback, vote, save')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

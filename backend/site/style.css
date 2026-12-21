@@ -114,6 +114,8 @@ label { display:block; font-size:12px; color:#536e5f; }
 #personal #today { padding:28px; margin:12px 0; border-left:0; border-top:4px solid #eecb86; display:flex; flex-direction:column; justify-content:center; }
 #personal #today b { font-size:18px; margin-bottom:12px; }
 #personal #today p { font-size:14px; line-height:1.9; }
+#personal #today p.today-tip { margin:8px 0 0; font-size:14px; line-height:1.8; font-weight:600; color:#1d5a44; }
+#personal #today p.today-tip::before { content:'建议'; display:inline-block; margin-right:8px; padding:1px 8px; border-radius:999px; background:#cfe3d3; color:#1d5a44; font-size:12px; font-weight:600; vertical-align:1px; }
 #health { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr); column-gap:24px; align-items:start; }
 #health>h1,#health>.hero { grid-column:1/-1; }
 #health>.hero { display:grid; grid-template-columns:180px auto; align-items:center; gap:8px 24px; padding:20px 24px; }
@@ -203,6 +205,10 @@ dialog.full { width:min(90vw,800px); }
 .workspace-heading { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin:26px 0 14px; }
 .workspace-heading h2 { font-size:19px; margin:4px 0 0; }
 .workspace-heading .hint { font-size:10px; text-align:right; }
+.plans-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.plans-actions button { font-size:11px; padding:7px 10px; }
+.alt-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff6e2; color:#765225; border-radius:12px; padding:8px 12px; margin:0 0 10px; font-size:12px; }
+.alt-banner .text-button { flex:none; }
 .plan-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:16px; align-items:start; }
 .plan-card { min-width:0; margin:0; border:1px solid var(--line); border-radius:18px; overflow:hidden; padding:0; box-shadow:0 4px 15px #17392703; }
 .plan-card.selected-plan { border-color:#92b485; box-shadow:0 0 0 2px #aac49d28; }
@@ -212,6 +218,11 @@ dialog.full { width:min(90vw,800px); }
 .plan-title-row h3 { margin:0; font-size:15px; }
 .plan-cost { font-size:25px; font-weight:650; margin:8px 0 2px; display:block; color:var(--green); }
 .plan-cost small { display:inline; font-size:10px; font-weight:400; margin-left:8px; color:#8a9987; }
+.dish-price { font-size:18px; font-weight:650; margin:8px 0 2px; display:block; color:var(--green); }
+.dish-card > .dish-detail { padding:0 18px; }
+.dish-card .plan-footer .feedback-row button { width:auto; flex:1; margin:0; font-size:11px; padding:7px 9px; }
+.dish-card .plan-footer .hint { display:block; margin-top:8px; }
+.price-note { margin:-6px 0 12px; font-size:11px; }
 .plan-meta { display:flex; flex-wrap:wrap; gap:6px 10px; font-size:10px; color:#81907c; }
 .plan-items { list-style:none; padding:0 18px; margin:0; }
 .plan-item { padding:13px 0; border-bottom:1px solid #eef0e8; }
@@ -322,6 +333,11 @@ body { background:#faf9f3; }
 #auth h2 { margin-top:0; }
 #auth .row { margin-top:12px; flex-wrap:wrap; }
 #auth .row button { flex:1; }
+#recover { padding:24px; }
+#recover h2 { margin-top:0; }
+#recover .row { margin-top:12px; flex-wrap:wrap; }
+#recover .row button { flex:1; }
+#recoverQuestion:empty { display:none; }
 #account { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #filters .row>* { flex:1; }
 .source { font-size:11px; color:#63776b; line-height:1.45; }

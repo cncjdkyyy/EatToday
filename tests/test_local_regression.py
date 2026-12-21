@@ -1,5 +1,5 @@
 import pytest
-from backend.rooms import constraints
+from backend.rooms import constraints, feedback_bias
 from backend.rules import rank, seed, generate
 from tests.test_api import client, a, b, call, signup, room
 
@@ -41,9 +41,21 @@ def test_weight_configuration_validation(monkeypatch):
         with pytest.raises(ValueError): configured_weights("TEST_WEIGHTS","1,0,0,0")
 
 
+def test_room_feedback_bias_and_rank():
+    s=dict(members={"1":dict(),"2":dict()},feedback={"1:3":"like","2:3":"like","1:4":"oppose"})
+    assert feedback_bias(s)=={3:1.0,4:-0.5}
+    p=dict(budget=20000,member_preferences=[{},{}])
+    rows=rank(seed(),p)
+    top,bottom=rows[0],rows[-1]
+    boosted=rank(seed(),dict(p,feedback={bottom["id"]:1.0,top["id"]:-1.0}))
+    by_id={d["id"]:d for d in boosted}
+    assert by_id[bottom["id"]]["score"]>bottom["score"] and "成员喜欢" in by_id[bottom["id"]]["reason"]
+    assert by_id[top["id"]]["score"]<top["score"] and "成员反对" in by_id[top["id"]]["reason"]
+
+
 def request_one(c,a,b):
     path,s=room(c,a,b)
-    dish=s["plans"][0]["items"][0]["id"]
+    dish=s["candidates"][0]["id"]
     s=call(c,path+"add-requests",dict(plan_version=s["plan_version"],dish_id=dish),b)
     return path,s,dish
 
@@ -62,11 +74,14 @@ def test_approval_preserves_audit_and_required(client,a,b):
     s=call(client,path+"add-requests/1",dict(plan_version=original,type="approve"),a,"PUT")
     assert s["requests"][0]["status"]=="已批准"
     assert s["plan_version"]>original
-    assert all(dish in [d["id"] for d in p["items"]] for p in s["plans"])
+    assert s["phase"]=="反馈中" and not s["plans"]
+    assert dish in [d["id"] for d in s["candidates"]]
     assert call(client,path+"snapshot",h=b)["requests"]==s["requests"]
     same=call(client,path+"add-requests",dict(plan_version=s["plan_version"],dish_id=dish),b)
     assert len(same["requests"])==1
     call(client,path+"add-requests/1",dict(plan_version=original,type="approve"),a,"PUT",409)
+    voted=call(client,path+"vote-rounds",dict(plan_version=s["plan_version"]),a)
+    assert all(dish in [d["id"] for d in p["items"]] for p in voted["plans"])
 
 
 def test_rejection_refresh_and_monotonic_ids(client,a,b):
@@ -101,4 +116,4 @@ def test_conditions_restore_and_privacy(client,a,b):
     assert snap["members"]==s["members"]
     other=call(client,path+"snapshot",h=a)
     assert all("cap" not in m and "taste" not in m and "avoid" not in m for m in other["members"].values() if m["name"]==mine["name"])
-    assert all(all(d["ingredients"] and "花生" not in d["ingredients"] for d in p["items"]) for p in s["plans"])
+    assert all(d["ingredients"] and "花生" not in d["ingredients"] for d in s["candidates"])

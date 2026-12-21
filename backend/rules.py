@@ -1,4 +1,5 @@
 import os, random, math
+from collections import Counter
 from decimal import Decimal
 from itertools import combinations, islice
 from pathlib import Path
@@ -109,10 +110,110 @@ def rank(menu, p):
             reverse=True,
         )
         reason = " · ".join(r for _, r in hits[:2]) or "综合推荐"
+        bias = (p.get("feedback") or {}).get(d["id"], 0)
+        if bias:
+            score = max(0.0, min(1.0, score + 0.35 * bias))
+            reason += " · 成员喜欢" if bias > 0 else " · 成员反对"
         if not d["ingredients"]:
             reason += " · 食材待核对"
         out.append(dict(d, score=round(score, 3), reason=reason))
     return sorted(out, key=lambda d: -d["score"])
+
+
+CATEGORY_ORDER = ("荤菜", "素菜", "汤羹", "主食", "凉菜", "甜品")
+
+
+def meal_composition(count):
+    """Hard meal-balance rules by dish count; liked dishes only rank valid plans."""
+    if count <= 1:
+        return {"min": {}, "max": {}}
+    minimum = {"荤菜": 1, "素菜": max(1, (count + 1) // 3)}
+    if count >= 3:
+        minimum["汤羹"] = 1
+    return {"min": minimum, "max": {"荤菜": max(1, count // 2)}}
+
+
+def _within_composition(items, limits):
+    cats = Counter(x["category"] for x in items)
+    return all(cats[c] >= n for c, n in limits["min"].items()) and all(
+        cats[c] <= n for c, n in limits["max"].items()
+    )
+
+
+def _complete_group(base, pool, count, limits, key, budget):
+    cats = Counter(x["category"] for x in base)
+    if len(base) > count or any(cats[c] > n for c, n in limits["max"].items()):
+        return None
+    group = []
+    remaining = list(pool)
+
+    def can_take(d):
+        return d["category"] not in limits["max"] or cats[d["category"]] < limits["max"][d["category"]]
+
+    for cat, need in limits["min"].items():
+        need -= cats[cat]
+        if need <= 0:
+            continue
+        opts = sorted([d for d in remaining if d["category"] == cat], key=key)
+        if cat in limits["max"]:
+            opts = opts[: max(0, limits["max"][cat] - cats[cat])]
+        if len(opts) < need:
+            return None
+        for d in opts[:need]:
+            group.append(d)
+            cats[cat] += 1
+            remaining.remove(d)
+    while len(base) + len(group) < count:
+        opts = [d for d in remaining if can_take(d)]
+        if not opts:
+            return None
+        d = min(opts, key=key)
+        group.append(d)
+        cats[d["category"]] += 1
+        remaining.remove(d)
+    if sum(x["price"] for x in base + group) > budget:
+        return None
+    return group
+
+
+def candidates(menu, p, count, required=(), limit=None):
+    """Eligible dishes that can participate in a balanced, on-budget plan."""
+    pool = rank(menu, dict(p, min=0))
+    required = set(required)
+    fixed = [d for d in pool if d["id"] in required]
+    rest = [d for d in pool if d["id"] not in required]
+    if len(fixed) != len(required) or len(fixed) > count:
+        return []
+    limits = meal_composition(count) if p.get("composition") else {"min": {}, "max": {}}
+    price_key = lambda d: (d["price"], d["id"])
+    if _complete_group(fixed, rest, count, limits, price_key, p["budget"]) is None:
+        return []
+    feasible = []
+    for d in rest:
+        remaining = [x for x in rest if x["id"] != d["id"]]
+        if _complete_group(fixed + [d], remaining, count, limits, price_key, p["budget"]) is not None:
+            feasible.append(d)
+    picked = fixed + feasible
+    if len(picked) < count:
+        return []
+    if not limit or len(picked) <= limit:
+        picked.sort(key=lambda d: (d["id"] not in required, -d["score"]))
+        return picked
+    # Keep a category-diverse pool so every candidate page can support balanced plans.
+    chosen = list(fixed)
+    buckets = {}
+    for d in sorted(feasible, key=lambda d: (-d["score"], d["price"], d["id"])):
+        buckets.setdefault(d["category"], []).append(d)
+    order = [c for c in CATEGORY_ORDER if c in buckets] + [c for c in buckets if c not in CATEGORY_ORDER]
+    while len(chosen) < limit:
+        added = False
+        for cat in order:
+            if buckets.get(cat) and len(chosen) < limit:
+                chosen.append(buckets[cat].pop(0))
+                added = True
+        if not added:
+            break
+    return chosen
 
 
 def plan(items, budget):
@@ -127,9 +228,10 @@ def plan(items, budget):
     )
 
 
-def generate(menu, p, count, required=()):
+def generate(menu, p, count, required=(), exclude=()):
     pool = rank(menu, dict(p, min=0))
     # Include cheapest feasible combinations even if the search limit is reached.
+    exclude = set(exclude)
     required = set(required)
     fixed = [d for d in pool if d["id"] in required]
     check(len(fixed) == len(required) <= count, "申请的菜品不符合条件")
@@ -137,10 +239,15 @@ def generate(menu, p, count, required=()):
     k = count - len(fixed)
     cheapest = sorted(rest, key=lambda d: d["price"])
     limit = int(os.getenv("SEARCH_LIMIT", "3000"))
+    limits = meal_composition(count) if p.get("composition") else None
     found = {}
 
     def consider(group):
         items = fixed + list(group)
+        if len(items) != count:
+            return
+        if limits and not _within_composition(items, limits):
+            return
         cost = sum(d["price"] for d in items)
         if cost > p["budget"]:
             return
@@ -159,6 +266,14 @@ def generate(menu, p, count, required=()):
         if k:
             for d in cheapest[k:]:
                 consider(cheapest[: k - 1] + [d])
+        if limits:
+            for key in (
+                lambda d: (d["price"], d["id"]),
+                lambda d: (-d["score"], d["price"], d["id"]),
+            ):
+                group = _complete_group(fixed, rest, count, limits, key, p["budget"])
+                if group is not None:
+                    consider(group)
     # Interleave categories before bounded enumeration.
     groups = {}
     for d in rest:
@@ -170,14 +285,20 @@ def generate(menu, p, count, required=()):
             truncated = True
             break
         consider(group)
-    best = sorted(found.values(), key=lambda x: -x[0])[:3]
+    candidates = [(score, items) for key, (score, items) in found.items() if key not in exclude]
+    best = sorted(candidates, key=lambda x: -x[0])[:3]
     return dict(
         plans=[
             dict(plan(items, p["budget"]), id=i + 1, score=round(score, 6))
             for i, (score, items) in enumerate(best)
         ],
         truncated=truncated,
-        message="" if best else "无可行组合，请提高预算或减少菜品数",
+        message="" if best else (
+            "没有更多其他组合了" if found else (
+                "没有同时满足预算、荤素/汤搭配和忌口的组合，请调整预算、菜品数或反馈"
+                if limits else "无可行组合，请提高预算或减少菜品数"
+            )
+        ),
     )
 
 

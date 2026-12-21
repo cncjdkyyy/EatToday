@@ -174,21 +174,21 @@ def analyze(rows, target=None, avoid=()):
         )
         levels = {f["code"]: f["level"] for f in findings}
         if levels["protein"] == "low":
-            suggestions.append("补充优质蛋白：鱼虾、鸡蛋、牛奶、豆制品或瘦肉。")
+            suggestions.append("再来点优质蛋白吧，比如鱼虾、鸡蛋、牛奶、豆制品或瘦肉。")
         if levels["veg"] == "low":
-            suggestions.append("加一份素菜，如清炒西兰花、蒜蓉生菜。")
+            suggestions.append("别忘了加点蔬菜，像清炒西兰花、蒜蓉生菜都很不错。")
         if levels["staple"] == "low":
-            suggestions.append("搭配一份主食，如米饭、杂粮饭或蒸玉米。")
+            suggestions.append("配点主食会更均衡，米饭、杂粮饭或蒸玉米都可以。")
         if levels.get("fat") == "high":
-            suggestions.append("脂肪供能比偏高，优先清淡做法，少选油炸、红烧和重油菜。")
+            suggestions.append("今天油脂有点多，下顿清淡一些，少选油炸、红烧和重油菜。")
         if levels.get("carb") == "high":
-            suggestions.append("碳水供能比偏高，少选甜食和含糖饮品，多搭配蔬菜和蛋白质。")
+            suggestions.append("甜食和含糖饮料可以少一点，多配些蔬菜和蛋白质会更舒服。")
         if levels["energy"] == "high":
-            suggestions.append("今日能量已超过参考目标，下一餐选清淡低脂的菜。")
+            suggestions.append("今天的能量已经超过参考目标啦，下一餐清淡低脂一点就好。")
         if levels["energy"] == "low":
-            suggestions.append("能量摄入偏低，可适当增加主食或加餐。")
+            suggestions.append("今天吃得有点少，可以适当加点主食或加餐。")
         if avoid:
-            suggestions = ["结合已记录的营养比例和个人忌口，在推荐页筛选下一餐。"]
+            suggestions = ["结合已记录的营养比例和个人忌口，在推荐页挑下一餐吧。"]
     elif rows:
         findings.append(
             dict(
@@ -200,12 +200,12 @@ def analyze(rows, target=None, avoid=()):
         )
     if missing:
         suggestions.append(
-            f"有 {len(missing)} 种记录缺少营养数据（{'、'.join(missing[:3])}），未计入合计。"
+            f"有 {len(missing)} 种记录缺少营养数据（{'、'.join(missing[:3])}），暂时没算进合计。"
         )
     if not rows:
-        suggestions = ["今天还没有饮食记录，在“个人选餐”里记一笔后就能看到营养分析。"]
+        suggestions = ["今天还没有饮食记录，去“个人选餐”记一笔，就能看到营养分析啦。"]
     elif est and not suggestions:
-        suggestions = ["各项营养基本达标，继续保持。"]
+        suggestions = ["各项营养都挺均衡，继续保持就好。"]
 
     return dict(
         count=len(rows),
