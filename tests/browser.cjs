@@ -58,8 +58,15 @@ function referenceAmount(text){
  await a.waitForSelector('#suggest');await a.waitForSelector('#shuffle');await a.waitForSelector('#openRecord');
  // 为我推荐：偏好弹窗 -> 结果弹窗 -> 填写份量 -> 记入当天
  await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
+ assert.deepEqual(await a.locator('#goalOptions .pref-option').evaluateAll(btns=>btns.map(b=>b.dataset.value)),['荤菜','素菜','主食','汤羹','凉菜','甜品']);
  await a.fill('#minimum','8');await a.fill('#budget','18');
- await a.fill('#taste','偏辣');await a.fill('#avoid','花生');await a.click('#save');await a.waitForSelector('#toast:has-text("偏好已保存")');
+ await a.click('#tasteOptions [data-value="偏辣"]');await a.click('#tasteOptions [data-value="清淡"]');
+ assert.equal(await a.getAttribute('#tasteOptions [data-value="清淡"]','aria-pressed'),'true');
+ await a.click('#tasteOptions [data-value="清淡"]');assert.equal(await a.getAttribute('#tasteOptions [data-value="清淡"]','aria-pressed'),'false');
+ await a.click('#cuisineOptions [data-value="川菜"]');
+ await a.click('#goalOptions [data-value="素菜"]');await a.click('#goalOptions [data-value="主食"]');
+ assert.equal(await a.getAttribute('#goalOptions [data-value="主食"]','aria-pressed'),'true');
+ await a.fill('#avoid','花生');await a.click('#save');await a.waitForSelector('#toast:has-text("偏好已保存")');
  await a.click('#goSuggest');await a.waitForSelector('#resultDlg[open] #resultList article');
  const prices=await a.locator('#resultList .price').allTextContents();
  assert.ok(prices.length&&prices.every(x=>referenceAmount(x)>=8&&referenceAmount(x)<=18));
@@ -90,6 +97,11 @@ function referenceAmount(text){
  await a.click('#wheelDlg .dlg-head [data-close]');
  await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
  assert.equal(await a.inputValue('#budget'),'18');
+ assert.equal(await a.getAttribute('#tasteOptions [data-value="偏辣"]','aria-pressed'),'true');
+ assert.equal(await a.getAttribute('#tasteOptions [data-value="清淡"]','aria-pressed'),'false');
+ assert.equal(await a.getAttribute('#cuisineOptions [data-value="川菜"]','aria-pressed'),'true');
+ assert.equal(await a.getAttribute('#goalOptions [data-value="素菜"]','aria-pressed'),'true');
+ assert.equal(await a.getAttribute('#goalOptions [data-value="主食"]','aria-pressed'),'true');
  await a.check('#free');await a.click('#goSuggest');
  await a.waitForSelector('#resultList .price:has-text("38.00")');
  await a.click('#resultDlg [data-close]');

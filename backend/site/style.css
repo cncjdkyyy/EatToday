@@ -493,3 +493,15 @@ dialog::backdrop { background:#112c2470; backdrop-filter:blur(3px) }
 #health .category-chart svg { width:clamp(84px,25%,124px) }
 .category-chart ul { flex:1 1 124px; list-style:none; margin:0; padding:0; font-size:13px; line-height:1.9; overflow-wrap:anywhere }
 .category-chart i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px }
+
+/* 我的偏好：从菜单已有选项中点选，可单选或多选 */
+.pref-group { margin:12px 0 }
+.pref-group-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:2px; color:#2c5245; font-size:13px; font-weight:600 }
+.pref-group-head small { margin:0; font-size:11px; font-weight:400; color:#6d8579 }
+.pref-group > label { display:block; margin-bottom:2px; color:#2c5245; font-size:13px; font-weight:600 }
+.pref-options { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 0 }
+.pref-option { margin:0; padding:7px 13px; min-height:36px; border:1px solid #d5dfd6; border-radius:999px; background:#f4f7f2; color:#2f5547; font-size:13px; font-weight:600; white-space:nowrap }
+.pref-option:hover { filter:none; border-color:#8fb49f; background:#ecf4ee }
+.pref-option[aria-pressed="true"],.pref-option[aria-pressed="true"]:hover { background:#175845; border-color:#175845; color:#fff; box-shadow:0 2px 7px #1758452b }
+.pref-option[aria-pressed="true"]::before { content:"✓"; margin-right:4px; font-size:11px }
+.pref-target input { margin-top:4px }

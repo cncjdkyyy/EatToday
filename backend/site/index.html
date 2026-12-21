@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=19">
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=20">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true">◒</span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
@@ -88,10 +88,13 @@
 <div id="sets" aria-live="polite"></div></dialog>
 
 <dialog id="prefDlg" class="sheet"><div class="dlg-head"><h2>我的偏好</h2><button class="ghost" data-close>关闭</button></div>
+<p class="hint">口味、菜系、类别直接点选，可单选也可多选，再点一次取消；不选表示不限。</p>
 <p class="hint">保存长期忌口后，进行中的聚餐会重新计算方案并清空旧票。本次推荐始终避开已保存的忌口。</p>
-<div class="row"><input id="taste" placeholder="口味，如偏辣"><input id="cuisine" placeholder="菜系，如川菜"></div>
-<div class="row"><input id="goal" placeholder="类别，如素菜"><input id="target" type="number" placeholder="日参考目标 kcal（选填）"></div>
-<input id="avoid" placeholder="忌口，多项用逗号分开，如花生,虾">
+<div class="pref-group"><div class="pref-group-head"><span id="tasteLabel">口味</span><small>可多选</small></div><div id="tasteOptions" class="pref-options" role="group" aria-labelledby="tasteLabel"></div></div>
+<div class="pref-group"><div class="pref-group-head"><span id="cuisineLabel">菜系</span><small>可多选</small></div><div id="cuisineOptions" class="pref-options" role="group" aria-labelledby="cuisineLabel"></div></div>
+<div class="pref-group"><div class="pref-group-head"><span id="goalLabel">类别</span><small>可多选</small></div><div id="goalOptions" class="pref-options" role="group" aria-labelledby="goalLabel"></div></div>
+<div class="pref-group pref-target"><label for="target">日参考目标 kcal（选填）</label><input id="target" type="number" min="1" placeholder="例如 1800"></div>
+<div class="pref-group"><label for="avoid">忌口（可选）</label><input id="avoid" placeholder="多项用逗号分开，如花生,虾"></div>
 <div class="limits"><div class="row"><b>单菜预算（元）</b><label><input type="checkbox" id="free">不限预算</label></div>
 <div class="row"><label>最低价<input type="number" id="minimum" min="0" step="1"></label><label>最高价<input type="number" id="budget" min="1" step="1"></label></div></div>
 <div class="row"><button id="save">保存为长期偏好</button><button class="primary" id="goSuggest">开始推荐</button></div></dialog>
@@ -139,4 +142,4 @@
 
 <dialog id="roomSettingsDlg" class="sheet"><div class="dlg-head"><h2>调整房间设置</h2><button class="ghost" data-close>关闭</button></div><p class="hint">更新后会保留仍适用的反馈与必选菜，重置投票和准备状态，待审批申请将失效。</p><label>整桌预算（元）<input id="editCost" type="number" min="1" step="1"></label><div class="field-grid two"><label>人数<input id="editSize" type="number" min="1" max="8"></label><label>菜品数<input id="editCount" type="number" min="1" max="8"></label></div><label>搭配方式<select id="editMode"><option value="balanced">均衡搭配（荤素搭配，三道起含汤）</option><option value="free">自由搭配（不限菜品类别）</option></select></label><button id="change" class="primary wide">更新设置</button></dialog>
 <dialog id="requestReviewDlg" class="sheet"><div class="dlg-head"><h2>处理加菜申请</h2><button class="ghost" data-close>关闭</button></div><p id="reviewDish"></p><label for="reviewReason">处理说明（可选）</label><textarea id="reviewReason" maxlength="500" placeholder="给申请的朋友留一句说明"></textarea><div class="row"><button id="rejectRequest" class="ghost">拒绝申请</button><button id="approveRequest" class="primary">批准并重算</button></div></dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=19"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=20"></script></html>

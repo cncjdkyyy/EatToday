@@ -153,10 +153,33 @@ function budgetFields(low,high,free){
 }
 const personalBudget=budgetFields('minimum','budget','free');
 const wheelBudget=budgetFields('wheelMin','wheelMax','wheelFree');
-function prefBody(){return {taste:tags('taste'),cuisine:tags('cuisine'),goal:tags('goal'),target:num('target')||null,...personalBudget.read()}}
+const prefFields=['taste','cuisine','goal'];
+function prefValue(field){
+ return [...$(field+'Options').querySelectorAll('.pref-option[aria-pressed="true"]')].map(b=>b.dataset.value);
+}
+function prefOptions(field){
+ const key=field==='goal'?'category':field,values=[];
+ for(const d of catalog){const value=d[key];if(value&&!values.includes(value))values.push(value)}
+ if(field==='goal'){
+  const order=['荤菜','素菜','主食','汤羹','凉菜','甜品'];
+  values.sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b)));
+ }
+ return values;
+}
+function renderPrefOptions(field,selected=prefValue(field)){
+ const box=$(field+'Options');if(!box)return;
+ const picked=new Set(selected||[]),values=[...new Set([...prefOptions(field),...picked])];
+ box.replaceChildren();
+ for(const value of values){
+  const b=el(box,'button',value,'pref-option');b.type='button';b.dataset.value=value;
+  b.setAttribute('aria-pressed',String(picked.has(value)));
+  b.onclick=()=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+ }
+}
+function prefBody(){return {taste:prefValue('taste'),cuisine:prefValue('cuisine'),goal:prefValue('goal'),target:num('target')||null,...personalBudget.read()}}
 function fillPref(p){
  personalBudget.fill(p);
- for(const id of ['taste','cuisine','goal'])$(id).value=(p[id]||[]).join(',');
+ for(const field of prefFields)renderPrefOptions(field,p[field]||[]);
  $('target').value=p.target??'';$('avoid').value=(p.avoid||[]).join(',');
 }
 click('suggest',async()=>{
@@ -1045,6 +1068,7 @@ function render(r){
 // ---------- 启动 ----------
 async function load(){
  catalog=await api('dishes');reset('catalog');for(const d of catalog)el($('catalog'),'option').value=d.name;
+ for(const field of prefFields)renderPrefOptions(field);
  $('menuTaste').length=1;
  for(const taste of new Set(catalog.map(d=>d.taste)))$('menuTaste').add(new Option(taste,taste));
  $('category').length=1;
