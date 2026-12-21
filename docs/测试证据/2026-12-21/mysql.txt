@@ -1,0 +1,89 @@
+<MySQL runtime>
+MySQL 8.0.45
+============================= test session starts =============================
+platform win32 -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- <EatToday>\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <EatToday>
+plugins: anyio-4.16.0
+collecting ... collected 58 items
+
+tests/test_api.py::test_menu PASSED
+tests/test_api.py::test_auth PASSED
+tests/test_api.py::test_edit_taste_preserves_budget PASSED
+tests/test_api.py::test_unlimited_does_not_override_explicit_budget PASSED
+tests/test_api.py::test_set_has_independent_budget_and_safe_swaps PASSED
+tests/test_api.py::test_active_room_rechecks_restrictions PASSED
+tests/test_api.py::test_ocr_menu_names_prices_and_conflicts PASSED
+tests/test_api.py::test_no_unknown_spin_or_unexplained_failure PASSED
+tests/test_api.py::test_favorite_combo PASSED
+tests/test_api.py::test_safe_suggestions_and_registration PASSED
+tests/test_api.py::test_save_limits_once PASSED
+tests/test_api.py::test_saved_history_and_new_round PASSED
+tests/test_api.py::test_week_and_repeat_import PASSED
+tests/test_api.py::test_a1 PASSED
+tests/test_api.py::test_a2 PASSED
+tests/test_api.py::test_a3_a4 two-user update ms 16.33
+PASSED
+tests/test_api.py::test_expire PASSED
+tests/test_api.py::test_tie PASSED
+tests/test_api.py::test_feedback PASSED
+tests/test_api.py::test_feedback_guides_room_plans PASSED
+tests/test_api.py::test_room_composition_hard_rules_and_oppose PASSED
+tests/test_api.py::test_room_plan_ignores_unbalanced_likes PASSED
+tests/test_api.py::test_a5 PASSED
+tests/test_api.py::test_star PASSED
+tests/test_api.py::test_a6_fallback PASSED
+tests/test_api.py::test_boundary PASSED
+tests/test_api.py::test_latency database mysql
+recommendations p95 ms 13.49
+meal-plans p95 ms 22.68
+PASSED
+tests/test_api.py::test_nutrition PASSED
+tests/test_api.py::test_nutrition_data_all_dishes PASSED
+tests/test_api.py::test_analysis_trend_and_missing PASSED
+tests/test_api.py::test_recommendation_advice_no_budget PASSED
+tests/test_api.py::test_random_wheel_slices PASSED
+tests/test_api.py::test_record_stores_nutrition PASSED
+[INFO] 2026-12-21 19:28:48,656 [RapidOCR] base.py:23: Using engine_name: onnxruntime
+[INFO] 2026-12-21 19:28:48,726 [RapidOCR] download_file.py:60: File exists and is valid: <EatToday>\.venv\Lib\site-packages\rapidocr\models\PP-OCRv6_det_small.onnx
+[INFO] 2026-12-21 19:28:48,726 [RapidOCR] main.py:63: Using <EatToday>\.venv\Lib\site-packages\rapidocr\models\PP-OCRv6_det_small.onnx
+[INFO] 2026-12-21 19:28:49,800 [RapidOCR] base.py:23: Using engine_name: onnxruntime
+[INFO] 2026-12-21 19:28:49,802 [RapidOCR] download_file.py:60: File exists and is valid: <EatToday>\.venv\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx
+[INFO] 2026-12-21 19:28:49,802 [RapidOCR] main.py:63: Using <EatToday>\.venv\Lib\site-packages\rapidocr\models\ch_ppocr_mobile_v2.0_cls_mobile.onnx
+[INFO] 2026-12-21 19:28:49,862 [RapidOCR] base.py:23: Using engine_name: onnxruntime
+[INFO] 2026-12-21 19:28:49,885 [RapidOCR] download_file.py:60: File exists and is valid: <EatToday>\.venv\Lib\site-packages\rapidocr\models\PP-OCRv6_rec_small.onnx
+[INFO] 2026-12-21 19:28:49,885 [RapidOCR] main.py:63: Using <EatToday>\.venv\Lib\site-packages\rapidocr\models\PP-OCRv6_rec_small.onnx
+tests/test_api.py::test_ocr_image OCR: [{'text': '宫保鸡丁', 'confidence': 0.99932, 'review': False}, {'text': '26元', 'confidence': 1.0, 'review': False}]
+PASSED
+tests/test_api.py::test_password_recovery PASSED
+tests/test_api.py::test_room_more_plans_are_personal PASSED
+tests/test_local_regression.py::test_member_average_seven_vs_one PASSED
+tests/test_local_regression.py::test_member_duplicate_tags_and_empty_profile PASSED
+tests/test_local_regression.py::test_plan_formula_matches_design PASSED
+tests/test_local_regression.py::test_plan_weights_are_configurable PASSED
+tests/test_local_regression.py::test_weight_configuration_validation PASSED
+tests/test_local_regression.py::test_room_feedback_bias_and_rank PASSED
+tests/test_local_regression.py::test_duplicate_request_is_idempotent PASSED
+tests/test_local_regression.py::test_approval_preserves_audit_and_required PASSED
+tests/test_local_regression.py::test_rejection_refresh_and_monotonic_ids PASSED
+tests/test_local_regression.py::test_failed_approval_is_atomic PASSED
+tests/test_local_regression.py::test_conditions_restore_and_privacy PASSED
+tests/test_local_regression.py::test_pending_blocks_vote PASSED
+tests/test_local_regression.py::test_revoke_and_clear_feedback PASSED
+tests/test_local_regression.py::test_revalidate_required PASSED
+tests/test_local_regression.py::test_ready_and_free_mode PASSED
+tests/test_local_regression.py::test_old_feedback_room PASSED
+tests/test_local_regression.py::test_set_recovery_and_retry_limit PASSED
+tests/test_local_regression.py::test_expand_preserves_feedback PASSED
+tests/test_local_regression.py::test_balanced_slots_and_approval PASSED
+tests/test_local_regression.py::test_legacy_empty_ballot PASSED
+tests/test_local_regression.py::test_minimum_cost_with_required_and_limits PASSED
+tests/test_local_regression.py::test_budget_hint_respects_members PASSED
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  <EatToday>\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 58 passed, 1 warning in 21.33s ========================

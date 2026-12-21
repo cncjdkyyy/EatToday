@@ -1,0 +1,15 @@
+3 rooms x 8 online
+rooms/1/ max broadcast + snapshot ms 65.69
+rooms/3/ max broadcast + snapshot ms 65.74
+rooms/2/ max broadcast + snapshot ms 68.21
+rooms/1/ reconnect ms 102.38 votes 7
+rooms/3/ reconnect ms 56.94 votes 7
+rooms/2/ reconnect ms 19.24 votes 7
+.
+============================== warnings summary ===============================
+_doc_review/test_rooms_5825312.py: 27 warnings
+  <review>/test_rooms_5825312.py:16: DeprecationWarning: connect() must be used as a context manager: with connect(...) as websocket: ...; alternatively, use websocket = connect(..., legacy=True) to connect directly
+    w.send(token)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1 passed, 27 warnings in 7.92s
