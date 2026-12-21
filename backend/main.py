@@ -1,6 +1,7 @@
 import hashlib, secrets, time, logging, random, unicodedata
 from datetime import date, timedelta
-from collections import Counter
+from collections import Counter, OrderedDict
+from threading import Lock
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -17,6 +18,7 @@ from . import nutrition
 @asynccontextmanager
 async def lifespan(app):
     init()
+    rooms.upgrade_rooms()
     yield
 
 
@@ -142,6 +144,41 @@ class ResetPassword(RecoveryName):
     confirm: str | None = None
 
 
+class RecoverySettings(BaseModel):
+    password: str = Field(min_length=6, max_length=128)
+    question: str = Field(min_length=1, max_length=80)
+    answer: str = Field(min_length=1, max_length=128)
+
+
+@api.put("/users/me/recovery")
+def set_recovery(a: RecoverySettings, u=Me, db=DB):
+    salt, h = u.password_hash.split(":")
+    check(secrets.compare_digest(h, password(a.password, salt)), "当前密码不正确", 403)
+    question, answer = a.question.strip(), a.answer.strip()
+    check(question and answer, "请填写密保问题和答案")
+    salt = secrets.token_hex(16)
+    db.merge(Recovery(user_id=u.id, question=question,
+                      answer_hash=salt + ":" + recovery_digest(answer, salt)))
+    db.commit()
+    return ok(dict(message="密保设置已更新"))
+
+
+# Bounded, per-account throttling for the single-process course server.
+reset_attempts = OrderedDict()
+reset_lock = Lock()
+
+
+def reserve_reset(uid):
+    with reset_lock:
+        now = time.monotonic()
+        recent = [t for t in reset_attempts.get(uid, []) if now-t < 300]
+        check(len(recent) < 5, "尝试次数过多，请稍后再试", 429)
+        reset_attempts[uid] = recent + [now]
+        reset_attempts.move_to_end(uid)
+        if len(reset_attempts) > 2048:
+            reset_attempts.popitem(last=False)
+
+
 @api.post("/auth/recover/question")
 def recover_question(a: RecoveryName, db=DB):
     u = db.scalar(select(User).filter_by(username=a.username))
@@ -156,12 +193,15 @@ def reset_password(a: ResetPassword, db=DB):
     u = db.scalar(select(User).filter_by(username=a.username))
     rec = db.get(Recovery, u.id) if u else None
     check(rec, "该账号未设置密保问题，无法找回密码", 404)
+    reserve_reset(u.id)
     answer_salt, answer_hash = rec.answer_hash.split(":")
     check(secrets.compare_digest(answer_hash, recovery_digest(a.answer, answer_salt)), "密保答案不正确")
     salt = secrets.token_hex(16)
     u.password_hash = salt + ":" + password(a.password, salt)
     db.execute(delete(Token).where(Token.user_id == u.id))
     db.commit()
+    with reset_lock:
+        reset_attempts.pop(u.id, None)
     return ok(dict(message="密码已重置，请使用新密码登录"))
 
 

@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=17">
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=19">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true">◒</span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
@@ -12,6 +12,7 @@
 <button id="combo">搭配套餐<small>按人数和总预算选菜</small></button>
 </div>
 <div id="today" class="card"></div>
+<div class="explore"><div class="row"><h2>按类别找菜</h2><small id="dishCount"></small></div><div id="quickMenu"></div></div>
 </section>
 <section id="group" hidden>
 <div class="page-heading"><div><span class="eyebrow">一起吃饭，一起决定</span><h1>多人选餐</h1><p>收集每个人的想法，选出这一桌的好味道。</p></div><div class="page-heading-actions"><button id="returnRoom" class="ghost" hidden>返回当前房间</button><span class="feature-pill">实时协同 · 每人一票</span></div></div>
@@ -19,12 +20,12 @@
  <article class="lobby-card"><span class="card-kicker">发起一桌</span><h2>今天，约大家一起吃</h2><p>设好预算和菜品数，再邀请朋友加入。</p>
   <label for="roomName">聚餐名称</label><input id="roomName" maxlength="64" value="周末聚餐" placeholder="给这一餐起个名字">
   <div class="field-grid"><label>人数<input id="size" type="number" min="1" max="8" value="8"></label><label>整桌预算（元）<input id="cost" type="number" min="1" step="1" value="200"></label><label>菜品数<input id="num" type="number" min="1" max="8" value="4"></label></div>
-  <button id="create" class="primary wide">创建房间</button><p class="hint">最多 8 人、8 道菜，生成的方案始终遵守预算和忌口。</p>
+  <label>搭配方式<select id="mode"><option value="balanced">均衡搭配（荤素搭配，三道起含汤）</option><option value="free">自由搭配（不限菜品类别）</option></select></label><button id="create" class="primary wide">创建房间</button><p class="hint">最多 8 人、8 道菜，生成的方案始终遵守预算和忌口。</p>
  </article>
  <article class="lobby-card join-card"><span class="card-kicker">加入朋友</span><h2>已经收到邀请？</h2><p>输入朋友分享的邀请码，加入同一间聚餐房。</p><label for="code">房间邀请码</label><input id="code" class="invite-input" maxlength="16" placeholder="例如 A1B2C3" autocomplete="off"><button id="join" class="primary wide">加入房间</button><div class="join-steps"><p><span>01</span> 填写自己的口味和忌口</p><p><span>02</span> 对候选菜品点喜欢或反对</p><p><span>03</span> 房主确定后，对方案投票并保存</p></div></article>
 </div>
 <div id="roomWorkspace" hidden>
- <div class="room-topbar"><div><div class="inline-labels"><span id="roomRole" class="badge"></span><span id="sync" class="connection-state" role="status" aria-live="polite">同步中</span></div><h2 id="activeRoomName"></h2><p id="roomSubtitle"></p></div><div class="room-tools"><button id="regenerateRoom" class="ghost" data-room-action="true" hidden title="重新生成候选并重置本轮反馈和投票，保留历史清单">重新生成</button><button id="jumpConditions" class="ghost">我的条件</button><button id="copyInvite" class="ghost">复制邀请码</button><button id="refreshRoom" class="ghost">刷新</button><button id="switchRoom" class="ghost">切换房间</button></div></div>
+ <div class="room-topbar"><div><div class="inline-labels"><span id="roomRole" class="badge"></span><span id="sync" class="connection-state" role="status" aria-live="polite">同步中</span></div><h2 id="activeRoomName"></h2><p id="roomSubtitle"></p></div><div class="room-tools"><button id="regenerateRoom" class="ghost" data-room-action="true" hidden title="重新核对条件并重置投票，保留有效反馈和历史清单">重新生成</button><button id="jumpConditions" class="ghost">我的条件</button><button id="copyInvite" class="ghost">复制邀请码</button><button id="refreshRoom" class="ghost">刷新</button><button id="switchRoom" class="ghost">切换房间</button></div></div>
  <ol id="roomSteps" class="room-steps" aria-label="聚餐进度"></ol>
  <div class="room-layout"><aside class="room-sidebar">
   <article class="room-panel"><div class="panel-heading"><h3>这一桌的约定</h3><button id="openRoomSettings" class="text-button" hidden>调整</button></div><dl id="roomFacts" class="room-facts"></dl><div id="info" class="room-members"></div></article>
@@ -32,26 +33,36 @@
   <article id="requestComposer" class="room-panel"><div class="panel-heading"><h3>想再加一道？</h3><span class="badge neutral">房主审批</span></div><p class="hint">批准后会重算候选菜品，仍须满足大家的预算和忌口。</p><label class="sr-only" for="reqDish">申请菜品</label><select id="reqDish"></select><button id="reqAdd" class="wide">申请加入聚餐</button><p id="requestHelp" class="hint"></p></article>
  </aside><div class="room-main">
   <div id="roomNext" class="next-action" role="status" aria-live="polite"></div>
-  <div class="workspace-heading"><div><span class="eyebrow">一起比较，再做决定</span><h2 id="plansHeading">菜品候选</h2></div><div class="plans-actions"><span id="plansMeta" class="hint"></span><button id="shufflePlans" class="ghost" hidden title="换一批候选菜品">换一批菜品</button></div></div>
-  <div id="altBanner" class="alt-banner" hidden><span>以下为仅自己可见的参考方案，团队方案、反馈和投票保持不变。</span><button id="restorePlans" class="text-button">恢复团队方案</button></div>
+  <div class="workspace-heading"><div><span class="eyebrow">一起比较，再做决定</span><h2 id="plansHeading">菜品候选</h2></div><div class="plans-actions"><span id="plansMeta" class="hint"></span></div></div>
+  <div id="candidateTools" hidden>
+   <div class="choice-line"><select id="candidateCategory" aria-label="筛选候选菜类别"></select><div id="choiceFilters" class="choice-line"></div></div>
+   <div class="choice-line"><button id="previousCandidates" class="ghost">上一页</button><span id="candidatePage" aria-live="polite"></span><button id="shufflePlans" class="ghost">下一页</button></div>
+  </div>
   <div id="room" class="plan-grid"></div>
   <div id="requestSection" class="workspace-section" hidden><div class="workspace-heading"><h2>加菜申请</h2><span id="requestCount" class="hint"></span></div><div id="roomRequests" class="request-list"></div></div>
   <div id="historySection" class="workspace-section" hidden><div class="workspace-heading"><h2>已保存清单</h2><span class="hint">每一轮的决定，都留在这里</span></div><div id="roomHistory" class="history-list"></div></div>
  </div></div>
 </div>
 </section>
-<section id="health" hidden><h1 class="row">我的饮食<button id="addRecord" class="primary">＋ 新增记录</button></h1>
-<div class="hero"><input id="day" type="date"><div class="row"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
+<section id="health" hidden><h1 class="row">我的饮食<span class="health-actions"><button id="security" class="ghost">账号密保</button><button id="addRecord" class="primary">＋ 新增记录</button></span></h1>
+<div class="hero"><input id="day" aria-label="查看日期" type="date"><div class="row"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
 <h2 id="analysisTitle">当日营养分析</h2><div id="analysis" class="card"></div>
 <h2 id="recordsTitle">当日记录</h2><div id="records"></div>
 <h2>我的收藏</h2><div id="stars"></div></section>
 </main>
 <nav class="main-nav" aria-label="主要导航"><span class="nav-heading">每一餐的灵感</span><button data-page="personal" class="active"><span class="nav-symbol" aria-hidden="true">◉</span>个人选餐<span class="nav-caption">选一道，合你心意</span></button><button data-page="group"><span class="nav-symbol" aria-hidden="true">◈</span>多人选餐<span class="nav-caption">这一桌，一起决定</span></button><button data-page="health"><span class="nav-symbol" aria-hidden="true">▤</span>健康管理<span class="nav-caption">记下来，吃得均衡</span></button><div class="nav-footnote">好好吃饭<br>也是认真生活的一部分。</div></nav>
 
-<dialog id="auth"><h2>欢迎入席</h2><input id="name" placeholder="用户名" autocomplete="username"><input id="pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password"><div id="registration" hidden><input id="confirmPass" type="password" autocomplete="new-password" placeholder="再次输入密码"><input id="nickname" maxlength="24" placeholder="房间昵称（可选）"><input id="question" maxlength="80" placeholder="密保问题（可选，用于找回密码）"><input id="answer" maxlength="128" placeholder="密保答案（可选，用于找回密码）"></div>
+<dialog id="auth"><img class="auth-bowl" src="/ui/bowl.svg" alt=""><h2 id="authTitle">欢迎入席</h2><p id="authIntro" class="hint">登录后可保存口味、加入聚餐和记录饮食。</p><input aria-label="用户名" id="name" placeholder="用户名" autocomplete="username"><input aria-label="密码" id="pass" type="password" placeholder="密码（至少 6 位）" autocomplete="current-password"><div id="registration" hidden><input id="confirmPass" type="password" autocomplete="new-password" placeholder="再次输入密码"><input id="nickname" maxlength="24" placeholder="房间昵称（可选）"><input id="question" maxlength="80" placeholder="密保问题（可选，用于找回密码）"><input id="answer" type="password" autocomplete="off" maxlength="128" placeholder="密保答案（可选，用于找回密码）"></div>
 <div class="row"><button id="login" class="primary">登录</button><button id="register">注册</button><button class="primary" id="finishRegister" hidden>确认注册</button><button id="close">取消</button></div><p><button id="forgot" class="text-button">忘记密码？</button></p><p id="authMsg"></p></dialog>
 
-<dialog id="recover"><h2>找回密码</h2><p class="hint">通过注册时设置的密保问题验证身份。重置成功后原有登录会全部失效。</p><input id="recoverName" placeholder="用户名" autocomplete="username"><button id="loadQuestion" class="ghost wide">获取密保问题</button><p id="recoverQuestion" class="hint"></p><input id="recoverAnswer" placeholder="密保答案" autocomplete="off"><input id="newPass" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password"><input id="newPass2" type="password" placeholder="再次输入新密码" autocomplete="new-password"><div class="row"><button id="resetPass" class="primary">重置密码</button><button id="backLogin" class="ghost">返回登录</button></div><p id="recoverMsg"></p></dialog>
+<dialog id="securityDlg"><div class="dlg-head"><h2>账号密保</h2><button data-close>关闭</button></div>
+<p class="hint">保存后将替换旧密保。请选择他人难以猜到的答案。</p>
+<label>当前密码<input id="securityPassword" type="password" autocomplete="current-password"></label>
+<label>新密保问题<input id="securityQuestion" maxlength="80"></label>
+<label>新密保答案<input id="securityAnswer" type="password" maxlength="128" autocomplete="off"></label>
+<button class="primary wide" id="securitySave">保存密保</button></dialog>
+<dialog id="decision"><form method="dialog"><h2 id="decisionTitle"></h2><p id="decisionText"></p><div class="row"><button value="cancel" autofocus>取消</button><button class="primary" value="ok" id="decisionOK">确认继续</button></div></form></dialog>
+<dialog id="recover"><h2>找回密码</h2><p class="hint">通过注册时设置的密保问题验证身份。重置成功后原有登录会全部失效。</p><input id="recoverName" placeholder="用户名" autocomplete="username"><button id="loadQuestion" class="ghost wide">获取密保问题</button><p id="recoverQuestion" class="hint"></p><input id="recoverAnswer" type="password" maxlength="128" placeholder="密保答案" autocomplete="off"><input id="newPass" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password"><input id="newPass2" type="password" placeholder="再次输入新密码" autocomplete="new-password"><div class="row"><button id="resetPass" class="primary">重置密码</button><button id="backLogin" class="ghost">返回登录</button></div><p id="recoverMsg"></p></dialog>
 
 <dialog id="menuDlg" class="sheet full">
 <div class="dlg-head"><h2>浏览菜品</h2><button class="ghost" data-close>关闭</button></div>
@@ -115,9 +126,9 @@
 <div class="row"><button class="primary" id="record">保存记录</button><button id="cancelEdit" hidden>取消修改</button></div>
 </div>
 <div id="tab-ocr" hidden>
-<p class="hint">上传菜单或配料表，核对后再使用。也可手动输入，每行一道菜和参考价格。</p>
+<p class="hint">可直接手填。菜单每行一道菜和价格，配料表按原文输入。</p>
 <select id="kind"><option value="menu">菜单</option><option value="ingredients">配料表</option><option value="dish">单菜包装文字</option></select>
-<input type="file" accept="image/*" id="photo"><img id="preview" hidden alt="上传图片"><textarea id="manual" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low" role="status"></div><button id="check" class="primary">核对并匹配菜品</button>
+<label class="photo-upload">选择菜单或配料照片<input type="file" accept="image/*" id="photo"><small>图片不超过 5 MB，只识别图片中的文字</small></label><img id="preview" hidden alt="上传图片"><label for="manual">核对识别文字</label><textarea id="manual" rows="5" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low" role="status"></div><button id="check" class="primary">核对并匹配菜品</button>
 </div></dialog>
 
 <dialog id="portionDlg" class="sheet small"><div class="dlg-head"><h2>记录份量</h2><button class="ghost" data-close>关闭</button></div>
@@ -126,6 +137,6 @@
 <p class="hint">保存后可在“健康管理”里修改份量或删除。</p>
 <div class="row"><button class="primary" id="confirmPortion">确认记录</button><button class="ghost" data-close>取消</button></div></dialog>
 
-<dialog id="roomSettingsDlg" class="sheet"><div class="dlg-head"><h2>调整房间设置</h2><button class="ghost" data-close>关闭</button></div><p class="hint">更新后会重新生成候选菜品，并重置本轮反馈与投票。</p><label>整桌预算（元）<input id="editCost" type="number" min="1" step="1"></label><div class="field-grid two"><label>人数<input id="editSize" type="number" min="1" max="8"></label><label>菜品数<input id="editCount" type="number" min="1" max="8"></label></div><button id="change" class="primary wide">更新设置</button></dialog>
+<dialog id="roomSettingsDlg" class="sheet"><div class="dlg-head"><h2>调整房间设置</h2><button class="ghost" data-close>关闭</button></div><p class="hint">更新后会保留仍适用的反馈与必选菜，重置投票和准备状态，待审批申请将失效。</p><label>整桌预算（元）<input id="editCost" type="number" min="1" step="1"></label><div class="field-grid two"><label>人数<input id="editSize" type="number" min="1" max="8"></label><label>菜品数<input id="editCount" type="number" min="1" max="8"></label></div><label>搭配方式<select id="editMode"><option value="balanced">均衡搭配（荤素搭配，三道起含汤）</option><option value="free">自由搭配（不限菜品类别）</option></select></label><button id="change" class="primary wide">更新设置</button></dialog>
 <dialog id="requestReviewDlg" class="sheet"><div class="dlg-head"><h2>处理加菜申请</h2><button class="ghost" data-close>关闭</button></div><p id="reviewDish"></p><label for="reviewReason">处理说明（可选）</label><textarea id="reviewReason" maxlength="500" placeholder="给申请的朋友留一句说明"></textarea><div class="row"><button id="rejectRequest" class="ghost">拒绝申请</button><button id="approveRequest" class="primary">批准并重算</button></div></dialog>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=17"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=19"></script></html>

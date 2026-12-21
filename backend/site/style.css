@@ -385,3 +385,111 @@ body { background:#faf9f3; }
  #auth .row button { font-size:13px; padding-inline:8px; }
  .tools button::after { font-size:14px; }
 }
+
+#candidateTools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:0 0 16px }
+#candidateTools[hidden] { display:none }
+.choice-line { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0 }
+.choice-line select { width:auto; max-width:100%; margin:0; padding:8px; font-size:14px }
+.choice-line button, #roomNext button { padding:9px 12px; min-height:40px; font-size:14px }
+.choice-line button[aria-pressed=true] { background:#185b46; color:white }
+#candidatePage { font-size:13px; min-width:54px; text-align:center; font-variant-numeric:tabular-nums }
+#roomNext { flex-wrap:wrap; gap:10px }
+#roomNext > div:first-child { flex:1 1 210px; min-width:0; overflow-wrap:anywhere }
+#roomNext .choice-line { flex:0 1 auto; max-width:100% }
+#decision p { line-height:1.7; overflow-wrap:anywhere }
+#security { margin-bottom:12px }
+#room .dish-card .feedback-row button[aria-pressed=true] { box-shadow:inset 0 0 0 2px currentColor }
+@media(max-width:540px){
+ #candidateTools > .choice-line { width:100%; justify-content:space-between }
+ #choiceFilters { flex:1 1 100% }
+ #choiceFilters button { flex:1; padding:8px 4px }
+ #roomNext .choice-line { width:100% }
+}
+
+/* Personal menu, dish information and action feedback */
+.explore { grid-column:1/-1; margin:6px 0 24px; min-width:0 }
+.explore h2 { margin:0; font-size:20px }
+#dishCount { margin-left:auto }
+#quickMenu { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-top:14px }
+#quickMenu button { display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto auto; text-align:left; align-items:center; column-gap:12px; margin:0; padding:18px 14px; background:#fff; border:1px solid var(--line); border-radius:18px }
+#quickMenu svg { width:44px; padding:6px; border-radius:14px; grid-row:1/3; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2.1; background:#e8f2e8; color:#337758 }
+#quickMenu button:nth-child(3n+1) svg { background:#feeada; color:#ac502a }
+#quickMenu button:nth-child(3n) svg { background:#fff2cb; color:#98620c }
+#quickMenu small { font-size:12px; font-weight:400; margin:0 }
+#quickMenu button:hover { border-color:#75a88d; transform:translateY(-2px) }
+.day-stats,.nutrition-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:15px 0; gap:8px }
+.day-stats strong,.nutrition-values strong { display:block; font-size:clamp(19px,2.2vw,32px); line-height:1.35; font-variant-numeric:tabular-nums }
+.day-stats small,.nutrition-values small { display:block; margin:4px 0; font-size:12px }
+#personal #today { justify-content:center }
+.dish-entry { border:1px solid #e1eae0; overflow-wrap:anywhere; min-width:0 }
+.dish-entry > .row:first-child { align-items:baseline; justify-content:space-between; margin-top:0; font-size:18px; flex-wrap:wrap }
+.dish-entry .price { color:#96521d; font-size:15px; white-space:nowrap }
+.dish-entry p { line-height:1.6; margin:8px 0 }
+.dish-entry .reason { border-left:3px solid #d9ad53; padding:4px 10px; background:#fff8e9; border-radius:0 8px 8px 0 }
+.dish-entry .dish-nutrition { padding:0; margin:8px 0; box-shadow:none; font-size:13px; background:transparent }
+.dish-nutrition summary { cursor:pointer; color:#27634e; padding:5px 0 }
+.nutrition-values { background:#f0f6ef; border-radius:12px; padding:10px; margin:5px 0; text-align:center }
+.nutrition-values strong { font-size:14px }
+.budget-meter { width:100%; display:block; height:7px; border:0; margin:8px 0 12px; accent-color:#227357; grid-column:1/-1 }
+.budget-meter::-webkit-progress-bar { background:#d1e4d8; border-radius:9px }
+.budget-meter::-webkit-progress-value { background:#28785b; border-radius:9px }
+#sets .totals { color:#17543f; font-size:16px; font-weight:650; margin-bottom:6px; font-variant-numeric:tabular-nums }
+.swap-picker:not(:empty),.swap-preview { padding:12px; background:#edf6ef; border-radius:14px; margin:10px 0 0; font-size:14px; line-height:1.6 }
+.swap-picker .swap-preview { padding:0; margin:0 0 8px; color:#1b5944 }
+.combo-items .row { flex-wrap:wrap }
+.health-actions { display:flex; margin-left:auto; gap:6px; align-items:center }
+.health-actions #security { margin:0; background:transparent; color:#456257 }
+#health .chart { border:1px solid #e5ecdf; background:white; padding:14px; overflow:hidden }
+#health .chart h3 { margin:0 0 8px }
+#health .chart svg { display:block; width:100%; height:auto }
+#health .suggestions { padding-left:20px; line-height:1.7 }
+#health .suggestions li::marker { color:#408668 }
+#health #summary strong { font-variant-numeric:tabular-nums }
+#health #summary .budget-meter { grid-row:3 }
+#auth,#recover,#securityDlg { padding:clamp(18px,4vw,30px); border-radius:24px }
+.auth-bowl { width:75px; height:68px; float:right; object-fit:contain; margin-left:8px }
+#authIntro { line-height:1.6; margin-bottom:16px }
+#auth input { clear:both }
+#auth .row,#decision .row,#recover .row { flex-wrap:wrap }
+#auth .row button,#recover .row button { flex:1 0 auto; margin:0 }
+#authMsg:empty,#recoverMsg:empty { display:none }
+.photo-upload { display:block; border:1.5px dashed #80aa92; border-radius:16px; padding:16px; margin:12px 0; background:#f2f8f0; color:#245740 }
+#photo { display:block; padding:4px 0; background:transparent; border:0; max-width:100%; font-size:13px }
+#photo::file-selector-button { background:#225f49; color:white; padding:9px 12px; border:none; border-radius:10px; margin-right:8px }
+#preview { max-height:270px; width:100%; object-fit:contain; border-radius:14px; background:#f3f4ef; margin-bottom:12px }
+#low mark { display:block; padding:6px; background:#fff0cd; border-radius:8px; margin:4px 0 }
+#manual { resize:vertical; min-height:112px; line-height:1.6 }
+#check { width:100%; margin-top:12px }
+#wheel { border:5px solid #fff; box-shadow:0 0 0 2px #edd6a3,0 10px 22px #264a351c }
+#wheelResult .dish-entry { border-color:#96c0a2 }
+#wheelTitle { overflow-wrap:anywhere }
+dialog[open] { animation:arrive .17s ease-out }
+dialog::backdrop { background:#112c2470; backdrop-filter:blur(3px) }
+:focus-visible { outline:3px solid #5c9e7e; outline-offset:3px }
+[aria-busy=true]::before { content:''; display:inline-block; width:12px; height:12px; margin-right:6px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:loading .75s linear infinite }
+@keyframes loading { to { transform:rotate(360deg) } }
+@keyframes arrive { from { opacity:.4; translate:0 6px } }
+@media(max-width:1160px){ #quickMenu { grid-template-columns:repeat(3,minmax(0,1fr)) } }
+@media(max-width:767px){
+ .explore { margin-top:24px }
+ #quickMenu { gap:8px }
+ #quickMenu button { display:flex; flex-direction:column; justify-content:center; gap:4px; padding:12px 3px; font-size:14px }
+ #quickMenu svg { width:36px; padding:5px }
+ .day-stats { margin:8px 0 }
+ .day-stats small { font-size:11px }
+ #health>h1 { flex-wrap:wrap; gap:6px }
+ .health-actions { margin-left:0 }
+ .health-actions button { padding:9px 10px }
+ #personal #today b { font-size:15px }
+ #sets .totals { font-size:14px }
+}
+@media(prefers-reduced-motion:reduce){ *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important } }
+
+.macro { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; margin:14px 0; font-size:13px }
+.macro span { color:#496657; font-variant-numeric:tabular-nums }
+.macro div { width:100%; background:#e8ede8; border-radius:8px }
+.macro i { display:block; height:9px; border-radius:8px }
+.category-chart { display:flex; flex-wrap:wrap; gap:14px; align-items:center }
+#health .category-chart svg { width:clamp(84px,25%,124px) }
+.category-chart ul { flex:1 1 124px; list-style:none; margin:0; padding:0; font-size:13px; line-height:1.9; overflow-wrap:anywhere }
+.category-chart i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px }

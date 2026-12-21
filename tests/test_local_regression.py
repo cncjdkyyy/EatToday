@@ -117,3 +117,137 @@ def test_conditions_restore_and_privacy(client,a,b):
     other=call(client,path+"snapshot",h=a)
     assert all("cap" not in m and "taste" not in m and "avoid" not in m for m in other["members"].values() if m["name"]==mine["name"])
     assert all(d["ingredients"] and "花生" not in d["ingredients"] for d in s["candidates"])
+
+def test_pending_blocks_vote(client,a,b):
+    path,s,dish=request_one(client,a,b)
+    call(client,path+"vote-rounds",dict(plan_version=s["plan_version"]),a,status=409)
+    assert call(client,path+"snapshot",h=b)["requests"]==s["requests"]
+
+
+def test_revoke_and_clear_feedback(client,a,b):
+    path,s,dish=request_one(client,a,b)
+    v=dict(plan_version=s["plan_version"])
+    call(client,path+"feedback",dict(**v,dish_id=dish,type="oppose"),b,"PUT")
+    s=call(client,path+"add-requests/1",dict(**v,type="approve"),a,"PUT")
+    assert list(s["feedback"].values())==["oppose"]
+    v=dict(plan_version=s["plan_version"])
+    call(client,path+"vote-rounds",v,a,status=409)
+    call(client,path+"add-requests/1",dict(**v,type="revoke"),b,"PUT",403)
+    s=call(client,path+"add-requests/1",dict(**v,type="revoke"),a,"PUT")
+    assert not s["required"] and s["requests"][0]["status"]=="已撤销"
+    s=call(client,path+"feedback",dict(plan_version=s["plan_version"],dish_id=dish,type="clear"),b,"PUT")
+    assert not s["feedback"] and not s["feedback_at"]
+
+
+def test_revalidate_required(client,a,b):
+    path,s,dish=request_one(client,a,b)
+    ban=s["candidates"][0]["ingredients"][0]
+    s=call(client,path+"add-requests/1",dict(plan_version=s["plan_version"],type="approve"),a,"PUT")
+    s=call(client,path+"conditions",dict(taste=["偏辣"]),b,"PUT")
+    assert s["required"]==[dish]
+    s=call(client,path+"conditions",dict(avoid=[ban]),b,"PUT")
+    assert not s["required"] and s["requests"][0]["status"]=="已失效"
+
+
+def test_ready_and_free_mode(client,a,b):
+    path,s=room(client,a,b)
+    s=call(client,path+"ready",dict(plan_version=s["plan_version"],ready=True),b,"PUT")
+    assert sum(bool(m.get("ready")) for m in s["members"].values())==1
+    s=call(client,path[:-1],dict(balanced=False,count=3),a,"PATCH")
+    assert not s["balanced"] and not any(m.get("ready") for m in s["members"].values())
+    meats=[d for d in s["candidates"] if d["category"]=="荤菜"]
+    for i,d in enumerate(meats[:2],1):
+        v=dict(plan_version=s["plan_version"])
+        call(client,path+"add-requests",dict(**v,dish_id=d["id"]),b)
+        s=call(client,path+"add-requests/"+str(i),dict(**v,type="approve"),a,"PUT")
+    assert len(s["required"])==2
+    s=call(client,path+"vote-rounds",dict(plan_version=s["plan_version"]),a)
+    assert all(set(s["required"])<={d["id"] for d in p["items"]} for p in s["plans"])
+
+
+def test_old_feedback_room(client,a,b):
+    from backend.store import Session, Room
+    from backend.rooms import upgrade_rooms
+    path,s=room(client,a,b)
+    with Session.begin() as db:
+        r=db.get(Room,s["id"])
+        r.state={k:v for k,v in r.state.items() if k!="candidates"}
+    upgrade_rooms()
+    snap=call(client,path+"snapshot",h=b)
+    assert snap["candidates"] and snap["invite_code"]==s["invite_code"]
+    upgrade_rooms()
+    assert snap==call(client,path+"snapshot",h=b)
+
+def test_set_recovery_and_retry_limit(client):
+    import secrets
+    name=secrets.token_hex(6)
+    login=call(client,"auth/register",dict(username=name,password="sample123"))
+    headers={"Authorization":"Bearer "+login["token"]}
+    settings=dict(question="最喜欢的菜",answer="番茄炒蛋",password="sample123")
+    call(client,"users/me/recovery",dict(settings,password="incorrect"),headers,"PUT",403)
+    call(client,"users/me/recovery",settings,headers,"PUT")
+    assert call(client,"auth/recover/question",dict(username=name))["question"]==settings["question"]
+    for code in [400]*5+[429]:
+        call(client,"auth/recover/reset",dict(username=name,answer="错误",password="another123"),status=code)
+
+
+def test_expand_preserves_feedback(client,a,b):
+    path,s=room(client,a,b)
+    v=dict(plan_version=s["plan_version"])
+    dish=s["candidates"][0]["id"]
+    s=call(client,path+"feedback",dict(**v,dish_id=dish,type="like"),b,"PUT")
+    call(client,path+"expand",v,b,status=403)
+    expanded=call(client,path+"expand",v,a)
+    assert expanded["feedback"]==s["feedback"] and len(expanded["candidates"])>48
+
+def test_balanced_slots_and_approval(client,a,b):
+    path,s=room(client,a,b)
+    s=call(client,path[:-1],dict(count=3),a,"PATCH")
+    assert {d["category"] for d in s["candidates"]}=={"荤菜","素菜","汤羹"}
+    staple=next(d["id"] for d in call(client,"dishes") if d["category"]=="主食")
+    v=dict(plan_version=s["plan_version"])
+    call(client,path+"add-requests",dict(**v,dish_id=staple),b)
+    call(client,path+"add-requests/1",dict(**v,type="approve"),a,"PUT",400)
+    s=call(client,path+"snapshot",h=b)
+    assert s["requests"][0]["status"]=="待处理" and not s["required"]
+
+
+def test_legacy_empty_ballot(client,a,b):
+    from backend.store import Session, Room
+    path,s=room(client,a,b)
+    s=call(client,path+"vote-rounds",dict(plan_version=s["plan_version"]),a)
+    with Session.begin() as db:
+        r=db.get(Room,s["id"])
+        r.state={k:v for k,v in r.state.items() if k!="candidates"}
+    after=call(client,path+f"vote-rounds/{s['round_id']}/close",dict(plan_version=s["plan_version"]),a)
+    assert after["phase"]=="反馈中" and after["candidates"] and not after["plans"]
+
+def test_minimum_cost_with_required_and_limits():
+    from itertools import combinations
+    from backend.rules import minimum_cost
+    dishes = [dict(id=i, category=cat, price=price, ingredients=[ingredient]) for i,(cat,price,ingredient) in enumerate([
+        ("荤菜",1200,"鸡"), ("荤菜",900,"虾"), ("素菜",500,"青菜"),
+        ("汤羹",700,"蛋"), ("主食",200,"米"), ("素菜",600,"豆腐")])]
+    for count in (2,3,4):
+        for required in ([], [0], [4], [1]):
+            for balanced in (True, False):
+                costs = []
+                for group in combinations(dishes,count):
+                    if not set(required)<={d["id"] for d in group} or any("虾" in d["ingredients"] for d in group):
+                        continue
+                    cats=[d["category"] for d in group]
+                    if balanced and not (1<=cats.count("荤菜")<=count//2 and "素菜" in cats and (count<3 or "汤羹" in cats)):
+                        continue
+                    costs.append(sum(d["price"] for d in group))
+                assert minimum_cost(dishes,dict(avoid=["虾"],composition=balanced),count,required)==min(costs,default=None)
+
+
+def test_budget_hint_respects_members(client,a,b):
+    path,s=room(client,a,b)
+    s=call(client,path[:-1],dict(budget=1),a,"PATCH")
+    minimum=s["suggested_budget"]
+    assert minimum>100 and "最低" in s["message"] and not s["candidates"]
+    s=call(client,path[:-1],dict(budget=minimum/100),a,"PATCH")
+    assert s["candidates"] and not s["suggested_budget"]
+    s=call(client,path+"conditions",dict(per_person_budget=1),b,"PUT")
+    assert not s["suggested_budget"] and "人均上限" in s["message"]

@@ -59,6 +59,15 @@ CREATE TABLE ocr_results (
 )
 ;
 
+CREATE TABLE recoveries (
+	user_id INTEGER NOT NULL,
+	question VARCHAR(120) NOT NULL,
+	answer_hash VARCHAR(200) NOT NULL,
+	PRIMARY KEY (user_id),
+	FOREIGN KEY(user_id) REFERENCES users (id)
+)
+;
+
 CREATE TABLE rooms (
 	id INTEGER NOT NULL AUTO_INCREMENT,
 	owner_id INTEGER,

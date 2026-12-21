@@ -144,6 +144,10 @@ def _complete_group(base, pool, count, limits, key, budget):
     cats = Counter(x["category"] for x in base)
     if len(base) > count or any(cats[c] > n for c, n in limits["max"].items()):
         return None
+    # Reserve one slot for every missing mandatory dish before adding extras.
+    missing = sum(max(0, n - cats[c]) for c, n in limits["min"].items())
+    if len(base) + missing > count:
+        return None
     group = []
     remaining = list(pool)
 
@@ -174,6 +178,21 @@ def _complete_group(base, pool, count, limits, key, budget):
     if sum(x["price"] for x in base + group) > budget:
         return None
     return group
+
+
+def minimum_cost(menu, p, count, required=()):
+    """Cheapest valid set in cents, before applying the room spending cap."""
+    required = set(required)
+    allowed = [d for d in menu if eligible(d, p.get("avoid", []))]
+    fixed = [d for d in allowed if d["id"] in required]
+    if len(fixed) != len(required):
+        return None
+    rest = [d for d in allowed if d["id"] not in required]
+    limits = meal_composition(count) if p.get("composition") else {"min": {}, "max": {}}
+    # Categories are disjoint: fill each minimum with the cheapest items first,
+    # then fill remaining slots in price order, respecting category maxima.
+    extra = _complete_group(fixed, rest, count, limits, lambda d: (d["price"], d["id"]), math.inf)
+    return None if extra is None else sum(d["price"] for d in fixed + extra)
 
 
 def candidates(menu, p, count, required=(), limit=None):

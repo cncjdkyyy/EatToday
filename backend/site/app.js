@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),val=id=>$(id).value.trim(),num=id=>Number(val(id)),tags=id=>val(id).split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
 let roomFormRoom,roomBusy=false,roomOnline=false,reviewRequestId=null,roomDisplay="lobby";
-let altPlans=null,altSeen=[],altRoom=null,altVersion=null;
+let choiceFilter='all';
 let candidatePage=0,candidateRoom=null,candidateVersion=null;
 let user=JSON.parse(sessionStorage.getItem('user')||'null'),catalog=[],stars=[],room,ws,editId,ocrId,timer,receipt,pendingDish,matchedDish,lastResults;
 const wheel={items:[],pick:null,rot:0,busy:false,spun:false,avoid:[]};
@@ -13,11 +13,26 @@ const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOS
 const newKey=()=>Date.now()+'-'+Math.random().toString(36).slice(2);
 function note(msg){$('toast').hidden=false;$('toast').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3500)}
 function showError(msg){
- const dlg=[...document.querySelectorAll('dialog[open]')].pop();
+ const dlg=document.activeElement?.closest('dialog[open]')||[...document.querySelectorAll('dialog[open]')].pop();
  if(dlg){let p=dlg.querySelector('.dlg-error');if(!p){p=el(dlg,'p','','dlg-error');dlg.appendChild(p);}p.textContent=msg;clearTimeout(p._t);p._t=setTimeout(()=>p.remove(),4000);}
  else note(msg);
 }
-function run(fn){return async e=>{const btn=e?.currentTarget;if(btn&&'disabled' in btn)btn.disabled=true;try{await fn(e)}catch(err){showError(err.message);$('authMsg').textContent=err.message}finally{if(btn&&'disabled' in btn)btn.disabled=false;if(room)roomAvailability()}}}
+function run(fn){
+ return async e=>{
+  const btn=e?.currentTarget;
+  const busy=btn?.tagName==='BUTTON'?setTimeout(()=>btn.setAttribute('aria-busy','true'),250):null;
+  if(btn&&'disabled' in btn)btn.disabled=true;
+  try{await fn(e)}
+  catch(err){
+   const msg=err.name==='TimeoutError'?'等待超时，请检查网络后重试。':err.message==='Failed to fetch'?'暂时连不上服务器，请检查网络。':err.message;
+   showError(msg);
+  }finally{
+   clearTimeout(busy);btn?.removeAttribute?.('aria-busy');
+   if(btn&&'disabled' in btn)btn.disabled=false;
+   if(room)roomAvailability();
+  }
+ }
+}
 function click(id,fn){$(id).onclick=run(fn)}
 function el(parent,tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;parent.append(x);return x}
 function button(parent,label,fn,cls){const b=el(parent,'button',label,cls);b.onclick=run(fn);return b}
@@ -58,6 +73,9 @@ document.querySelector('.brand').onclick=e=>{e.preventDefault();page('personal')
 click('account',()=>{if(user){sessionStorage.clear();location.reload()}else $('auth').showModal()});
 click('close',()=>$('auth').close());
 function registration(open){
+ $('authTitle').textContent=open?'创建账号':'欢迎入席';
+ $('authIntro').textContent=open?'密保问题和答案可选填，方便以后找回密码。':'登录后可保存口味、加入聚餐和记录饮食。';
+ $('pass').autocomplete=open?'new-password':'current-password';
  $('registration').hidden=$('finishRegister').hidden=!open;
  $('register').hidden=open;$('login').textContent=open?'返回登录':'登录';
  $('authMsg').textContent='';$('confirmPass').value='';
@@ -88,11 +106,20 @@ click('backLogin',()=>{
  const name=val('recoverName');const msg=$('recoverMsg').textContent;$('recover').close();
  if(name)$('name').value=name;$('authMsg').textContent=msg;$('auth').showModal();
 });
+click('security',()=>{if(requireLogin())$('securityDlg').showModal()});
+$('securityDlg').onclose=()=>{for(const id of ['securityPassword','securityQuestion','securityAnswer'])$(id).value=''};
+click('securitySave',async()=>{
+ const password=$('securityPassword').value,question=val('securityQuestion'),answer=val('securityAnswer');
+ if(!password||!question||!answer)throw Error('请填写当前密码、密保问题和答案');
+ await api('users/me/recovery',{password,question,answer},'PUT');
+ $('securityDlg').close();note('密保设置已更新');
+});
+$('recoverName').oninput=()=>{$('recoverQuestion').textContent='';$('recoverAnswer').value=''};
 click('loadQuestion',async()=>{
  const username=val('recoverName');
  if(!username)throw Error('请先输入用户名');
  const res=await api('auth/recover/question',{username});
- $('recoverQuestion').textContent='密保问题：'+res.question;
+ if($('recover').open&&username===val('recoverName'))$('recoverQuestion').textContent='密保问题：'+res.question;
 });
 click('resetPass',async()=>{
  const username=val('recoverName'),answer=$('recoverAnswer').value.trim(),password=$('newPass').value,confirm=$('newPass2').value;
@@ -149,13 +176,22 @@ click('goSuggest',async()=>{
 
 // ---------- 菜品卡片与结果弹层 ----------
 function dishCard(root,d,opts={}){
- const a=el(root,'article');
+ const a=el(root,'article','','dish-entry');
  const heading=el(a,'div','','row');
  el(heading,'b',d.name);el(heading,'strong',refPrice(d.price),'price');
  const kcal=d.nutrition?.energy_kcal;
  el(a,'small',[d.category,d.cuisine,d.taste,kcal==null?'热量待核对':'约 '+kcal+' kcal / 100 克'].filter(Boolean).join(' · '));
  el(a,'p',(d.ingredients&&d.ingredients.length)?d.ingredients.join('、'):'食材不完整，请线下核对');
- if(kcal!=null)el(a,'small','估算依据 · '+(d.nutrition.source||'来源待核对'),'source');
+ if(kcal!=null){
+  const info=el(a,'details','','dish-nutrition');
+  el(info,'summary','每 100 克营养估算');
+  const grid=el(info,'div','','nutrition-values');
+  for(const [key,label] of [['protein_g','蛋白质'],['fat_g','脂肪'],['carbs_g','碳水']]){
+   const v=d.nutrition[key],box=el(grid,'div');el(box,'small',label);
+   el(box,'strong',Number.isFinite(v)?v.toFixed(1)+' g':'暂无');
+  }
+  el(info,'small','估算依据 · '+(d.nutrition.source||'来源待核对'),'source');
+ }
  if(d.reason)el(a,'p',d.reason,'reason');
  if(d.conflicts?.length){
   el(a,'p','与忌口冲突 · '+d.conflicts.join('、'),'warning');
@@ -168,6 +204,7 @@ function dishCard(root,d,opts={}){
  button(bar,saved?'取消收藏':'收藏',async()=>{
   if(!requireLogin())return;
   stars=await api('favorites?dish_id='+d.id,{},saved?'DELETE':'POST');note(saved?'已取消收藏':'已收藏');
+  const count=$('today').querySelector('.day-stats div:last-child strong');if(count)count.textContent=stars.length;
   if(opts.redraw)opts.redraw();
  });
  if(opts.favorite)button(bar,'搭配套餐',()=>openCombo(d.id));
@@ -200,6 +237,28 @@ function renderResults(){
 }
 
 // 菜单来自公开接口，游客筛选时不写入任何个人偏好。
+// Small line drawings are local so the menu also works without internet.
+const categoryIcons={
+ 荤菜:'M12 19C3 7 19 1 29 7C39 13 29 31 20 26L16 23L9 31Q9 36 5 34Q1 33 4 29Q1 23 7 25Z M17 11Q24 6 27 13',
+ 素菜:'M7 29Q1 10 34 4Q35 36 12 31M5 36L26 13M14 26L14 18M19 21L26 21',
+ 汤羹:'M3 19H37Q35 33 20 33Q5 33 3 19Z M13 36H27M11 14Q15 11 11 8M20 14Q24 10 20 4M29 14Q33 11 29 8',
+ 主食:'M4 19H36Q35 33 20 33Q5 33 4 19Z M7 19Q5 12 12 12Q12 5 20 7Q27 4 29 12Q35 13 33 19M14 15L16 13M22 12L24 14M14 36H26',
+ 凉菜:'M3 24H37Q34 32 20 32Q6 32 3 24Z M8 21Q2 8 17 15Q18 3 25 13Q36 9 32 21M16 21L13 17M22 21L26 17',
+ 甜品:'M4 20L27 10L36 20V32H4ZM4 20H36M4 26H36M20 12A4 4 0 1 1 25 10M21 5L25 2'
+};
+function quickMenu(){
+ const root=reset('quickMenu');
+ $('dishCount').textContent='共 '+catalog.length+' 道';
+ for(const [category,path] of Object.entries(categoryIcons)){
+  const count=catalog.filter(d=>d.category===category).length;if(!count)continue;
+  const tile=button(root,'',()=>{
+   for(const input of $('filters').querySelectorAll('input,select'))input.value='';
+   $('category').value=category;$('browse').click();
+  },'category-link');
+  tile.innerHTML='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="'+path+'"/></svg>';
+  el(tile,'strong',category);el(tile,'small',count+' 道');
+ }
+}
 function renderMenu(){
  const root=reset('menuList'),category=val('category'),query=val('query'),ingredients=tags('ingredient');
  const low=num('floor'),high=val('cap')?num('cap'):Infinity;
@@ -250,10 +309,12 @@ function renderComboPlan(card,plan,spec,candidates){
  el(header,'b','方案 '+plan.id);
  el(header,'small',spec.people+' 人 · 预估人均 '+price(plan.total/spec.people));
  el(card,'p','预估合计 '+price(plan.total)+'　预估剩余 '+price(plan.balance),'totals');
+ const meter=el(card,'progress','','budget-meter');
+ meter.max=plan.total+plan.balance;meter.value=plan.total;meter.setAttribute('aria-label','套餐预估金额占预算的比例');
  el(card,'small',plan.categories.join(' · ')+'　每道 1 份');
  const rows=el(card,'div','','combo-items');
  const ids=plan.items.map(d=>d.id);
- const picker=el(card,'div');
+ const picker=el(card,'div','','swap-picker');
  for(const dish of plan.items){
   const row=el(rows,'div','','row');
   el(row,'span',dish.name);el(row,'small',refPrice(dish.price));
@@ -268,9 +329,16 @@ function renderComboPlan(card,plan,spec,candidates){
    el(picker,'small','将「'+dish.name+'」换成');
    const select=el(picker,'select');select.setAttribute('aria-label','替换菜品');
    for(const d of options)select.add(new Option(d.name+' · '+refPrice(d.price),d.id));
+   const preview=el(picker,'p','','swap-preview');
+   select.onchange=()=>{
+    const change=options.find(d=>d.id===Number(select.value)).price-dish.price;
+    preview.textContent=(change>0?'多付 '+price(change):change<0?'节省 '+price(-change):'价格不变')+' · 换后预估 '+price(plan.total+change)+' · 余额 '+price(plan.balance-change);
+   };
+   select.onchange();
    button(picker,'确认换菜',async()=>{
     const updated=await api('meal-plans/replace',{...spec,ids,old:dish.id,new:Number(select.value)});
-    renderComboPlan(card,{...updated,id:plan.id},spec,candidates)
+    renderComboPlan(card,{...updated,id:plan.id},spec,candidates);
+    el(card,'p','已将'+dish.name+'换成'+options.find(d=>d.id===Number(select.value)).name,'swap-preview')
    },'primary apply');
    button(picker,'取消',()=>picker.replaceChildren(),'ghost');
    picker.scrollIntoView({block:'nearest'})
@@ -320,9 +388,11 @@ function drawWheel(items){
  for(let i=0;i<items.length;i++){
   const a0=i*seg,a1=(i+1)*seg,[x0,y0]=polar(a0,95),[x1,y1]=polar(a1,95),large=seg>180?1:0;
   html+='<path d="M100 100 L'+x0.toFixed(1)+' '+y0.toFixed(1)+' A95 95 0 '+large+' 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+' Z" fill="'+COLORS[i%COLORS.length]+'" stroke="#fff" stroke-width="1.5"/>';
-  const [tx,ty]=polar((a0+a1)/2,60),mid=(a0+a1)/2,name=items[i].name,fs=name.length>5?7:8.5;
+  const [tx,ty]=polar((a0+a1)/2,60),mid=(a0+a1)/2,raw=items[i].name;
+  const name=raw.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),fs=Math.min(9,Math.max(5,seg*0.92/raw.length));
   html+='<text x="'+tx.toFixed(1)+'" y="'+ty.toFixed(1)+'" text-anchor="middle" dominant-baseline="middle" font-size="'+fs+'" font-weight="600" fill="#243b32" transform="rotate('+mid.toFixed(1)+' '+tx.toFixed(1)+' '+ty.toFixed(1)+')">'+name+'</text>';
  }
+ if(n>1)html+='<circle cx="100" cy="100" r="12" fill="#fffaf0" stroke="#25654a" stroke-width="2"/><circle cx="100" cy="100" r="5" fill="#25654a"/>';
  if(n===1)html='<circle cx="100" cy="100" r="95" fill="'+COLORS[0]+'"/>';
  svg.innerHTML=html;
  if(n===1){
@@ -335,25 +405,32 @@ function drawWheel(items){
 function renderWheelAdvice(list){
  const adv=reset('wheelAdvice');(list||[]).forEach(t=>el(adv,'p',t));
 }
+let spinVersion=0;
+$('wheelDlg').onclose=()=>{spinVersion++;wheel.busy=false;clearTimeout(wheel.timer)};
 function showWheelResult(d){
+ $('wheelTitle').textContent='今天吃'+d.name;
  const root=reset('wheelResult');dishCard(root,d,{redraw:()=>showWheelResult(wheel.pick)});
 }
 click('spin',async()=>{
  if(wheel.busy||!wheel.items.length||!wheel.pick)return;wheel.busy=true;$('spin').disabled=true;
  try{
+  const version=++spinVersion;
   if(wheel.spun){
    $('spin').textContent='加载中…';
    const r=await api('recommendations/random',wheel.filters);
+   if(version!==spinVersion)return;
    wheel.items=r.candidates;wheel.pick=r.pick;wheel.rot=0;
    $('wheel').style.transform='rotate(0deg)';drawWheel(wheel.items);renderWheelAdvice(r.advice);
   }
   reset('wheelResult');
   await new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(res)));
+  if(version!==spinVersion)return;
+  $('spin').textContent='选菜中…';$('wheelTitle').textContent='今天随机吃…';
   const n=wheel.items.length,seg=360/n;
   let idx=wheel.items.findIndex(d=>d.id===wheel.pick.id);if(idx<0)idx=0;
   const target=360-(idx*seg+seg/2),cur=((wheel.rot%360)+360)%360,delta=((target-cur)%360+360)%360;
   wheel.rot+=4*360+delta;$('wheel').style.transform='rotate('+wheel.rot+'deg)';
-  setTimeout(()=>{wheel.busy=false;wheel.spun=true;$('spin').disabled=false;$('spin').textContent='再转一次';showWheelResult(wheel.pick)},3800);
+  wheel.timer=setTimeout(()=>{if(version!==spinVersion)return;wheel.busy=false;wheel.spun=true;$('spin').disabled=false;$('spin').textContent='再转一次';showWheelResult(wheel.pick)},matchMedia('(prefers-reduced-motion: reduce)').matches?80:3700);
  }catch(e){wheel.busy=false;$('spin').disabled=false;$('spin').textContent=wheel.spun?'再转一次':'转一下';throw e}
 });
 
@@ -394,7 +471,7 @@ click('record',async()=>{
 });
 let scanId=0;
 function clearPhoto(){
- scanId++;ocrId=null;
+ scanId++;ocrId=null;$('low').removeAttribute('aria-busy');
  if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src);
  $('preview').hidden=true;$('photo').value='';$('low').textContent='';
 }
@@ -402,25 +479,36 @@ $('kind').onchange=clearPhoto;
 $('recordDlg').onclose=clearPhoto;
 $('photo').onchange=run(async()=>{
  const f=$('photo').files[0];if(!f)return;
+ if(f.size>5000000){clearPhoto();$('low').textContent='图片超过 5 MB，请压缩后重试或手动输入。';return}
  const id=++scanId;
  if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src);
  $('preview').src=URL.createObjectURL(f);$('preview').hidden=false;ocrId=null;
  const body=new FormData();body.append('file',f);$('low').textContent='正在读取图片…';
- $('manual').value='';const before='';
+ const before=$('manual').value;
+ const replace=!before.trim();
+ $('low').setAttribute('aria-busy','true');
  try{
   const r=await api('ocr/'+val('kind'),body);
   if(id!==scanId)return;
   ocrId=r.id;
-  if(val('manual')===before&&r.lines.length)$('manual').value=r.lines.map(x=>x.text).join('\n');
+  if(replace&&$('manual').value===before&&r.lines.length)$('manual').value=r.lines.map(x=>x.text).join('\n');
   $('low').textContent=r.lines.length?'请对照原图修改文字。':r.message;
+  if(!replace&&r.lines.length){
+   $('low').textContent='已保留原文。';
+   button($('low'),'用本次识别结果替换',()=>{
+    if(id!==scanId)return;
+    $('manual').value=r.lines.map(x=>x.text).join('\n');
+    $('low').querySelector('button')?.remove();
+   },'ghost');
+  }
   for(const line of r.lines.filter(x=>x.review))el($('low'),'mark','请核对 · '+line.text);
  }catch(e){
   if(id===scanId)$('low').textContent='读取失败，请手动输入菜名和价格，或更换图片。'
- }
+ }finally{if(id===scanId)$('low').removeAttribute('aria-busy')}
 });
 click('check',async()=>{
  if(!val('manual'))throw Error('请先填写或核对图片中的文字');
- scanId++;
+ scanId++;$('low').removeAttribute('aria-busy');
  const r=await api('ocr/results/confirm',{id:ocrId,kind:val('kind'),text:val('manual')});
  const advice=[];
  if(r.conflicts.length)advice.push('命中忌口 · '+r.conflicts.join('、'));
@@ -438,20 +526,19 @@ function chartTrend(a){
  const y=v=>T+H-v/max*H,slot=W/Math.max(t.length,1),bw=slot*.55;
  let s='<line x1="'+L+'" y1="'+(T+H)+'" x2="'+(L+W)+'" y2="'+(T+H)+'" stroke="#cfd9d2"/>';
  s+='<line x1="'+L+'" y1="'+y(ref).toFixed(1)+'" x2="'+(L+W)+'" y2="'+y(ref).toFixed(1)+'" stroke="#8a9c93" stroke-dasharray="4 3"/>';
- s+='<text x="'+(L+W)+'" y="'+(y(ref)-3).toFixed(1)+'" text-anchor="end" font-size="8" fill="#6d8579">参考 '+ref+' kcal</text>';
  t.forEach((d,i)=>{
   const cx=L+slot*i+slot/2,x=cx-bw/2,label=d.date.slice(5);
   if(d.energy_kcal!=null&&!d.partial){
    const top=y(d.energy_kcal),hgt=Math.max(T+H-top,1);
    const fill=d.energy_kcal>ref*1.2?'#e08a5a':d.energy_kcal<ref*0.8?'#8fb6a6':'#3f8b6b';
    s+='<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="3" fill="'+fill+'"/>';
-   s+='<text x="'+cx.toFixed(1)+'" y="'+(top-3).toFixed(1)+'" text-anchor="middle" font-size="7.5" fill="#2f5547">'+Math.round(d.energy_kcal)+'</text>';
+   s+='<text x="'+cx.toFixed(1)+'" y="'+(top-3).toFixed(1)+'" text-anchor="middle" font-size="10.5" fill="#2f5547">'+Math.round(d.energy_kcal)+'</text>';
   }else{
    s+='<text x="'+cx.toFixed(1)+'" y="'+(T+H-4)+'" text-anchor="middle" font-size="8" fill="#9aa8a2">—</text>';
   }
-  s+='<text x="'+cx.toFixed(1)+'" y="'+(T+H+13)+'" text-anchor="middle" font-size="7.5" fill="#567365">'+label+'</text>';
+  s+='<text x="'+cx.toFixed(1)+'" y="'+(T+H+13)+'" text-anchor="middle" font-size="10.5" fill="#567365">'+label+'</text>';
  });
- return '<div class="chart"><h3>近七日估算热量（kcal）</h3><svg viewBox="0 0 340 130">'+s+'</svg></div>';
+ return '<div class="chart"><h3>近七日估算热量（kcal）</h3><small>虚线为每日参考 '+ref+' kcal</small><svg viewBox="0 0 340 130">'+s+'</svg></div>';
 }
 function chartMacros(a){
  const t=a.totals,r=a.reference,rows=[
@@ -462,18 +549,14 @@ function chartMacros(a){
  let s='';
  rows.forEach((row,i)=>{
   const [name,v,ref,unit,ratio]=row,ratioRef=name==='脂肪'?r.fat_ratio:name==='碳水'?r.carb_ratio:null;
-  const pct=ref>0?v/ref:0,w=Math.min(pct,1.5)/1.5*130;
+  const pct=ref>0?v/ref:0,w=Math.min(pct,1)*100;
   let fill='#3f8b6b';if(ratioRef&&ratio!=null){if(ratio<ratioRef[0])fill='#8fb6a6';else if(ratio>ratioRef[1])fill='#e08a5a'}
   else if(pct<0.8)fill='#8fb6a6';else if(pct>1.2)fill='#e08a5a';
-  const y=16+i*30;
-  s+='<text x="0" y="'+(y+10)+'" font-size="10" fill="#2c5245">'+name+'</text>';
-  s+='<rect x="44" y="'+y+'" width="130" height="12" rx="6" fill="#e8ede8"/>';
-  s+='<rect x="44" y="'+y+'" width="'+Math.max(w,0).toFixed(1)+'" height="12" rx="6" fill="'+fill+'"/>';
-  let txt=(v||0).toFixed(1)+' / '+ref+' '+unit;
-  if(ratioRef&&ratio!=null)txt+=' · 供能比 '+(ratio*100).toFixed(0)+'%';
-  s+='<text x="338" y="'+(y+10)+'" text-anchor="end" font-size="9" fill="#567365">'+txt+'</text>';
+  const ratioText=ratioRef&&ratio!=null?' · 供能比 '+(ratio*100).toFixed(0)+'%':'';
+  const text=(v||0).toFixed(1)+' / '+ref+' '+unit+ratioText;
+  s+='<div class="macro"><strong>'+name+'</strong><span>'+text+'</span><div><i style="width:'+w+'%;background:'+fill+'"></i></div></div>';
  });
- return '<div class="chart"><h3>三大营养素（摄入 / 参考）</h3><svg viewBox="0 0 340 100">'+s+'</svg><div class="legend">绿色在参考范围附近，蓝灰偏低，橙色偏高</div></div>';
+ return '<div class="chart"><h3>三大营养素（摄入 / 参考）</h3>'+s+'<div class="legend">条长表示摄入量占参考量的比例，满格为达到或超过参考量。脂肪与碳水按供能比着色，绿色接近参考范围，浅绿偏低，橙色偏高。</div></div>';
 }
 function chartCategories(a){
  const entries=Object.entries(a.categories||{}).sort((x,y)=>y[1]-x[1]),total=entries.reduce((s,x)=>s+x[1],0);
@@ -488,14 +571,12 @@ function chartCategories(a){
   });
   s+='<text x="52" y="53" text-anchor="middle" font-size="14" font-weight="700" fill="#2c5245">'+total+'</text>';
   s+='<text x="52" y="67" text-anchor="middle" font-size="8" fill="#567365">条记录</text>';
-  entries.forEach(([name,n],i)=>{
-   const y=20+i*16,col=catColor(name);
-   const label=name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-   s+='<rect x="108" y="'+(y-9)+'" width="10" height="10" rx="3" fill="'+col+'"/>';
-   s+='<text x="124" y="'+y+'" font-size="10" fill="#2c5245">'+label+' '+n+' 条（'+Math.round(n/total*100)+'%）</text>';
-  });
- }else s='<text x="8" y="30" font-size="10" fill="#6d8579">当天暂无记录</text>';
- return '<div class="chart"><h3>类别分布</h3><svg viewBox="0 0 340 112">'+s+'</svg></div>';
+ }else return '<div class="chart"><h3>类别分布</h3><p>当天暂无记录</p></div>';
+ const legend=entries.map(([name,n])=>{
+  const label=name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  return '<li><i style="background:'+catColor(name)+'"></i>'+label+' · '+n+' 条（'+Math.round(n/total*100)+'%）</li>';
+ }).join('');
+ return '<div class="chart"><h3>类别分布</h3><div class="category-chart"><svg viewBox="0 0 104 112">'+s+'</svg><ul>'+legend+'</ul></div></div>';
 }
 function renderAnalysis(a){
  const root=reset('analysis');
@@ -518,9 +599,13 @@ async function todayCard(){
  try{
   const [s,a]=await Promise.all([api('records/summary?day='+today()+'&days=1'),api('records/analysis?day='+today())]);
   const c=reset('today');el(c,'b','今日速览 · '+label);
+  const stats=el(c,'div','','day-stats');
+  for(const [name,value] of [['记录条数',s.count],['估算热量 kcal',s.estimated_kcal==null||!s.count?'—':Math.round(s.estimated_kcal)],['收藏菜品',stars.length]]){
+   const tile=el(stats,'div');el(tile,'strong',String(value));el(tile,'small',name);
+  }
   let line;
   if(!s.count)line='今天还没有饮食记录，点上面“记录今天吃了什么”记一笔吧。';
-  else line='已记录 '+s.count+' 条'+(s.estimated_kcal==null?'':' · 估算 '+Math.round(s.estimated_kcal)+' kcal')+'（参考 '+a.reference.energy_kcal+' kcal）';
+  else line='今天已记录 '+s.count+' 条，全天参考目标 '+a.reference.energy_kcal+' kcal。';
   el(c,'p',line);
   if(s.count&&a.suggestions&&a.suggestions.length)el(c,'p',a.suggestions[0],'today-tip');
   if(s.count){
@@ -545,6 +630,7 @@ async function health(days=rangeDays){
  ]);
  if(seq!==healthVersion||!user)return;
  const week=days===7,period=week?'近七日':'当日';
+ $('weekly').setAttribute('aria-pressed',String(week));$('daily').setAttribute('aria-pressed',String(!week));
  $('weekly').classList.toggle('primary',week);$('daily').classList.toggle('primary',!week);
  $('recordsTitle').textContent=period+'记录';$('analysisTitle').textContent=day+' · 当日分析';
  const s=summary.value,header=reset('summary');
@@ -553,6 +639,10 @@ async function health(days=rangeDays){
   el(header,'p',Object.entries(s.categories).map(x=>x.join(' × ')).join('　'));
   if(s.estimated_kcal!=null){
    el(header,'strong','估算 '+Math.round(s.estimated_kcal)+' kcal'+(s.target?' / 目标 '+s.target+' kcal':''));
+   if(!week&&s.target>0){
+    const meter=el(header,'progress','','budget-meter');
+    meter.max=s.target;meter.value=s.estimated_kcal;meter.setAttribute('aria-label','当日热量估算与参考目标');
+   }
    el(header,'small','依据 · '+s.sources.join('、'),'source')
   }else if(s.count)el(header,'small','部分记录缺少营养数据，仅展示类别与份量。')
  }else button(header,'汇总读取失败，重试',()=>health(days));
@@ -584,7 +674,7 @@ function roomSettings(edit=false){
  if(!Number.isInteger(max_members)||max_members<1||max_members>8)throw Error('人数须为 1–8 的整数');
  if(!Number.isInteger(count)||count<1||count>8)throw Error('菜品数须为 1–8 的整数');
  if(edit&&room&&max_members<Object.keys(room.members).length)throw Error('人数不能少于已加入人数');
- return {budget,max_members,count};
+ return {budget,max_members,count,balanced:val(edit?'editMode':'mode')==='balanced'};
 }
 click('create',async()=>{
  if(!requireLogin())return;
@@ -613,29 +703,37 @@ click('copyInvite',async()=>{
  catch(e){note('房间邀请码：'+room.invite_code)}
 });
 click('refreshRoom',refresh);
-click('regenerateRoom',()=>act('plans/generate'));
-click('shufflePlans',async()=>{
- if(!room)throw Error('请先加入房间');
- const total=(room.candidates||[]).length,pages=Math.ceil(total/6);
- if(room.phase!=='反馈中'||total<=6){note('当前批次已包含全部候选菜品');return}
- candidatePage=(candidatePage+1)%pages;
- render(room);note('已换到下一批候选菜品');
+async function confirmRoom(title,text){
+ const dlg=$('decision'),before=room;
+ $('decisionTitle').textContent=title;$('decisionText').textContent=text;
+ dlg.returnValue='';dlg.showModal();
+ await new Promise(resolve=>dlg.addEventListener('close',resolve,{once:true}));
+ if(dlg.returnValue!=='ok')return false;
+ if(room?.id!==before.id||room.snapshot_version!==before.snapshot_version)throw Error('房间已更新，请核对最新状态后重试');
+ return true;
+}
+click('regenerateRoom',async()=>{
+ if(await confirmRoom('重新生成候选菜品？','将清除本轮 '+Object.keys(room.votes).length+' 张投票，重置准备状态并使待审批申请失效。仍符合条件的反馈和必选菜会保留。'))await act('plans/generate');
 });
-click('restorePlans',()=>{altPlans=null;altSeen=[];if(room)render(room)});
+click('previousCandidates',()=>{candidatePage=Math.max(0,candidatePage-1);render(room)});
+click('shufflePlans',()=>{candidatePage++;render(room)});
+$('candidateCategory').onchange=()=>{candidatePage=0;render(room)};
 click('jumpConditions',()=>{$('conditionFields').scrollIntoView({behavior:'smooth',block:'center'});$('rtaste').focus({preventScroll:true})});
 click('openRoomSettings',()=>{
  if(!room||room.owner_id!==user?.id)return;
- $('editCost').value=room.budget/100;$('editSize').value=room.max_members;$('editCount').value=room.count;
+ $('editMode').value=room.balanced===false?'free':'balanced';$('editCost').value=room.budget/100;$('editSize').value=room.max_members;$('editCount').value=room.count;
  $('roomSettingsDlg').showModal();
 });
 click('change',async()=>{await act('',roomSettings(true),'PATCH');$('roomSettingsDlg').close()});
 click('submit',async()=>{
  const value=val('limit'),cap=value?num('limit'):null;
  if(cap!==null&&(!Number.isFinite(cap)||cap<=0||Math.abs(cap*100-Math.round(cap*100))>1e-6))throw Error('人均上限须为正数，最多两位小数');
+ if(['投票中','已确认'].includes(room.phase)&&!await confirmRoom('更新条件并重算？','旧方案与投票将失效，仍适用的反馈会保留。'))return;
  await act('conditions',{taste:tags('rtaste'),avoid:tags('ravoid'),per_person_budget:cap},'PUT');note('本次条件已保存，候选菜品已同步重算');
 });
 click('reqAdd',async()=>{
  const dish_id=+val('reqDish');if(!dish_id)throw Error('请选择申请菜品');
+ if(room.required.includes(dish_id))throw Error('这道菜已经是必选菜');
  const exists=room?.requests.some(x=>x.member===String(user.id)&&x.dish_id===dish_id&&x.status==='待处理');
  await act('add-requests',{dish_id});note(exists?'这道菜已经申请过，等待房主处理即可':'加菜申请已提交');
 });
@@ -668,7 +766,7 @@ function roomAvailability(){
  $('approveRequest').disabled=$('rejectRequest').disabled=unavailable||!feedback||room.owner_id!==user?.id;
  $('openRoomSettings').disabled=unavailable;
  $('refreshRoom').disabled=roomBusy;
- if($('shufflePlans'))$('shufflePlans').disabled=unavailable;
+ for(const id of ['previousCandidates','shufflePlans'])$(id).disabled=unavailable||$(id).dataset.edge==='true';
 }
 function setRoomOnline(online){
  roomOnline=online;$('sync').dataset.connected=String(online);
@@ -703,7 +801,7 @@ function connect(){
  const id=room.id,socket=ws=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/v1/ws/rooms/'+id);
  socket.onopen=()=>socket.send(user.token);
  socket.onmessage=()=>{if(ws===socket&&room?.id===id)run(refresh)()};
- socket.onclose=()=>{if(ws!==socket)return;setRoomOnline(false);setTimeout(()=>{if(ws===socket&&room?.id===id)connect()},1500)};
+ socket.onclose=e=>{if(ws!==socket)return;setRoomOnline(false);if(e.code===1008){run(refresh)();return}setTimeout(()=>{if(ws===socket&&room?.id===id)connect()},1500)};
 }
 function phaseIndex(phase){return phase==='已保存'?3:(phase==='投票中'||phase==='已确认')?2:phase==='反馈中'?1:0}
 function roomMembers(r){
@@ -713,7 +811,7 @@ function roomMembers(r){
  for(const [id,m] of members){
   const row=el(root,'div','','member-row');el(row,'span',Array.from(m.name)[0]||'友','member-avatar');
   const copy=el(row,'div','','member-copy');el(copy,'strong',m.name+(id===String(user.id)?'（我）':'')+(+id===r.owner_id?' · 房主':''));
-  el(copy,'small',(m.online?'在线':'离线')+' · '+(m.submitted?'条件已提交':'尚未提交条件'));
+  el(copy,'small',(m.online?'在线':'离线')+' · '+(r.phase==='反馈中'&&m.ready?'已选好':m.submitted?'条件已提交':'尚未提交条件'));
   if(r.votes[id]!=null)el(row,'span','已投票','badge');
  }
 }
@@ -732,13 +830,39 @@ function renderRoomNext(r){
   title=r.winners.length>1?'出现平票，由房主确认最终一套':'最高票方案已经产生';
   detail=owner?'请在最高票方案下确认并保存。本轮投票已结束。':'等待房主确认并保存最高票方案。';
  }else if(r.phase==='反馈中'){
-  title=pending&&owner?'还有 '+pending+' 条加菜申请待处理':'候选菜品已就位';
-  detail=submitted+' / '+Object.keys(r.members).length+' 人已提交条件。';
-  if(owner)roomAction(root,'确定并生成方案','vote-rounds');
+  const members=Object.values(r.members),ready=members.filter(m=>m.ready).length;
+  const conflicts=(r.candidates||[]).filter(d=>r.required.includes(d.id)&&Object.entries(r.feedback).some(([k,v])=>k.endsWith(':'+d.id)&&v==='oppose'));
+  const actions=el(root,'div','','choice-line');
+  title=pending?'还有 '+pending+' 条加菜申请待处理':ready+' / '+members.length+' 人已选好';
+  detail=(r.balanced===false?'自由搭配':'均衡搭配')+' · '+submitted+' 人已提交条件。再次点击喜欢或反对可取消。';
+  if(pending)detail=owner?'请先处理加菜申请，再生成方案。':'等待房主审批，期间可以继续选择菜品。';
+  else if(members.every(m=>m.ready))detail=owner?'全员已选好，可以生成方案并开始投票。':'已选好，等待房主发起投票。';
+  else if(!owner)detail+=r.members[user.id].ready?' 已完成，修改反馈后请重新确认。':' 选完后点“我选好了”。';
+  if(owner&&pending)button(actions,'查看申请',()=>$('requestSection').scrollIntoView({block:'center'}),'ghost');
+  if(conflicts.length)detail='必选菜被反对：'+conflicts.map(d=>d.name).join('、')+'。房主可在申请记录撤销必选，成员可取消自己的反对。';
+  const mine=!!r.members[user.id].ready;
+  roomAction(actions,mine?'继续选择':'我选好了','ready',{ready:!mine},'PUT','ghost');
+  if(owner){
+   if(!r.expanded&&r.candidates?.length>=48)roomAction(actions,'扩大范围','expand',{},'POST','ghost');
+   const start=button(actions,'确定并生成方案',async()=>{
+    if(ready<members.length&&!await confirmRoom('提前开始投票？','还有 '+(members.length-ready)+' 人未选好。开始投票后，本轮将停止收集菜品反馈。'))return;
+    await act('vote-rounds');
+   },'primary');
+   start.dataset.roomAction='true';start.dataset.unavailable=String(!!pending||!!conflicts.length);
+  }
  }else{
   title=r.message?'暂时没有满足条件的菜品':'先说说，你想怎么吃';
   detail=r.message||'提交自己的口味、忌口和人均上限，系统会按大家的条件生成菜品候选。';
-  if(owner)roomAction(root,'生成候选','plans/generate');
+  if(owner&&r.suggested_budget){
+   button(root,'预填最低预算',()=>{
+    $('openRoomSettings').click();
+    $('editCost').value=(r.suggested_budget/100).toFixed(2);
+    $('editCost').focus();
+   },'primary');
+  }else if(owner&&r.message){
+   button(root,'调整搭配',()=>$('openRoomSettings').click(),'primary');
+  }else if(owner)roomAction(root,'生成候选','plans/generate');
+  else detail+=r.message?' 可调整自己的条件，或请房主修改设置。':' 等待房主生成候选。';
  }
  el(copy,'h3',title);el(copy,'p',detail);
 }
@@ -747,6 +871,7 @@ function renderCandidate(parent,d,r){
  const card=el(parent,'article','','plan-card dish-card'+(my?' selected-plan':''));card.dataset.dishId=d.id;
  const header=el(card,'div','','plan-header'),row=el(header,'div','','plan-title-row');
  el(row,'h3',d.name);
+ if(r.required.includes(d.id))el(row,'span','必选','badge');
  if(my)el(row,'span',my==='like'?'我喜欢':'我反对','badge'+(my==='oppose'?' warm':''));
  el(header,'span',refPrice(d.price),'dish-price');
  const meta=el(header,'div','','plan-meta');el(meta,'span',d.category);el(meta,'span',d.taste);if(d.cuisine)el(meta,'span',d.cuisine);
@@ -761,7 +886,7 @@ function renderCandidate(parent,d,r){
  const bar=el(footer,'div','','feedback-row');
  for(const type of ['like','oppose']){
   const selected=my===type;
-  const b=roomAction(bar,(type==='like'?'喜欢 ':'反对 ')+counts[type],'feedback',{dish_id:d.id,type},'PUT',selected?'chosen':'');b.dataset.feedback=type;b.dataset.dishId=d.id;b.setAttribute('aria-pressed',String(selected));
+  const b=roomAction(bar,(type==='like'?'喜欢 ':'反对 ')+counts[type],'feedback',{dish_id:d.id,type:selected?'clear':type},'PUT',selected?'chosen':'');b.dataset.feedback=type;b.dataset.dishId=d.id;b.setAttribute('aria-pressed',String(selected));
  }
  if(counts.like+counts.oppose)el(footer,'span','已有 '+(counts.like+counts.oppose)+' 条反馈','hint');
 }
@@ -791,21 +916,6 @@ function renderPlan(parent,p,r){
   const detail=el(footer,'details','','score-details');el(detail,'summary','方案排序分 '+p.score.toFixed(3));el(detail,'p','分数由服务端计算，综合预算利用、成员偏好、成员喜欢/反对、类别多样性和信息完整度。先满足预算与忌口，再比较分数。');
  }
 }
-function renderAltPlan(parent,p){
- const card=el(parent,'article','','plan-card alt-plan');card.dataset.altPlanId=p.id;
- const header=el(card,'div','','plan-header'),row=el(header,'div','','plan-title-row');
- el(row,'h3','参考方案 '+p.id);el(row,'span','仅自己可见','badge neutral');
- const cost=el(header,'span',estPrice(p.total),'plan-cost');el(cost,'small','整桌合计');
- const meta=el(header,'div','','plan-meta');el(meta,'span',p.items.length+' 道菜');el(meta,'span',p.categories.join(' · '));el(meta,'span','预估余额 '+price(p.balance));
- const list=el(card,'ul','','plan-items');
- for(const d of p.items){
-  const li=el(list,'li','','plan-item'),line=el(li,'div','','dish-line');el(line,'strong',d.name);el(line,'span',refPrice(d.price));
-  el(li,'p',[d.category,d.taste].filter(Boolean).join(' · '),'dish-detail');
- }
- const footer=el(card,'div','','plan-footer');
- el(footer,'span','仅用于换个思路，不会影响团队方案、反馈和投票。','hint');
- if(p.review.length)el(footer,'p','食材信息待线下核对：'+p.review.join('、'),'plan-warning');
-}
 function renderRequests(r){
  const requests=r.requests,root=reset('roomRequests');$('requestSection').hidden=!requests.length;
  $('requestCount').textContent=requests.filter(x=>x.status==='待处理').length+' 条待处理 · 共 '+requests.length+' 条';
@@ -815,6 +925,11 @@ function renderRequests(r){
   el(copy,'p',(r.members[req.member]?.name||'成员')+' 申请'+(req.reason?' · '+req.reason:''));
   if(r.owner_id===user.id&&req.status==='待处理'&&r.phase==='反馈中'){
    const b=button(card,'处理申请',()=>openRequestReview(req.id),'ghost');b.dataset.roomAction='true';
+  }else if(r.owner_id===user.id&&req.status==='已批准'&&r.phase==='反馈中'&&r.required.includes(req.dish_id)){
+   const revoke=button(card,'撤销必选',async()=>{
+    if(await confirmRoom('撤销必选？','该菜仍可参与普通推荐，其他成员的有效反馈会保留。'))await act('add-requests/'+req.id,{type:'revoke'},'PUT');
+   },'ghost');
+   revoke.dataset.roomAction='true';
   }else el(card,'span',req.status,'badge'+(req.status==='待处理'?' warm':' neutral'));
  }
 }
@@ -863,7 +978,6 @@ function render(r){
  const previous=room,force=roomFormRoom!==r.id;room=r;
  const mine=r.members[String(user.id)],old=previous?.members[String(user.id)];
  if(!mine)return;
- if(altRoom!==r.id||altVersion!==r.plan_version||r.phase!=='投票中'){altPlans=null;altSeen=[];altRoom=r.id;altVersion=r.plan_version}
  for(const [id,value,before] of [
   ['rtaste',(mine.taste||[]).join(','),(old?.taste||[]).join(',')],
   ['ravoid',(mine.extra_avoid??mine.avoid??[]).join(','),(old?.extra_avoid??old?.avoid??[]).join(',')],
@@ -877,7 +991,7 @@ function render(r){
  $('regenerateRoom').hidden=!owner||saved||!((r.candidates||[]).length||r.plans.length);
  $('myConditionState').textContent=mine.submitted?'已提交':'待填写';
  $('myConditionState').className='badge'+(mine.submitted?'':' warm');
- $('conditionHelp').textContent=saved?'本轮已保存，开启下一轮后可继续调整。':r.phase==='投票中'||r.phase==='已确认'?'修改条件会重算候选菜品，并使本轮反馈和投票失效。':'长期忌口始终生效；本次填写的额外忌口只用于这个房间。提交后自动重算菜品候选。';
+ $('conditionHelp').textContent=saved?'本轮已保存，开启下一轮后可继续调整。':r.phase==='投票中'||r.phase==='已确认'?'修改条件会重算候选菜品，并使投票失效。有效反馈会保留。':'长期忌口始终生效；本次填写的额外忌口只用于这个房间。提交后自动重算菜品候选。';
  const personal=(mine.avoid||[]).filter(x=>!(mine.extra_avoid||[]).includes(x));
  if(personal.length)$('conditionHelp').textContent+=' 当前已避开 '+personal.join('、')+'。';
  $('submit').textContent=mine.submitted?'更新条件并重算':'提交并重算';
@@ -894,25 +1008,33 @@ function render(r){
   if(i===index)li.setAttribute('aria-current','step');el(li,'span',complete?'✓':String(i+1),'step-number');el(li,'span',i===0&&submitted<total?label+' '+submitted+'/'+total:label);
  });
  renderRoomNext(r);
- const candidateList=r.candidates||[],feedbackMode=r.phase==='反馈中';
- if(feedbackMode){
-  if(candidateRoom!==r.id||candidateVersion!==r.plan_version){candidateRoom=r.id;candidateVersion=r.plan_version;candidatePage=0}
- }else{candidateRoom=null;candidateVersion=null}
- const pageCount=Math.max(1,Math.ceil(candidateList.length/6));
- candidatePage=Math.min(candidatePage,pageCount-1);
- const pageStart=candidatePage*6,visibleCandidates=candidateList.slice(pageStart,pageStart+6);
+ const feedbackMode=r.phase==='反馈中';
+ $('candidateTools').hidden=!feedbackMode;
  $('plansHeading').textContent=feedbackMode?'菜品候选':saved?'本轮已完成':r.phase==='已确认'?'请选择最高票方案':'本轮候选方案';
- $('plansMeta').textContent=feedbackMode
-  ?(candidateList.length?'第 '+(pageStart+1)+'–'+(pageStart+visibleCandidates.length)+' 道 / 共 '+candidateList.length+' 道 · ':'')+'已收集 '+Object.keys(r.feedback||{}).length+' 条反馈'
-  :r.plans.length+' 套可行方案';
- const canShuffle=feedbackMode&&candidateList.length>6;
- $('shufflePlans').hidden=!canShuffle;
- $('shufflePlans').textContent='换一批菜品';
- $('shufflePlans').title='换一批候选菜品';
- $('altBanner').hidden=true;
+ $('plansMeta').textContent=r.plans.length+' 套可行方案';
  const plans=reset('room');
  if(feedbackMode){
-  if(!candidateList.length){const empty=el(plans,'div','','empty-room');el(empty,'h3','暂时没有可选的候选菜品');el(empty,'p',r.message||'请调整预算、忌口或菜品数后重算。')}
+  const all=r.candidates||[],select=$('candidateCategory');
+  if(candidateRoom!==r.id||candidateVersion!==r.plan_version){
+   candidateRoom=r.id;candidateVersion=r.plan_version;candidatePage=0;choiceFilter='all';
+   select.replaceChildren(new Option('全部类别',''));
+   for(const c of new Set(all.map(d=>d.category)))select.add(new Option(c,c));
+  }
+  const mine=d=>r.feedback[user.id+':'+d.id],filters=reset('choiceFilters');
+  for(const [key,label] of [['all','全部'],['like','我喜欢'],['oppose','我反对']]){
+   const count=all.filter(d=>key==='all'||mine(d)===key).length;
+   const b=button(filters,label+' '+count,()=>{choiceFilter=key;candidatePage=0;render(room)},'ghost');
+   b.setAttribute('aria-pressed',String(choiceFilter===key));b.dataset.filter=key;
+  }
+  const list=all.filter(d=>(!select.value||d.category===select.value)&&(choiceFilter==='all'||mine(d)===choiceFilter));
+  const pages=Math.max(1,Math.ceil(list.length/6));
+  candidatePage=Math.min(candidatePage,pages-1);
+  const visibleCandidates=list.slice(candidatePage*6,candidatePage*6+6);
+  $('plansMeta').textContent=list.length+' 道菜 · 全桌 '+Object.keys(r.feedback).length+' 条反馈';
+  $('candidatePage').textContent=(candidatePage+1)+' / '+pages;
+  $('previousCandidates').dataset.edge=String(candidatePage===0);
+  $('shufflePlans').dataset.edge=String(candidatePage===pages-1);
+  if(!visibleCandidates.length)el(plans,'p','当前筛选下暂无菜品，可切换到全部类别和全部反馈。','hint');
   else for(const d of visibleCandidates)renderCandidate(plans,d,r);
  }
  else if(!r.plans.length){const empty=el(plans,'div','','empty-room');el(empty,'h3','等大家说说想吃什么');el(empty,'p',r.message||'提交本次条件，或由房主生成第一轮候选。')}
@@ -928,6 +1050,7 @@ async function load(){
  $('category').length=1;
  for(const category of new Set(catalog.map(d=>d.category)))$('category').add(new Option(category,category));
  if($('menuDlg').open)renderMenu();
+ quickMenu();
  const sel=reset('reqDish');catalog.forEach(d=>sel.add(new Option(d.name,d.id)));
  if(user){
   el(reset('today'),'small','正在读取今日记录…');
