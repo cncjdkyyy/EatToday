@@ -181,7 +181,7 @@ def test_old_feedback_room(client,a,b):
 def test_set_recovery_and_retry_limit(client):
     import secrets
     name=secrets.token_hex(6)
-    login=call(client,"auth/register",dict(username=name,password="sample123"))
+    login=call(client,"auth/register",dict(username=name,password="sample123",question="初始密保问题",answer="初始密保答案"))
     headers={"Authorization":"Bearer "+login["token"]}
     settings=dict(question="最喜欢的菜",answer="番茄炒蛋",password="sample123")
     call(client,"users/me/recovery",dict(settings,password="incorrect"),headers,"PUT",403)

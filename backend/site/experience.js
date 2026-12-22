@@ -3,33 +3,42 @@ let tableEdit=null,tableReceipt=null,guideIndex=0,profileVersion=0,workflowMode=
 const dateTime=t=>new Date(t*1000).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 function currentFoods(){return [...catalog,...(room?.custom_menu||[])]}
 function signOutLocal(){sessionStorage.clear();if(ws){ws.onclose=null;ws.close()}location.reload()}
+function syncHealthGuest(){const guest=!user;$('healthGuest').hidden=!guest;$('health').classList.toggle('guest-mode',guest)}
 const originalPage=page;
-page=function(id){originalPage(id);if(id==='me')run(loadMy)();if(id==='group'&&user)run(loadRoomList)()};
+page=function(id){originalPage(id);syncHealthGuest();if(id==='me')run(loadMy)();if(id==='group'&&user)run(loadRoomList)()};
 $('account').onclick=()=>user?page('me'):$('auth').showModal();
 const originalLoad=load;
-load=async function(){await originalLoad();if(user)$('account').textContent=(user.nickname||user.username)+' · 我的'};
+load=async function(){await originalLoad();syncHealthGuest();if(user)$('account').textContent=(user.nickname||user.username)+' · 我的'};
 // Original startup began before this script loaded; make the header consistent when it resolves.
 setTimeout(()=>{if(user)$('account').textContent=(user.nickname||user.username)+' · 我的'},1200);
+function bodySummary(b){if(!b||(!b.sex&&!b.weight_kg&&!b.age))return '尚未填写';const parts=[];if(b.sex==='male')parts.push('男');else if(b.sex==='female')parts.push('女');else if(b.sex==='unspecified')parts.push('暂不提供性别');if(b.age)parts.push(b.age+' 岁');if(b.weight_kg)parts.push(b.weight_kg+' kg');if(b.height_cm)parts.push(b.height_cm+' cm');return (parts.join(' · ')||'已保存')+(b.general_adult?'':' · 未确认适用')}
 async function loadMy(){
  $('meGuest').hidden=!!user;$('meContent').hidden=!user;if(!user)return;
  const seq=++profileVersion;$('profileNickname').disabled=$('saveNickname').disabled=true;
  let p,s;try{[p,s]=await Promise.all([api('users/me/profile'),api('users/me/room-stats')])}finally{if(seq===profileVersion)$('profileNickname').disabled=$('saveNickname').disabled=false}
  if(seq!==profileVersion||!user)return;
- $('profileAccount').textContent='登录账号：'+p.username+'（账号不变，仅修改显示昵称）';$('profileNickname').value=p.nickname;
- fillBodyProfile(p.body||{});
+ $('profileAccount').textContent='登录账号：'+p.username;$('profileNickname').value=p.nickname;
+ fillBodyProfile(p.body||{});$('bodyDialogSummary').textContent='当前资料：'+bodySummary(p.body||{});
  $('securityStatus').textContent=p.recovery_set?'已设置密保：'+p.recovery_question:'尚未设置密保，可先设置以便找回密码';
+ $('roomStatsSummary').textContent=s.active||s.archived?`${s.active} 间进行中 · ${s.archived} 次已清理`:'还没有聚餐记录';
  const box=reset('roomStats');for(const [label,value] of [['进行中',s.active],['已清理聚餐',s.archived],['成功完成',s.completed],['已确认菜种',s.confirmed_dish_kinds]]){const a=el(box,'div');el(a,'strong',String(value));el(a,'small',label)}
 }
 click('meLogin',()=>$('auth').showModal());
-click('saveNickname',async()=>{const p=await api('users/me/profile',{nickname:val('profileNickname')},'PUT');user.nickname=p.nickname;sessionStorage.setItem('user',JSON.stringify(user));$('account').textContent=p.nickname+' · 我的';note('昵称已保存，房间会同步更新')});
-click('openPassword',()=>{$('currentPassword').value=$('newPassword').value=$('confirmNewPassword').value='';$('passwordDlg').showModal()});
+click('healthLogin',()=>$('auth').showModal());
+click('openProfileDlg',()=>$('profileDlg').showModal());
+click('openBodyDlg',()=>$('bodyDlg').showModal());
+click('openAccountDlg',()=>$('accountDlg').showModal());
+click('openRoomStatsDlg',()=>$('roomStatsDlg').showModal());
+click('meGuide',()=>showManual('start'));
+click('saveNickname',async()=>{const p=await api('users/me/profile',{nickname:val('profileNickname')},'PUT');user.nickname=p.nickname;sessionStorage.setItem('user',JSON.stringify(user));$('account').textContent=p.nickname+' · 我的';note('昵称已保存');$('profileDlg').close()});
+click('openPassword',()=>{$('accountDlg').close();$('currentPassword').value=$('newPassword').value=$('confirmNewPassword').value='';$('passwordDlg').showModal()});
 click('savePassword',async()=>{if($('newPassword').value!==$('confirmNewPassword').value)throw Error('两次新密码不一致');await api('users/me/password',{current_password:$('currentPassword').value,new_password:$('newPassword').value,confirm:$('confirmNewPassword').value},'PUT');signOutLocal()});
-click('mySecurity',()=>{$('securityPassword').value=$('securityAnswer').value='';$('securityDlg').showModal()});
+click('mySecurity',()=>{$('accountDlg').close();$('securityPassword').value=$('securityAnswer').value='';$('securityDlg').showModal()});
 click('logoutEverywhere',async()=>{if(await confirmRoom('退出所有设备？','所有旧会话及房间连接将失效，需要重新登录。')){await api('users/me/logout-all',{});signOutLocal()}});
 click('logoutCurrent',signOutLocal);
 click('myPreferences',async()=>{if(requireLogin()){fillPref(await api('users/me/preferences'));$('prefDlg').showModal()}});
 async function loadRoomList(){
- const seq=++roomListVersion,box=document.createElement('div');const publish=()=>{if(seq===roomListVersion)$('myRooms').replaceChildren(...box.childNodes)};if(!user){el(box,'p','登录后查看进行中的房间和清理规则。','hint');publish();return}
+ const seq=++roomListVersion,box=document.createElement('div');const publish=()=>{if(seq===roomListVersion)$('myRooms').replaceChildren(...box.childNodes)};if(!user){el(box,'p','登录后查看我的聚餐。','hint');publish();return}
  const list=await api('rooms');if(seq!==roomListVersion)return;if(!list.length){el(box,'p','还没有房间，可以创建一桌或输入邀请码加入。','hint');publish();return}
  for(const r of list){
   const card=el(box,'article','','room-list-item');card.dataset.roomId=r.id;const copy=el(card,'div');
@@ -55,17 +64,17 @@ async function manageWrite(data){
 function tableButton(root,label,fn,cls='ghost'){const b=button(root,label,fn,cls);b.dataset.tableAction='true';return b}
 function renderTable(r){
  const t=r.table;if(!t)return;const owner=r.owner_id===user.id,closed=!!r.closed_at||!!r.deleted_at,readonly=closed||t.finalized;
- $('expiryInfo').textContent=(r.deleted_at?'已删除，24小时内可恢复。':r.closed_at?'已结束，明细保留7天。':'有效选菜操作会延长有效期，单纯刷新不会。')+' 到期：'+dateTime(r.expires_at);
+ $('expiryInfo').textContent=(r.deleted_at?'已删除，24小时内可恢复。':r.closed_at?'已结束，明细保留7天。':'到期：'+dateTime(r.expires_at));
  const total=t.items.reduce((n,x)=>n+x.quantity*x.unit_price,0),summary=reset('tableSummary');
  el(summary,'strong',price(total));el(summary,'span',t.items.length+' 种 · '+t.items.reduce((n,x)=>n+x.quantity,0)+' 份/计价单位 · 上限 '+price(r.limit));
- el(summary,'small','余额 '+price(r.limit-total)+' · 人均参考 '+price(Math.round(total/Object.keys(r.members).length))+' · 菜单版本 '+t.revision+(t.finalized?' · 已保存':''));
+ el(summary,'small','余额 '+price(r.limit-total)+' · 人均参考 '+price(Math.round(total/Object.keys(r.members).length))+(t.finalized?' · 已保存':''));
  const entries=reset('tableEntries');if(!t.items.length)el(entries,'p','还没选菜。房主可直接加菜，成员可提名；也可以将候选方案放进本桌。','table-empty');
  for(const x of t.items){
   const row=el(entries,'article','','table-entry'),copy=el(row,'div');row.dataset.entryId=x.id;
   el(copy,'strong',x.name+(x.locked?' · 已锁定':''));el(copy,'small',price(x.unit_price)+' / '+x.unit+' × '+x.quantity+' = '+price(x.unit_price*x.quantity)+(x.assigned_to?' · '+(r.members[x.assigned_to]?.name||'成员'):''));
   const actions=el(row,'div','','table-entry-actions');if(!readonly){
    tableButton(actions,owner?'改份数 / 替换':'建议替换',()=>openTableEditor(x));
-   tableButton(actions,owner?'删除':'建议删除',async()=>{if(!await confirmRoom(owner?'移除这道菜？':'建议移除这道菜？',owner?'只影响本桌草稿，可撤销；不会删除菜品库。':'提交给房主处理，当前菜单不会立即变化。'))return;await tableWrite({operation:owner?'remove':'propose',kind:'remove',entry_id:x.id,text:owner?'从本桌移除':'建议移除这道菜'})});
+   tableButton(actions,owner?'删除':'建议删除',async()=>{if(!await confirmRoom(owner?'移除这道菜？':'建议移除这道菜？',owner?'只影响本桌菜单，可撤销。':'提交给房主处理。'))return;await tableWrite({operation:owner?'remove':'propose',kind:'remove',entry_id:x.id,text:owner?'从本桌移除':'建议移除这道菜'})});
    if(owner)tableButton(actions,x.locked?'解锁':'锁定',()=>tableWrite({operation:'update',entry_id:x.id,quantity:x.quantity,locked:!x.locked}));
   }
  }
@@ -76,9 +85,9 @@ function renderTable(r){
   const confirmed=t.confirmations[String(user.id)]===t.revision;
   const b=tableButton(actions,confirmed?'已确认这一版':'我确认这一版',()=>tableWrite({operation:'confirm'}),'primary');b.disabled=confirmed;b.dataset.unavailable=String(confirmed);
   if(owner)tableButton(actions,r.decision==='owner'?'房主确认并保存':'全员确认后保存',()=>tableWrite({operation:'save'}),'primary');
-  el(actions,'p',(r.dining_mode==='individual'?'各选一份：每条菜指定用餐成员。':'共享一桌：份数按商家计价单位。')+' '+(r.decision==='owner'?'当前为房主快捷确认。':'当前为全员确认；修改菜单后所有人需确认新版本。'),'hint');
- }else if(t.finalized&&!closed){el(actions,'p','已保存菜单不可直接修改。复制为新一轮将保留历史，然后可以继续编辑。','hint');if(owner)tableButton(actions,'复制为新一轮',()=>tableWrite({operation:'new-round'}),'primary')}
- else el(actions,'p','房间已结束或删除，停止编辑。房主可在房间管理中查看恢复与到期规则。','hint');
+  el(actions,'p',r.dining_mode==='individual'?'各选一份：每条菜指定用餐成员。':'共享一桌：份数按商家计价单位。','hint');
+ }else if(t.finalized&&!closed){el(actions,'p','已保存菜单不可直接修改，可复制为新一轮继续编辑。','hint');if(owner)tableButton(actions,'复制为新一轮',()=>tableWrite({operation:'new-round'}),'primary')}
+ else el(actions,'p','房间已结束或删除，无法继续编辑。','hint');
  if(t.items.length){tableButton(actions,'复制点餐清单',()=>exportTable(false));tableButton(actions,'导出清单',()=>exportTable(true));}
  renderTableDiscussion(r);roomAvailability();
 }
@@ -104,7 +113,6 @@ click('sendTableComment',async()=>{await tableWrite({operation:'comment',text:va
 function openTableEditor(item){
  tableEdit=item||null;tableReceipt=newKey();const owner=room.owner_id===user.id;
  $('tableEditTitle').textContent=item?(owner?'调整这道菜':'建议调整这道菜'):(owner?'加一道菜':'提名一道菜');
- $('tableEditHint').textContent=(owner?'提交后直接更新本桌菜单。':'提交后由房主处理建议，不会直接改菜单。')+'数量按计价单位，不是克数。价格修改须以商家为准。';
  const select=reset('tableDish');for(const d of currentFoods())select.add(new Option(d.name+' · '+price(d.price)+'/'+(d.unit||'份'),d.id));
  if(item)select.value=item.dish_id;
  $('tableQuantity').value=item?.quantity||1;$('tablePrice').value=(item?.unit_price||currentFoods().find(d=>d.id===+select.value)?.price||0)/100;
@@ -114,7 +122,7 @@ function openTableEditor(item){
  select.onchange=()=>{$('tablePrice').value=(currentFoods().find(d=>d.id===+select.value)?.price||0)/100;updateEditPreview()};
  updateEditPreview();$('tableEditDlg').showModal();
 }
-function updateEditPreview(){const q=num('tableQuantity'),p=num('tablePrice'),food=currentFoods().find(d=>d.id===+val('tableDish'));$('tablePricePreview').textContent='本项预估 '+price(Math.round(p*100*q))+' · 单位 '+(food?.unit||'份')+(tableEdit?'；替换与改份数后会重算整桌预算。':'；加一道会增加本桌条目。')}
+function updateEditPreview(){const q=num('tableQuantity'),p=num('tablePrice'),food=currentFoods().find(d=>d.id===+val('tableDish'));$('tablePricePreview').textContent='本项预估 '+price(Math.round(p*100*q))+' · 单位 '+(food?.unit||'份')}
 $('tableQuantity').oninput=$('tablePrice').oninput=updateEditPreview;
 click('saveTableEdit',async()=>{
  const d=+val('tableDish'),owner=room.owner_id===user.id,data={key:tableReceipt,quantity:num('tableQuantity'),price:num('tablePrice'),locked:$('tableLocked').checked,assigned_to:val('tableAssigned'),text:val('tableReason')};
@@ -125,7 +133,7 @@ click('saveTableEdit',async()=>{
 click('saveCustomFood',async()=>{const r=await api('rooms/'+room.id+'/custom-food',{snapshot_version:room.snapshot_version,name:val('customFoodName'),price:num('customPrice'),unit:val('customUnit'),ingredients:tags('customIngredients'),restaurant:val('customRestaurant')});render(r);$('customFoodDlg').close();note('已加入本次餐厅菜单，可从本桌加菜选择')});
 click('manageRoom',()=>{
  const box=reset('roomManageActions'),owner=room.owner_id===user.id;
- $('manageExpiry').textContent='到期 '+dateTime(room.expires_at)+'。到期后房间及菜单明细清理，只保留参与与完成计数；个人饮食记录不受影响。';
+ $('manageExpiry').textContent='到期时间：'+dateTime(room.expires_at)+'。到期后房间将被清理，个人饮食记录不受影响。';
  if(owner){
   if(room.deleted_at)tableButton(box,'恢复已删除房间',async()=>{await manageWrite({type:'restore'});$('roomManageDlg').close()});
   else{
@@ -136,33 +144,34 @@ click('manageRoom',()=>{
     tableButton(box,'保存确认 / 用餐方式',async()=>{await manageWrite({type:'settings',decision:decision.value,dining_mode:mode.value});$('roomManageDlg').close()});
     const target=el(box,'select');target.setAttribute('aria-label','新房主');for(const [id,m] of Object.entries(room.members))if(+id!==user.id)target.add(new Option(m.name,id));
     if(target.options.length)tableButton(box,'转移房主',async()=>{if(await confirmRoom('转移房主？','转移后对方拥有菜单编辑与房间管理权限。')){await manageWrite({type:'transfer',member_id:+target.value});$('roomManageDlg').close()}});
-    tableButton(box,'结束聚餐',async()=>{if(await confirmRoom('结束这次聚餐？','停止编辑，清单明细保留7天，再清理并保存计数。')){await manageWrite({type:'close'});$('roomManageDlg').close()}});
+    tableButton(box,'结束聚餐',async()=>{if(await confirmRoom('结束这次聚餐？','结束后停止编辑，个人饮食记录不受影响。')){await manageWrite({type:'close'});$('roomManageDlg').close()}});
    }
   }
  }
  $('roomManageDlg').showModal();
 });
 const originalRender=render;
-render=function(r){originalRender(r);if(!room||r.id!==room.id)return;renderTable(room);const closed=!!room.closed_at||!!room.deleted_at;$('roomNext').hidden=closed;$('requestComposer').hidden=closed;$('conditionFields').disabled=closed||roomBusy||!roomOnline||room.phase==='已保存';if(closed){$('openRoomSettings').hidden=true;$('regenerateRoom').hidden=true} }; 
+render=function(r){originalRender(r);if(!room||r.id!==room.id)return;renderTable(room);const closed=!!room.closed_at||!!room.deleted_at;$('roomNext').hidden=closed;$('requestComposer').hidden=closed;$('conditionFields').disabled=closed||roomBusy||!roomOnline||room.phase==='已保存';if(closed){$('openRoomSettings').hidden=true;$('regenerateRoom').hidden=true} };
 const originalAvailability=roomAvailability;
 roomAvailability=function(){originalAvailability();if(!room)return;const closed=!!room.closed_at||!!room.deleted_at;for(const b of document.querySelectorAll('[data-table-action]'))b.disabled=roomBusy||!roomOnline||b.dataset.unavailable==='true';if(closed){$('conditionFields').disabled=true;$('reqAdd').disabled=true;$('openRoomSettings').hidden=true;$('regenerateRoom').hidden=true}};
 const originalRenderPlan=renderPlan;
 renderPlan=function(parent,p,r){originalRenderPlan(parent,p,r);if(r.owner_id===user.id&&!r.closed_at&&!r.deleted_at&&!r.table?.finalized){const card=parent.lastElementChild;tableButton(card,'采用到本桌，再自由调整',async()=>{if(await confirmRoom('采用这套方案到本桌？','替换本桌未保存草稿，可撤销。若已投票，本次调整会使旧轮次失效。'))await tableWrite({operation:'from-plan',plan_id:p.id})})}};
 
 const manualTopics=[
- ['start','开始使用','先选一份，或邀请朋友一起点餐。','个人选餐适合决定自己吃什么；多人选餐提供原有方案投票与新的本桌菜单；健康管理只记自己实际吃过的食物；“我的”管理资料、密码、密保、身体资料和长期偏好。','注册账号后，每人用自己的账号进入同一个服务地址。游客可以浏览菜单和阅读说明。'],
- ['personal','推荐与随机','偏好影响排序，忌口先于评分过滤。','浏览菜品按类别和口味筛选。早餐、饭面、轻食、火锅、烧烤、饮品和水果也在菜单中。推荐可以设置单菜预算；随机从符合预算和忌口的候选中抽取。价格是模拟参考价。','食材不明时，不能据此认定安全。新增食物没有可靠营养资料时会显示未知，而不是补造数值。'],
- ['rooms','创建与加入','所有人进入同一个地址，再凭邀请码加入。','房主先设置预算、人数上限、菜品数。候选反馈与整套投票沿用原流程；“本桌菜单”可以直接编辑这一餐。我的聚餐列表可返回已有房间。','切换房间只切换当前查看，不等于退出。房间列表和房间顶部都有退出入口；房主退出时选择接任者，独自一人时退出会结束房间。'],
- ['table','本桌菜单：增删改','分清加一道、改份数、替换和清空。','房主“加一道菜”增加菜单条目。改份数改变计价数量；替换明确换掉某一条。删除只移除当前草稿，不删除菜品库。清空草稿保留成员和历史；撤销上一步可恢复最近菜单编辑。','成员的加菜、替换、删除是建议，由房主采纳后才修改本桌。同一次提交失败后重试不会重复加菜。'],
- ['fill','锁定后补齐','保留大家已经商量好的，再让系统补剩余菜。','先将认可的菜锁定，点击“锁定后帮我补齐”，按房间目标菜品数、剩余预算与成员忌口补充。补齐同样遵守房间的均衡/自由搭配规则。','菜数与份数分别计算：一盘菜点两份是一个条目、两个计价单位。锁定不能绕过预算或忌口，预算不够应先解锁、减少菜数或协商。'],
- ['confirm','确认与保存','每次确认对应具体菜单版本。','默认所有成员确认当前版本后，由房主保存。房间管理可切换房主快捷确认。改变菜品、份数、价格或参与成员后，确认会失效；不能把旧确认套到新菜单上。','已保存清单保持原样。要修改请复制为新一轮。调整本桌时原方案投票失效；也可以先走完整套投票，再保存原有方案。'],
- ['mode','共享一桌／各选一份','炒菜看整桌，饭面看每个人的选择。','共享一桌按菜和份数汇总。每人选一份模式要为每条菜指定成员，适合盖饭、面条、汉堡等，仍按房间总上限检查。菜单为空时可在房间管理切换。','人均显示是总额的参考均分，不是支付结算，也不估算谁吃了多少。'],
- ['expiry','房间删除、过期与计数','自动清理明细，个人饮食记录保留。','无人操作的新房间24小时后过期；进行中7天无有效操作后过期；已结束保留7天。有效选菜操作会延期，刷新不会。房主可主动延期7天。删除后立即停止编辑，24小时内可恢复。','到期检查在服务启动、房间列表读取和每分钟执行。房间及菜单明细删除前，按参与成员保留聚餐次数、完成次数与确认菜种计数，不保留完整讨论。不把未完成聚餐算作成功，也不自动计入个人摄入。'],
- ['restaurant','本次餐厅菜单','参考菜库没有的，可以手动录入。','房主填写餐厅、菜名、实际价格、计价单位与核对过的配料，只用于本房间。随后在加菜列表选择。复制/导出清单包含单价、份数、小计与合计，可用于实际点餐。','配料未知可先录入，自动选入仍会拒绝；需要询问商家后重新核对。当前未接真实商家库存、下单或支付。'],
- ['health','健康记录与统计','点过一桌，不等于每个人都吃完了。','保存的清单可“记入饮食”，只勾选自己实际吃过的菜，并填写自己的克数。日/周汇总、营养趋势和收藏继续保留。房间过期不会清空这些个人记录。健康管理可选维持、减脂或增肌，使用身体资料估算参考，也可填写自定义值；自定义优先，不会被自动估算覆盖。','菜单份数不是克数；营养估算依赖数据来源与用户确认份量，部分未知记录只计类别，不算入营养总量。'],
- ['account','昵称、密码与密保','在“我的”统一管理账号。','昵称修改同步到进行中的房间，登录账号不变。修改密码需填写当前密码和两次新密码；成功后所有旧会话失效并重新登录。注册必填密保问题和答案；之后修改密保也验证当前密码，不回显原答案。','忘记密码从登录页进入密保找回；错误次数有限制。退出所有设备会立即断开该账号的实时连接。'],
- ['network','联网与出错怎么办','同一房间必须使用同一个后端地址。','网页和设备都使用当前电脑的局域网IP与同一端口，不能给朋友127.0.0.1。离线期间写操作会锁定，重连重新读取快照；并发修改提示刷新，避免悄悄覆盖别人。','切换Wi-Fi后IP可能变化。当前本地体验版没有自动开启公网或新建局域网服务，需要按运行说明启动。']
+ ['start','开始使用','先选一份，或邀请朋友一起点餐。','个人选餐：决定自己吃什么；多人选餐：和朋友一起点餐；健康管理：记录实际吃过的食物；“我的”：管理资料、密码、身体资料和长期偏好。',''],
+ ['personal','推荐与随机','按偏好推荐，自动避开忌口。','浏览菜品可按菜名、食材、类别、口味和价格筛选。推荐可设置单菜预算；随机从符合预算和忌口的菜品中抽取。',''],
+ ['rooms','创建与加入','邀请朋友加入同一间聚餐房。','房主设置预算、人数和菜品数后创建房间，成员通过邀请码加入。已加入的房间可在“我的聚餐”中返回，切换房间不会退出原房间。',''],
+ ['table','本桌菜单','加菜、改份数、替换和删除。','房主可直接编辑本桌菜单；成员的操作会作为建议提交给房主。清空草稿不会移除成员和历史，撤销可恢复最近一次编辑。',''],
+ ['fill','锁定后补齐','保留已选好的菜，再补齐剩余菜品。','先锁定认可的菜，再点“锁定后帮我补齐”，系统会按剩余预算、菜品数和忌口补齐。菜数与份数分别计算，锁定后仍需满足预算和忌口。',''],
+ ['confirm','确认与保存','全员确认后保存本桌菜单。','默认所有成员确认当前菜单后由房主保存。修改菜品、份数、价格或成员后需要重新确认。已保存菜单不可直接修改，可复制为新一轮。',''],
+ ['mode','共享一桌／各选一份','按用餐方式选择适合的点法。','共享一桌适合炒菜，按菜和份数汇总；每人选一份适合盖饭、面条等，需要为每条菜指定成员。',''],
+ ['expiry','房间删除与过期','及时保存清单，避免房间过期。','新房间24小时未操作会过期；进行中房间7天无有效操作会过期；已结束房间保留7天。删除后24小时内可恢复。',''],
+ ['restaurant','本次餐厅菜单','参考菜库没有的菜可以手动录入。','房主可录入本次餐厅的菜名、价格、计价单位和配料，录入后可在加菜时选择，也可复制或导出点餐清单。',''],
+ ['health','健康记录与统计','记录自己实际吃过的食物。','多人清单可“记入饮食”，只勾选自己实际吃过的菜并填写克数。健康管理支持维持、减脂、增肌目标，可填写身体资料估算参考，也可自定义每日能量参考。',''],
+ ['account','昵称、密码与密保','在“我的”中管理账号。','可以修改昵称、密码、密保和身体资料。修改密码后需重新登录；忘记密码可通过密保找回。',''],
+ ['network','联网与出错','同一房间使用同一个服务地址。','同一房间的网页和设备需连接同一个服务地址。离线时操作会暂停，重连后可继续。','']
 ];
+const manualTourStep={start:0,personal:2,rooms:5,table:6,fill:6,confirm:6,mode:6,expiry:5,restaurant:6,health:7,account:9,network:0};
 function showManual(topic='start'){
  const nav=reset('manualTopics');for(const [id,title] of manualTopics){const b=button(nav,title,()=>renderManual(id),'ghost');b.dataset.topic=id;}
  renderManual(topic);$('manualDlg').showModal();$('manualDlg').scrollTop=0;
@@ -170,21 +179,75 @@ function showManual(topic='start'){
 function renderManual(topic){
  const row=manualTopics.find(x=>x[0]===topic)||manualTopics[0],box=reset('manualContent');
  for(const b of document.querySelectorAll('[data-topic]'))b.setAttribute('aria-pressed',String(b.dataset.topic===row[0]));
- el(box,'span','功能说明','eyebrow');el(box,'h2',row[1]);el(box,'h3',row[2]);el(box,'p',row[3]);el(box,'p',row[4],'manual-note');
+ el(box,'span','功能说明','eyebrow');el(box,'h2',row[1]);el(box,'h3',row[2]);el(box,'p',row[3]);if(row[4])el(box,'p',row[4],'manual-note');
+ const step=manualTourStep[row[0]];
+ if(step!=null){const b=button(box,'定位到对应界面',()=>startTour(step),'ghost wide');b.classList.add('manual-tour-btn')}
 }
 click('globalHelp',()=>showManual());
 const tourSteps=[
- ['先认识四个板块','个人选餐决定自己吃什么；多人选餐和朋友协作；健康管理记录实际摄入；“我的”管理资料与设置。','personal'],
- ['不只有家常菜','浏览菜品里有早餐、饭面、西式、轻食、火锅烧烤和饮品水果。优先检查配料、计价单位与参考价格。','personal'],
- ['一起点一桌','创建/加入后，可对候选反馈、投票，也可编辑本桌菜单。成员提建议，房主确认修改。所有人看到同一版金额和菜单。','group'],
- ['锁定、确认，再保存','保留喜欢的菜并锁定，再补齐其余。默认全员确认这版菜单后保存；菜单修改会让旧确认失效。','group'],
- ['记下你真正吃过的','房间清单不会自动变成个人摄入。导入时选择吃过的菜和克数；过期房间只留聚餐计数。','health'],
- ['你的设置与随时可看的说明','“我的”可改昵称、密码、密保与偏好；右上角“使用说明”可以随时重看，也可以在里面启动新手指引。','me']
+ {title:'顶部栏：账号与使用说明',text:'右上角的“使用说明”随时可以打开本指引；未登录时这里是登录／注册，登录后会变成“昵称 · 我的”，点它进入个人设置。',page:'personal',target:'.app-header',scroll:false},
+ {title:'四个主板块',text:'左侧／底部导航依次是个人选餐、多人选餐、健康管理和“我的”。每次点选都会切到对应页面。',page:'personal',target:'.main-nav',scroll:false},
+ {title:'个人选餐：先决定这一顿',text:'这里可以“为我推荐”“随机来一道”，或者直接“记录今天吃了什么”。推荐会参考你的长期偏好，并先过滤忌口。',page:'personal',target:'#personal .hero'},
+ {title:'浏览菜品和搭配套餐',text:'“浏览菜品”可以按菜名、食材、类别、口味和价格筛选；“搭配套餐”按用餐人数、总预算和菜品数生成组合。价格都是参考价。',page:'personal',target:'#personal .tools'},
+ {title:'今日速览',text:'今日速览汇总今天已经记录了几条、估算热量和收藏数；登录后点“查看营养分析”可直接跳到健康管理。',page:'personal',target:'#today'},
+ {title:'多人选餐：创建或加入',text:'多人选餐顶部可以设定预算、人数和菜品数来创建一桌，或输入邀请码加入朋友；已经加入的房间会列在“我的聚餐”里。',page:'group',target:()=>document.querySelector('#roomLobby:not([hidden])')||document.querySelector('#myRoomsPanel')},
+ {title:'房间里怎么协作',text:'进入房间后，顶部是房主、同步状态和房间工具；左侧填写自己的条件，中间可以在“本桌菜单”和“候选反馈与整套投票”之间切换。现在还没有房间的话，创建或加入后就能看到这些区域。',page:'group',target:()=>document.querySelector('#roomWorkspace:not([hidden]) .room-topbar')||document.querySelector('#roomLobby:not([hidden]) .lobby-card')||document.querySelector('#group .page-heading')},
+ {title:'健康管理：记录与汇总',text:()=>user?'点右上角“＋ 新增记录”记下实际吃过的菜和克数；用日期和“当日汇总／近七日”查看已记录内容。':'登录后可以在这里记录饮食，查看当日与近七日汇总和营养分析。',page:'health',target:()=>user?document.querySelector('#health .hero'):document.querySelector('#healthGuest')},
+ {title:'目标、参考与营养分析',text:()=>user?'在“我的目标”里选择维持、减脂或增肌；填写身体资料后可自动估算参考，也可以填写自定义每日能量参考。分析只针对已记录份量，不代表全天摄入。':'登录并填写身体资料后，这里可以选择目标、自定义每日参考，并查看营养分析。',page:'health',target:()=>user?document.querySelector('#health .nutrition-settings'):document.querySelector('#healthGuest')},
+ {title:'“我的”：资料与设置',text:'个人资料、身体资料、账号安全、偏好与忌口、聚餐足迹都在这里，点击卡片即可设置；右上角“使用说明”可再次打开本导览。',page:'me',target:()=>user?document.querySelector('#meContent'):document.querySelector('#meGuest')}
 ];
-function renderTour(){const [title,text,target]=tourSteps[guideIndex];page(target);$('tourTitle').textContent=(guideIndex+1)+' / '+tourSteps.length+' · '+title;$('tourBody').textContent=text;$('tourPrevious').disabled=guideIndex===0;$('tourNext').textContent=guideIndex===tourSteps.length-1?'开始使用':'下一步'}
-click('startTour',()=>{$('manualDlg').close();guideIndex=0;renderTour();$('tourDlg').showModal()});
+let tourTimer=null;
+function visibleTourTarget(step){
+ const target=typeof step.target==='function'?step.target():document.querySelector(step.target);
+ if(target&&target.getClientRects().length&&!target.hidden)return target;
+ const fallback=document.querySelector('#'+step.page)||document.body;
+ return fallback.getClientRects().length?fallback:null;
+}
+function paintTour(){
+ const overlay=$('tourOverlay');if(!overlay||overlay.hidden)return;
+ const step=tourSteps[guideIndex],target=visibleTourTarget(step);if(!target)return;
+ const r=target.getBoundingClientRect(),pad=8,vw=innerWidth,vh=innerHeight;
+ const left=Math.max(6,r.left-pad),top=Math.max(6,r.top-pad),right=Math.min(vw-6,r.right+pad),bottom=Math.min(vh-6,r.bottom+pad);
+ const spot=$('tourSpot');
+ spot.style.left=left+'px';spot.style.top=top+'px';spot.style.width=Math.max(1,right-left)+'px';spot.style.height=Math.max(1,bottom-top)+'px';
+ const card=$('tourCard'),cw=Math.min(390,vw-24),ch=card.offsetHeight||200;
+ let cx=Math.min(Math.max(12,left+(right-left)/2-cw/2),vw-cw-12);
+ let cy=bottom+16;if(cy+ch>vh-12)cy=Math.max(12,top-ch-16);if(cy<12)cy=Math.max(12,(vh-ch)/2);
+ card.style.width=cw+'px';card.style.left=cx+'px';card.style.top=cy+'px';
+}
+function renderTour(){
+ const step=tourSteps[guideIndex];page(step.page);
+ const body=typeof step.text==='function'?step.text():step.text;
+ $('tourTitle').textContent=step.title;$('tourBody').textContent=body;
+ $('tourProgress').textContent='第 '+(guideIndex+1)+' / '+tourSteps.length+' 步';
+ $('tourPrevious').disabled=guideIndex===0;
+ $('tourNext').textContent=guideIndex===tourSteps.length-1?'完成指引':'下一步';
+ const dots=reset('tourDots');tourSteps.forEach((_,i)=>{const d=el(dots,'i');d.className=i===guideIndex?'active':i<guideIndex?'done':''});
+ clearTimeout(tourTimer);
+ requestAnimationFrame(()=>{
+  const target=visibleTourTarget(step);
+  if(target&&step.scroll!==false){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;target.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center',inline:'nearest'})}
+  paintTour();tourTimer=setTimeout(paintTour,420);
+ });
+ $('tourCard').focus({preventScroll:true});
+}
+function startTour(step=0){
+ if($('manualDlg').open)$('manualDlg').close();
+ guideIndex=Math.max(0,Math.min(tourSteps.length-1,Number(step)||0));
+ $('tourOverlay').hidden=false;renderTour();
+}
+function endTour(done){
+ if($('tourOverlay').hidden)return;
+ $('tourOverlay').hidden=true;clearTimeout(tourTimer);
+ if(done)localStorage.setItem('eatTodayGuideSeen','1');
+}
+click('startTour',()=>startTour(0));
 click('tourPrevious',()=>{guideIndex=Math.max(0,guideIndex-1);renderTour()});
-click('tourNext',()=>{if(guideIndex===tourSteps.length-1){$('tourDlg').close();localStorage.setItem('eatTodayGuideSeen','1');page('personal')}else{guideIndex++;renderTour()}});
+click('tourNext',()=>{if(guideIndex===tourSteps.length-1){endTour(true);note('界面导览已完成')}else{guideIndex++;renderTour()}});
+click('tourSkip',()=>endTour(true));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tourOverlay').hidden){e.preventDefault();endTour(false)}});
+window.addEventListener('scroll',()=>{if(!$('tourOverlay').hidden)paintTour()},{passive:true});
+window.addEventListener('resize',()=>{if(!$('tourOverlay').hidden)paintTour()});
 const previousRefresh=refresh;
 refresh=async function(){const beforeId=room?.id,beforeClosed=!!room?.closed_at;try{await previousRefresh();if(beforeId&&room?.id===beforeId&&!beforeClosed&&room.closed_at){detachRoom(beforeId);note('聚餐已结束，已返回房间首页');await loadRoomList()}}catch(e){if(e.status===410||e.status===404||e.status===403){const expiredId=room?.id;if(expiredId)detachRoom(expiredId);note(e.status===403?'已退出房间或不再拥有访问权限':'房间已过期或被清理，聚餐计数会保留');await loadRoomList()}else throw e}};
 
@@ -204,7 +267,7 @@ async function listManage(snapshot,data){
 }
 async function deleteRoomById(id){
  const snapshot=await api('rooms/'+id+'/snapshot');if(snapshot.owner_id!==user.id)throw Error('只有房主可以删除房间');
- if(await confirmRoom('删除“'+snapshot.name+'”？','全体成员立即停止编辑；24小时内可恢复，之后清理房间明细。')){await listManage(snapshot,{type:'delete'});note('房间已删除，24小时内可在列表恢复')}
+ if(await confirmRoom('删除“'+snapshot.name+'”？','删除后立即停止编辑，24小时内可恢复。')){await listManage(snapshot,{type:'delete'});note('房间已删除，24小时内可在列表恢复')}
 }
 async function openLeaveRoom(id){
  leaveTarget=await api('rooms/'+id+'/snapshot');const owner=leaveTarget.owner_id===user.id,closed=!!leaveTarget.closed_at,others=Object.entries(leaveTarget.members).filter(([uid])=>+uid!==user.id);
@@ -218,8 +281,8 @@ const directRender=render;render=function(r){if(r.deleted_at){const id=r.id;deta
 click('saveHealthTarget',async()=>{const custom=val('healthMode')==='custom',raw=val('healthTarget'),target=raw?Number(raw):null;if(custom&&(!Number.isInteger(target)||target<=0))throw Error('自定义参考请填写正整数');await api('users/me/health-plan',{goal:val('healthGoal'),mode:val('healthMode'),target:custom?target:null},'PUT');note('目标与能量参考已保存');await health(rangeDays);await todayCard()});
 
 function fillBodyProfile(b){for(const [id,key] of [['bodySex','sex'],['bodyAge','age'],['bodyWeight','weight_kg'],['bodyHeight','height_cm'],['bodyActivity','activity']])$(id).value=b[key]??'';$('bodyGeneral').checked=!!b.general_adult}
-click('saveBodyProfile',async()=>{const number=id=>val(id)?Number(val(id)):null;const b={sex:val('bodySex')||null,age:number('bodyAge'),weight_kg:number('bodyWeight'),height_cm:number('bodyHeight'),activity:val('bodyActivity')||null,general_adult:$('bodyGeneral').checked};await api('users/me/body',b,'PUT');note('身体资料已保存，健康管理将使用最新参考');await todayCard()});
-click('editBodyFromHealth',()=>{page('me');setTimeout(()=>$('bodySex').scrollIntoView({behavior:'smooth',block:'center'}),100)});
+click('saveBodyProfile',async()=>{const number=id=>val(id)?Number(val(id)):null;const b={sex:val('bodySex')||null,age:number('bodyAge'),weight_kg:number('bodyWeight'),height_cm:number('bodyHeight'),activity:val('bodyActivity')||null,general_adult:$('bodyGeneral').checked};await api('users/me/body',b,'PUT');$('bodyDialogSummary').textContent='当前资料：'+bodySummary(b);$('bodyDlg').close();note('身体资料已保存');if(!$('health').hidden)await health(rangeDays);await todayCard()});
+click('editBodyFromHealth',async()=>{if(!requireLogin())return;page('me');await loadMy();$('bodyDlg').showModal()});
 $('healthMode').onchange=()=>{$('customTargetRow').hidden=val('healthMode')!=='custom'};
 
 let refreshPending=null,refreshAgain=false;

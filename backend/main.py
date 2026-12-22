@@ -339,7 +339,7 @@ def nutrition_rows(db, u):
 def today_advice(db, u):
     rows = [r for r in nutrition_rows(db, u) if r["record_date"] == date.today().isoformat()]
     result = nutrition.analyze(rows, (u.preferences or {}).get("target"), u.restrictions,(u.preferences or {}).get("body"),(u.preferences or {}).get("health_goal","maintain"))
-    return nutrition.advice(result)
+    return nutrition.advice(result, for_recommendation=True)
 
 
 def no_match(dishes, p):

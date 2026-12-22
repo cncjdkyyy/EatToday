@@ -332,7 +332,6 @@ click('generate',async()=>{
   const card=el(list,'article');
   renderComboPlan(card,plan,spec,result.candidates)
  }
- if(result.truncated&&result.plans.length)el(list,'small','展示限定搜索范围内评分最高的组合。');
  if(root.contains(list))root.scrollIntoView({block:'nearest'})
 });
 function renderComboPlan(card,plan,spec,candidates){
@@ -553,24 +552,19 @@ click('check',async()=>{
 const CAT_NAMES=['荤菜','素菜','主食','汤羹','凉菜','甜品'];
 const catColor=name=>{const i=CAT_NAMES.indexOf(name);return COLORS[(i<0?CAT_NAMES.length:i)%COLORS.length]};
 function chartTrend(a){
- const t=a.trend||[],ref=a.reference.energy_kcal,max=Math.max(ref*1.15,...t.map(x=>x.energy_kcal||0),1);
- const L=34,R=8,T=14,B=24,W=340-L-R,H=130-T-B;
- const y=v=>T+H-v/max*H,slot=W/Math.max(t.length,1),bw=slot*.55;
- let s='<line x1="'+L+'" y1="'+(T+H)+'" x2="'+(L+W)+'" y2="'+(T+H)+'" stroke="#cfd9d2"/>';
- s+='<line x1="'+L+'" y1="'+y(ref).toFixed(1)+'" x2="'+(L+W)+'" y2="'+y(ref).toFixed(1)+'" stroke="#8a9c93" stroke-dasharray="4 3"/>';
- t.forEach((d,i)=>{
-  const cx=L+slot*i+slot/2,x=cx-bw/2,label=d.date.slice(5);
+ const t=a.trend||[],ref=a.reference.energy_kcal,energies=t.map(x=>x.energy_kcal||0);
+ const max=Math.max(ref*1.15,...energies.map(v=>v*1.25),1);
+ const refPct=Math.max(0,Math.min(100,ref/max*100));
+ const bars=t.map(d=>{
   if(d.energy_kcal!=null&&!d.partial){
-   const top=y(d.energy_kcal),hgt=Math.max(T+H-top,1);
-   const fill='#3f8b6b';
-   s+='<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="3" fill="'+fill+'"/>';
-   s+='<text x="'+cx.toFixed(1)+'" y="'+(top-3).toFixed(1)+'" text-anchor="middle" font-size="10.5" fill="#2f5547">'+Math.round(d.energy_kcal)+'</text>';
-  }else{
-   s+='<text x="'+cx.toFixed(1)+'" y="'+(T+H-4)+'" text-anchor="middle" font-size="8" fill="#9aa8a2">—</text>';
+   const h=Math.max(2,d.energy_kcal/max*100);
+   return '<div class="trend-day"><div class="trend-bar" style="height:'+h.toFixed(1)+'%"><span>'+Math.round(d.energy_kcal)+'</span></div></div>';
   }
-  s+='<text x="'+cx.toFixed(1)+'" y="'+(T+H+13)+'" text-anchor="middle" font-size="10.5" fill="#567365">'+label+'</text>';
- });
- return '<div class="chart"><h3>近七日估算热量（kcal）</h3><small>虚线为'+(a.reference.custom?'自定义参考':a.reference.personalized?'个人估算参考':'通用展示基线')+' '+ref+' kcal；非全天达标判断</small><svg viewBox="0 0 340 130">'+s+'</svg></div>';
+  return '<div class="trend-day"><span class="trend-empty">—</span></div>';
+ }).join('');
+ const labels=t.map(d=>'<small>'+d.date.slice(5)+'</small>').join('');
+ const refName=a.reference.custom?'自定义参考':a.reference.personalized?'个人估算参考':'默认参考';
+ return '<div class="chart trend-chart"><h3>近七日估算热量（kcal）</h3><small>虚线：'+refName+' '+ref+' kcal</small><div class="trend-plot" role="img" aria-label="近七日估算热量柱状图"><div class="trend-area"><span class="trend-ref" style="bottom:'+refPct.toFixed(1)+'%"></span><div class="trend-days" style="--days:'+Math.max(t.length,1)+'">'+bars+'</div></div><div class="trend-labels" style="--days:'+Math.max(t.length,1)+'">'+labels+'</div></div></div>';
 }
 function chartMacros(a){
  const t=a.totals,r=a.reference,rows=[
@@ -582,7 +576,7 @@ function chartMacros(a){
   const ratioText=ratio==null?'供能比暂无':'已记录供能比 '+(ratio*100).toFixed(1)+'%';
   s+='<div class="macro"><strong>'+name+'</strong><span>已记录 '+v.toFixed(1)+' g · '+ratioText+'</span><p class="macro-range">参考供能比 '+(rr[0]*100).toFixed(0)+'%～'+(rr[1]*100).toFixed(0)+'%；按当前能量参考换算 '+range[0]+'～'+range[1]+' g</p></div>';
  }
- return '<div class="chart"><h3>已记录的三大营养素</h3>'+s+'<div class="legend">供能比用蛋白质/碳水4 kcal/g、脂肪9 kcal/g除以已记录总热量估算；不把记录比例当成全天营养结论。</div></div>';
+ return '<div class="chart"><h3>已记录的三大营养素</h3>'+s+'</div>';
 }
 
 function chartCategories(a){
@@ -611,15 +605,13 @@ function renderAnalysis(a){
  const ref=el(overview,'div');el(ref,'strong',a.reference.energy_kcal+' kcal');el(ref,'small',a.reference.energy_label);
  if(document.activeElement!==$('healthTarget'))$('healthTarget').value=a.reference.custom?a.reference.energy_kcal:'';
  $('healthGoal').value=a.reference.goal||'maintain';$('healthMode').value=a.reference.custom?'custom':'auto';$('customTargetRow').hidden=!a.reference.custom;
- const estimate=a.reference.estimate;$('personalEnergyPreview').textContent=estimate.available?'基础代谢约 '+estimate.basal_kcal+' kcal；维持估算约 '+estimate.maintenance_kcal+' kcal；当前参考 '+a.reference.energy_kcal+' kcal。'+(a.reference.custom?'采用自定义参考，自动估算仅供对照。':estimate.note):estimate.reason+(a.reference.custom?' 当前使用你设置的 '+a.reference.energy_kcal+' kcal。':' 暂用2000 kcal展示基线。');
+ const estimate=a.reference.estimate;$('personalEnergyPreview').textContent=estimate.available?'基础代谢约 '+estimate.basal_kcal+' kcal；维持估算约 '+estimate.maintenance_kcal+' kcal；当前参考 '+a.reference.energy_kcal+' kcal。':(estimate.reason?estimate.reason+' ':'')+'当前参考 '+a.reference.energy_kcal+' kcal。';
  const fbox=el(root,'div','','findings');if(a.findings.length)a.findings.forEach(f=>el(fbox,'span',f.text,'finding level-'+f.level));else el(fbox,'span','当天暂无分析','finding level-warn');
  const ul=el(root,'ul','','suggestions');a.suggestions.forEach(x=>el(ul,'li',x));
- el(root,'small','按已记录份量与菜品估算值计算；'+a.coverage_note,'source');
+ el(root,'small','仅统计已记录份量，不代表全天实际摄入。','source');
  const charts=el(root,'div','','charts');charts.innerHTML=chartTrend(a)+(a.complete_count===a.count&&a.count?chartMacros(a):'')+chartCategories(a);
- const details=el(root,'details','','nutrition-references');el(details,'summary','参考依据与适用范围');el(details,'p',a.reference.scope);if(a.reference.estimate.available){el(details,'p',a.reference.estimate.method);el(details,'p',a.reference.estimate.note);}el(details,'p',a.reference.energy_context);
- const guidelines=el(details,'ul');for(const text of a.reference.guidelines)el(guidelines,'li',text);el(details,'p',a.reference.limitations);
+ const details=el(root,'details','','nutrition-references');el(details,'summary','参考依据与适用范围');el(details,'p',a.reference.scope);el(details,'p',a.reference.limitations);
  for(const source of a.reference.sources){const line=el(details,'p'),link=el(line,'a',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer'}
- el(details,'p','菜品营养值仍来自课程模拟数据及北京市卫健委米饭参考；指南用于比较范围，不代表这些菜品数据已经权威实测。');
 }
 
 function greet(){const h=new Date().getHours();return h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好'}
@@ -946,9 +938,6 @@ function renderPlan(parent,p,r){
  }
  if(owner&&winner&&r.phase==='已确认')roomAction(footer,'确认并保存','confirm',{plan_id:p.id});
  if(p.review.length)el(footer,'p','食材信息待线下核对：'+p.review.join('、'),'plan-warning');
- if(Number.isFinite(p.score)){
-  const detail=el(footer,'details','','score-details');el(detail,'summary','方案排序分 '+p.score.toFixed(3));el(detail,'p','分数由服务端计算，综合预算利用、成员偏好、成员喜欢/反对、类别多样性和信息完整度。先满足预算与忌口，再比较分数。');
- }
 }
 function renderRequests(r){
  const requests=r.requests,root=reset('roomRequests');$('requestSection').hidden=!requests.length;
@@ -1002,7 +991,7 @@ function renderHistory(r){
  const root=reset('roomHistory');$('historySection').hidden=!r.history.length;
  for(const p of [...r.history].reverse()){
   const card=el(root,'article','','history-card');el(card,'h3','第 '+p.round_id+' 轮 · 方案 '+p.id+'　'+estPrice(p.total));
-  el(card,'p',p.items.length+' 道菜 · '+p.categories.join(' · ')+' · 生成版本 '+p.version);
+  el(card,'p',p.items.length+' 道菜 · '+p.categories.join(' · '));
   const list=el(card,'div','','history-items');for(const d of p.items){const line=el(list,'div','','dish-line');el(line,'span',d.name+(p.table?' · '+d.quantity+' '+(d.unit||'份'):''));el(line,'span',p.table?'小计 '+price(d.price):refPrice(d.price))}
   button(card,'记入饮食',()=>importMeal(r.id,p),'primary');
   if(p.review.length)el(card,'p','食材待核对：'+p.review.join('、'),'plan-warning');
@@ -1021,16 +1010,15 @@ function render(r){
  roomFormRoom=r.id;
  const owner=r.owner_id===user.id,saved=r.phase==='已保存';
  $('roomRole').textContent=owner?'我是房主':'我是成员';$('activeRoomName').textContent=r.name;
- $('roomSubtitle').textContent='邀请码 '+r.invite_code+' · '+r.phase+' · 本轮方案版本 '+r.plan_version;
+ $('roomSubtitle').textContent='邀请码 '+r.invite_code+' · '+r.phase;
  $('openRoomSettings').hidden=!owner||saved;
  $('regenerateRoom').hidden=!owner||saved||!((r.candidates||[]).length||r.plans.length);
  $('myConditionState').textContent=mine.submitted?'已提交':'待填写';
  $('myConditionState').className='badge'+(mine.submitted?'':' warm');
- $('conditionHelp').textContent=saved?'本轮已保存，开启下一轮后可继续调整。':r.phase==='投票中'||r.phase==='已确认'?'修改条件会重算候选菜品，并使投票失效。有效反馈会保留。':'长期忌口始终生效；本次填写的额外忌口只用于这个房间。提交后自动重算菜品候选。';
+ $('conditionHelp').textContent=saved?'本轮已保存。':r.phase==='投票中'||r.phase==='已确认'?'修改条件会重新生成候选菜品。':'';
  const personal=(mine.avoid||[]).filter(x=>!(mine.extra_avoid||[]).includes(x));
- if(personal.length)$('conditionHelp').textContent+=' 当前已避开 '+personal.join('、')+'。';
+ if(personal.length)$('conditionHelp').textContent+='已避开 '+personal.join('、')+'。';
  $('submit').textContent=mine.submitted?'更新条件并重算':'提交并重算';
- $('requestHelp').textContent=r.phase==='反馈中'?'同一道菜不必重复申请；批准后候选菜品会重算。':'菜品反馈阶段可以申请加菜。';
  const facts=reset('roomFacts');
  for(const [name,value,compact] of [['整桌预算',price(r.budget)],['实际上限',price(r.limit)],['当前人数',Object.keys(r.members).length+' / '+r.max_members],['每套菜品',r.count+' 道']]){
   const cell=el(facts,'div');el(cell,'dt',name);el(cell,'dd',value,compact?'compact':'');
