@@ -1,4 +1,4 @@
-import hashlib, secrets, time, logging, random, unicodedata
+import hashlib, secrets, time, logging, random, unicodedata, asyncio
 from datetime import date, timedelta
 from collections import Counter, OrderedDict
 from threading import Lock
@@ -19,7 +19,14 @@ from . import nutrition
 async def lifespan(app):
     init()
     rooms.upgrade_rooms()
-    yield
+    await experience.cleanup()
+    cleanup_task=asyncio.create_task(experience.cleanup_loop())
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+        try:await cleanup_task
+        except asyncio.CancelledError:pass
 
 
 app = FastAPI(title="今天吃啥", lifespan=lifespan)
@@ -114,7 +121,7 @@ def issue(db, u):
 def register(a: Registration, db=DB):
     check(a.confirm is None or a.confirm == a.password, "两次密码不一致，请重新确认")
     question, answer = a.question.strip(), a.answer.strip()
-    check(not (question or answer) or (question and answer), "密保问题和答案需同时填写")
+    check(question and answer, "注册必须填写密保问题和答案")
     salt = secrets.token_hex(16)
     u = User(username=a.username, preferences={"nickname": a.nickname.strip()}, password_hash=salt + ":" + password(a.password, salt))
     db.add(u)
@@ -331,7 +338,7 @@ def nutrition_rows(db, u):
 
 def today_advice(db, u):
     rows = [r for r in nutrition_rows(db, u) if r["record_date"] == date.today().isoformat()]
-    result = nutrition.analyze(rows, (u.preferences or {}).get("target"), u.restrictions)
+    result = nutrition.analyze(rows, (u.preferences or {}).get("target"), u.restrictions,(u.preferences or {}).get("body"),(u.preferences or {}).get("health_goal","maintain"))
     return nutrition.advice(result)
 
 
@@ -529,7 +536,7 @@ def summary(day: date, days: int = 1, u=Me, db=DB):
             estimated_kcal=sum(calories)
             if rows and len(calories) == len(rows)
             else None,
-            target=(u.preferences.get("target") or 0) * days or None,
+            target=nutrition.reference(u.preferences.get("target"),u.preferences.get("body"),u.preferences.get("health_goal","maintain"))["energy_kcal"] * days,
             sources=sorted({r["source"] for r in rows if r["source"]}),
         )
     )
@@ -539,13 +546,13 @@ def summary(day: date, days: int = 1, u=Me, db=DB):
 def record_analysis(day: date, u=Me, db=DB):
     rows = nutrition_rows(db, u)
     today = [r for r in rows if r["record_date"] == day.isoformat()]
-    result = nutrition.analyze(today, (u.preferences or {}).get("target"), u.restrictions)
+    result = nutrition.analyze(today, (u.preferences or {}).get("target"), u.restrictions,(u.preferences or {}).get("body"),(u.preferences or {}).get("health_goal","maintain"))
     result["trend"] = nutrition.trend(rows, day, 7)
     result["day"] = day.isoformat()
     return ok(result)
 
 
-from . import rooms, ocr
+from . import rooms, ocr, experience
 
 app.include_router(api)
 

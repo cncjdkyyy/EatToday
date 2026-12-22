@@ -39,11 +39,17 @@ async def scan(kind: str, file: UploadFile, u=Me, db=DB):
     data = await file.read(5000001)
     check(len(data) <= 5000000, "图片须小于5MB")
     lines = []
+    message = "识别不可用，请手动填写"
     if os.getenv("OCR_ENABLED", "1") == "1":
         try:
             lines = await asyncio.wait_for(asyncio.to_thread(read, data), 15)
+            message = "请核对文字" if lines else "未识别到文字，请手动填写或换一张更清晰的图片"
+        except ModuleNotFoundError:
+            message = "本机缺少OCR依赖，请先安装项目requirements.txt；仍可手动填写"
+        except asyncio.TimeoutError:
+            message = "OCR识别超时，请手动填写或换一张图片"
         except Exception:
-            pass
+            message = "OCR识别失败，请手动填写或换一张更清晰的图片"
     r = OCR(user_id=u.id, data=dict(kind=kind, lines=lines, confirmed=False))
     db.add(r)
     db.commit()
@@ -51,7 +57,7 @@ async def scan(kind: str, file: UploadFile, u=Me, db=DB):
         dict(
             id=r.id,
             **r.data,
-            message="请核对文字" if lines else "识别不可用，请手动填写",
+            message=message,
         )
     )
 

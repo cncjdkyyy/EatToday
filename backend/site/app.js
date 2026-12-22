@@ -1,5 +1,14 @@
 'use strict';
 const $=id=>document.getElementById(id),val=id=>$(id).value.trim(),num=id=>Number(val(id)),tags=id=>val(id).split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+function installPasswordEyes(){
+ document.querySelectorAll('input[type=password]').forEach(input=>{
+  if(input.closest('.password-field'))return;
+  const wrap=document.createElement('span');wrap.className='password-field';input.parentNode.insertBefore(wrap,input);wrap.appendChild(input);
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='password-toggle';toggle.textContent='👁';toggle.title='显示密码';toggle.setAttribute('aria-label','显示密码');toggle.setAttribute('aria-pressed','false');
+  toggle.onclick=()=>{const shown=input.type==='text';input.type=shown?'password':'text';toggle.title=shown?'显示密码':'隐藏密码';toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-pressed',String(!shown))};wrap.appendChild(toggle);
+ });
+}
+
 let roomFormRoom,roomBusy=false,roomOnline=false,reviewRequestId=null,roomDisplay="lobby";
 let choiceFilter='all';
 let candidatePage=0,candidateRoom=null,candidateVersion=null;
@@ -55,7 +64,7 @@ async function api(path,body,method,extra={}){
   todayCard();
   if(!$('auth').open)$('auth').showModal()
  }
- if(!res.ok)throw Error(json.message||'请求失败，请重试');return json.data
+ if(!res.ok){const error=Error(json.message||'请求失败，请重试');error.status=res.status;throw error}return json.data
 }
 function page(id){
  document.body.dataset.page=id;
@@ -74,7 +83,7 @@ click('account',()=>{if(user){sessionStorage.clear();location.reload()}else $('a
 click('close',()=>$('auth').close());
 function registration(open){
  $('authTitle').textContent=open?'创建账号':'欢迎入席';
- $('authIntro').textContent=open?'密保问题和答案可选填，方便以后找回密码。':'登录后可保存口味、加入聚餐和记录饮食。';
+ $('authIntro').textContent=open?'密保问题和答案为必填，用于以后找回密码，请妥善记住答案。':'登录后可保存口味、加入聚餐和记录饮食。';
  $('pass').autocomplete=open?'new-password':'current-password';
  $('registration').hidden=$('finishRegister').hidden=!open;
  $('register').hidden=open;$('login').textContent=open?'返回登录':'登录';
@@ -89,7 +98,7 @@ async function signIn(create){
   data.confirm=$('confirmPass').value;data.nickname=val('nickname');
   data.question=val('question');data.answer=$('answer').value.trim();
   if(data.confirm!==data.password)throw Error('两次密码不一致，请重新确认');
-  if(Boolean(data.question)!==Boolean(data.answer))throw Error('密保问题和答案需同时填写')
+  if(!data.question||!data.answer)throw Error('请填写密保问题和答案（必填）')
  }
  user=await api(create?'auth/register':'auth/login',data);
  sessionStorage.setItem('user',JSON.stringify(user));$('auth').close();await load()
@@ -553,7 +562,7 @@ function chartTrend(a){
   const cx=L+slot*i+slot/2,x=cx-bw/2,label=d.date.slice(5);
   if(d.energy_kcal!=null&&!d.partial){
    const top=y(d.energy_kcal),hgt=Math.max(T+H-top,1);
-   const fill=d.energy_kcal>ref*1.2?'#e08a5a':d.energy_kcal<ref*0.8?'#8fb6a6':'#3f8b6b';
+   const fill='#3f8b6b';
    s+='<rect x="'+x.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hgt.toFixed(1)+'" rx="3" fill="'+fill+'"/>';
    s+='<text x="'+cx.toFixed(1)+'" y="'+(top-3).toFixed(1)+'" text-anchor="middle" font-size="10.5" fill="#2f5547">'+Math.round(d.energy_kcal)+'</text>';
   }else{
@@ -561,26 +570,21 @@ function chartTrend(a){
   }
   s+='<text x="'+cx.toFixed(1)+'" y="'+(T+H+13)+'" text-anchor="middle" font-size="10.5" fill="#567365">'+label+'</text>';
  });
- return '<div class="chart"><h3>近七日估算热量（kcal）</h3><small>虚线为每日参考 '+ref+' kcal</small><svg viewBox="0 0 340 130">'+s+'</svg></div>';
+ return '<div class="chart"><h3>近七日估算热量（kcal）</h3><small>虚线为'+(a.reference.custom?'自定义参考':a.reference.personalized?'个人估算参考':'通用展示基线')+' '+ref+' kcal；非全天达标判断</small><svg viewBox="0 0 340 130">'+s+'</svg></div>';
 }
 function chartMacros(a){
  const t=a.totals,r=a.reference,rows=[
-  ['蛋白质',t.protein_g,r.protein_g,'g',null],
-  ['脂肪',t.fat_g,r.fat_g,'g',a.ratios.fat],
-  ['碳水',t.carbs_g,r.carbs_g,'g',a.ratios.carb]
- ];
- let s='';
- rows.forEach((row,i)=>{
-  const [name,v,ref,unit,ratio]=row,ratioRef=name==='脂肪'?r.fat_ratio:name==='碳水'?r.carb_ratio:null;
-  const pct=ref>0?v/ref:0,w=Math.min(pct,1)*100;
-  let fill='#3f8b6b';if(ratioRef&&ratio!=null){if(ratio<ratioRef[0])fill='#8fb6a6';else if(ratio>ratioRef[1])fill='#e08a5a'}
-  else if(pct<0.8)fill='#8fb6a6';else if(pct>1.2)fill='#e08a5a';
-  const ratioText=ratioRef&&ratio!=null?' · 供能比 '+(ratio*100).toFixed(0)+'%':'';
-  const text=(v||0).toFixed(1)+' / '+ref+' '+unit+ratioText;
-  s+='<div class="macro"><strong>'+name+'</strong><span>'+text+'</span><div><i style="width:'+w+'%;background:'+fill+'"></i></div></div>';
- });
- return '<div class="chart"><h3>三大营养素（摄入 / 参考）</h3>'+s+'<div class="legend">条长表示摄入量占参考量的比例，满格为达到或超过参考量。脂肪与碳水按供能比着色，绿色接近参考范围，浅绿偏低，橙色偏高。</div></div>';
+  ['蛋白质',t.protein_g,r.protein_g_range,a.ratios.protein,r.protein_ratio],
+  ['脂肪',t.fat_g,r.fat_g_range,a.ratios.fat,r.fat_ratio],
+  ['碳水',t.carbs_g,r.carbs_g_range,a.ratios.carb,r.carb_ratio]
+ ];let s='';
+ for(const [name,v,range,ratio,rr] of rows){
+  const ratioText=ratio==null?'供能比暂无':'已记录供能比 '+(ratio*100).toFixed(1)+'%';
+  s+='<div class="macro"><strong>'+name+'</strong><span>已记录 '+v.toFixed(1)+' g · '+ratioText+'</span><p class="macro-range">参考供能比 '+(rr[0]*100).toFixed(0)+'%～'+(rr[1]*100).toFixed(0)+'%；按当前能量参考换算 '+range[0]+'～'+range[1]+' g</p></div>';
+ }
+ return '<div class="chart"><h3>已记录的三大营养素</h3>'+s+'<div class="legend">供能比用蛋白质/碳水4 kcal/g、脂肪9 kcal/g除以已记录总热量估算；不把记录比例当成全天营养结论。</div></div>';
 }
+
 function chartCategories(a){
  const entries=Object.entries(a.categories||{}).sort((x,y)=>y[1]-x[1]),total=entries.reduce((s,x)=>s+x[1],0);
  let s='';
@@ -602,15 +606,22 @@ function chartCategories(a){
  return '<div class="chart"><h3>类别分布</h3><div class="category-chart"><svg viewBox="0 0 104 112">'+s+'</svg><ul>'+legend+'</ul></div></div>';
 }
 function renderAnalysis(a){
- const root=reset('analysis');
- const fbox=el(root,'div','','findings');
- if(a.findings.length)a.findings.forEach(f=>el(fbox,'span',f.text,'finding level-'+f.level));
- else el(fbox,'span','当天暂无分析','finding level-warn');
+ const root=reset('analysis'),overview=el(root,'div','','nutrition-overview');
+ const energy=el(overview,'div');el(energy,'strong',a.count?'已知 '+Math.round(a.totals.energy_kcal)+' kcal':'暂无记录');el(energy,'small',a.estimated_count+'/'+a.count+' 条有热量数据');
+ const ref=el(overview,'div');el(ref,'strong',a.reference.energy_kcal+' kcal');el(ref,'small',a.reference.energy_label);
+ if(document.activeElement!==$('healthTarget'))$('healthTarget').value=a.reference.custom?a.reference.energy_kcal:'';
+ $('healthGoal').value=a.reference.goal||'maintain';$('healthMode').value=a.reference.custom?'custom':'auto';$('customTargetRow').hidden=!a.reference.custom;
+ const estimate=a.reference.estimate;$('personalEnergyPreview').textContent=estimate.available?'基础代谢约 '+estimate.basal_kcal+' kcal；维持估算约 '+estimate.maintenance_kcal+' kcal；当前参考 '+a.reference.energy_kcal+' kcal。'+(a.reference.custom?'采用自定义参考，自动估算仅供对照。':estimate.note):estimate.reason+(a.reference.custom?' 当前使用你设置的 '+a.reference.energy_kcal+' kcal。':' 暂用2000 kcal展示基线。');
+ const fbox=el(root,'div','','findings');if(a.findings.length)a.findings.forEach(f=>el(fbox,'span',f.text,'finding level-'+f.level));else el(fbox,'span','当天暂无分析','finding level-warn');
  const ul=el(root,'ul','','suggestions');a.suggestions.forEach(x=>el(ul,'li',x));
- el(root,'small','按已记录份量估算 · 依据为课程模拟数据及北京市卫健委米饭参考值。缺失或未记录的日期以横线表示。','source');
- const charts=el(root,'div','','charts');
- charts.innerHTML=chartTrend(a)+(a.estimated_count&&!a.missing.length?chartMacros(a):'')+chartCategories(a);
+ el(root,'small','按已记录份量与菜品估算值计算；'+a.coverage_note,'source');
+ const charts=el(root,'div','','charts');charts.innerHTML=chartTrend(a)+(a.complete_count===a.count&&a.count?chartMacros(a):'')+chartCategories(a);
+ const details=el(root,'details','','nutrition-references');el(details,'summary','参考依据与适用范围');el(details,'p',a.reference.scope);if(a.reference.estimate.available){el(details,'p',a.reference.estimate.method);el(details,'p',a.reference.estimate.note);}el(details,'p',a.reference.energy_context);
+ const guidelines=el(details,'ul');for(const text of a.reference.guidelines)el(guidelines,'li',text);el(details,'p',a.reference.limitations);
+ for(const source of a.reference.sources){const line=el(details,'p'),link=el(line,'a',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer'}
+ el(details,'p','菜品营养值仍来自课程模拟数据及北京市卫健委米饭参考；指南用于比较范围，不代表这些菜品数据已经权威实测。');
 }
+
 function greet(){const h=new Date().getHours();return h<5?'夜深了':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好'}
 async function todayCard(){
  const box=$('today');if(!box)return;
@@ -628,7 +639,7 @@ async function todayCard(){
   }
   let line;
   if(!s.count)line='今天还没有饮食记录，点上面“记录今天吃了什么”记一笔吧。';
-  else line='今天已记录 '+s.count+' 条，全天参考目标 '+a.reference.energy_kcal+' kcal。';
+  else line='今天已记录 '+s.count+' 条；'+a.reference.energy_label+' '+a.reference.energy_kcal+' kcal。';
   el(c,'p',line);
   if(s.count&&a.suggestions&&a.suggestions.length)el(c,'p',a.suggestions[0],'today-tip');
   if(s.count){
@@ -661,7 +672,7 @@ async function health(days=rangeDays){
   el(header,'b',period+' · 已记录 '+s.count+' 条');
   el(header,'p',Object.entries(s.categories).map(x=>x.join(' × ')).join('　'));
   if(s.estimated_kcal!=null){
-   el(header,'strong','估算 '+Math.round(s.estimated_kcal)+' kcal'+(s.target?' / 目标 '+s.target+' kcal':''));
+   el(header,'strong','估算 '+Math.round(s.estimated_kcal)+' kcal'+(s.target?' / 参考 '+s.target+' kcal':''));
    if(!week&&s.target>0){
     const meter=el(header,'progress','','budget-meter');
     meter.max=s.target;meter.value=s.estimated_kcal;meter.setAttribute('aria-label','当日热量估算与参考目标');
@@ -959,27 +970,28 @@ function renderRequests(r){
 function importMeal(roomId,plan){
  const root=reset('importList');
  $('importDay').value=today();
- for(const dish of plan.items){
+ for(const [entry,dish] of plan.items.entries()){
   const row=el(root,'label','','row');
-  const tick=el(row,'input');tick.type='checkbox';tick.value=dish.id;
+  const tick=el(row,'input');tick.type='checkbox';tick.value=dish.id;tick.dataset.entry=entry;tick.dataset.name=dish.name;tick.dataset.category=dish.category;
   el(row,'span',dish.name);
   const grams=el(row,'input');grams.type='number';grams.placeholder='克';grams.disabled=true;
   grams.setAttribute('aria-label',dish.name+'份量');
   tick.onchange=()=>{grams.disabled=!tick.checked;if(tick.checked)grams.focus()};
  }
- root.dataset.batch='room-'+roomId+'-'+plan.round_id;
+ root.dataset.batch='room-'+(room?.archive_key||roomId)+'-'+plan.round_id;
  $('importDlg').showModal()
 }
 click('importSave',async()=>{
  const root=$('importList'),day=val('importDay');
  const selected=[...root.querySelectorAll('input:checked')].map(x=>({
-  dish_id:Number(x.value),record_date:day,portion:Number(x.parentNode.querySelector('[type=number]').value)
+  ...(Number(x.value)>0?{dish_id:Number(x.value)}:{dish_name:x.dataset.name,category:x.dataset.category}),record_date:day,portion:Number(x.parentNode.querySelector('[type=number]').value),entry:x.dataset.entry
  }));
  if(!selected.length||!day)throw Error('请选择实际吃过的菜品和日期');
  if(selected.some(r=>!(r.portion>0&&r.portion<=10000)))throw Error('请为每道已选菜填写有效份量（克）');
  let existing=0;
  for(const meal of selected){
-  const saved=await api('records',meal,'POST',{'Idempotency-Key':root.dataset.batch+'-'+meal.dish_id});
+  const {entry,...payload}=meal;
+  const saved=await api('records',payload,'POST',{'Idempotency-Key':root.dataset.batch+'-'+entry});
   if(saved.record_date!==day||saved.portion!==meal.portion)existing++;
  }
  $('importDlg').close();$('day').value=day;
@@ -991,7 +1003,7 @@ function renderHistory(r){
  for(const p of [...r.history].reverse()){
   const card=el(root,'article','','history-card');el(card,'h3','第 '+p.round_id+' 轮 · 方案 '+p.id+'　'+estPrice(p.total));
   el(card,'p',p.items.length+' 道菜 · '+p.categories.join(' · ')+' · 生成版本 '+p.version);
-  const list=el(card,'div','','history-items');for(const d of p.items){const line=el(list,'div','','dish-line');el(line,'span',d.name);el(line,'span',refPrice(d.price))}
+  const list=el(card,'div','','history-items');for(const d of p.items){const line=el(list,'div','','dish-line');el(line,'span',d.name+(p.table?' · '+d.quantity+' '+(d.unit||'份'):''));el(line,'span',p.table?'小计 '+price(d.price):refPrice(d.price))}
   button(card,'记入饮食',()=>importMeal(r.id,p),'primary');
   if(p.review.length)el(card,'p','食材待核对：'+p.review.join('、'),'plan-warning');
  }
@@ -1084,4 +1096,4 @@ async function load(){
  }else{$('day').value=today();await todayCard()}
  if(user&&sessionStorage.room){try{enter(await api('rooms/'+sessionStorage.room+'/snapshot'))}catch(e){sessionStorage.removeItem('room')}}
 }
-run(load)();
+installPasswordEyes();run(load)();

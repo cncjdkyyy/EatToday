@@ -61,11 +61,15 @@ def access(db, i, uid, lock=False):
     stmt = select(Room).filter_by(id=i)
     r = db.scalar(stmt.with_for_update() if lock else stmt)
     check(r and str(uid) in r.state["members"], "无房间权限", 403)
+    from .experience import clock
+    check(r.state.get("expires_at",clock()+1)>clock(),"房间已过期，统计将在清理后保留",410)
     return r
 
 
 def snapshot(r, uid):
     s = deepcopy(r.state)
+    from .experience import defaults
+    defaults(s)
     for k, m in s["members"].items():
         m["online"] = int(k) in connections.get(r.id, {}).values()
         if k != str(uid):
@@ -85,7 +89,7 @@ def update_restrictions(db, user):
     changed = []
     uid = str(user.id)
     ids = [i for i, state in db.execute(select(Room.id, Room.state))
-           if uid in state["members"] and state["phase"] != "已保存"]
+           if uid in state["members"] and state["phase"] != "已保存" and not state.get("closed_at") and not state.get("deleted_at")]
     for r in db.scalars(select(Room).where(Room.id.in_(ids)).order_by(Room.id).with_for_update()):
         if r.state["phase"] == "已保存":
             continue
@@ -186,6 +190,8 @@ def room_plans(s, db, exclude=()):
 
 
 def refresh(s, db, preserve_requests=False, *, approving=False, new_round=False):
+    from .experience import invalidate_table
+    invalidate_table(s)
     p = dict(constraints(s), composition=s.get("balanced", True))
     dishes = menu(db)
     previous = [] if new_round else s["required"]
@@ -262,6 +268,8 @@ async def notify(i, version, event="room.changed"):
 
 
 async def commit(db, r, u, s):
+    from .experience import touch
+    touch(s)
     r.state = s
     db.commit()
     await notify(r.id, r.snapshot_version)
@@ -299,6 +307,8 @@ def create(b: Create, u=Me, db=DB):
             phase="已创建",
         ),
     )
+    from .experience import touch
+    touch(r.state)
     db.add(r)
     db.commit()
     return ok(snapshot(r, u.id))
@@ -313,6 +323,8 @@ async def join(b: Join, u=Me, db=DB):
     )
     check(r, "邀请码无效", 404)
     s = deepcopy(r.state)
+    from .experience import clock
+    check(not s.get("deleted_at") and not s.get("closed_at") and s.get("expires_at",clock()+1)>clock(),"房间已结束、删除或过期",410)
     key = str(u.id)
     if key in s["members"]:
         return ok(snapshot(r, u.id))
@@ -378,6 +390,7 @@ async def change(
     if op not in ("", "conditions", "plans/generate"):
         check(b.plan_version == s["plan_version"], "方案已过期", 409)
     phase = s["phase"]
+    check(not s.get("closed_at") and not s.get("deleted_at"),"房间已结束或删除",409)
     check(phase != "已保存" or op == "plans/generate", "清单已保存，请开启下一轮")
     if op in ("", "conditions", "plans/generate"):
         if op == "conditions":

@@ -17,7 +17,7 @@ fs.mkdirSync(OUT,{recursive:true});
  }
  async function createUser(n,width=1440,height=1000){
   const p=await browser.newPage({viewport:{width,height}});p.setDefaultTimeout(12000);p.on('pageerror',e=>result.errors.push(e.message));
-  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.click('#finishRegister');await p.waitForSelector('#account:has-text("退出")');await p.evaluate(async()=>await health());return p;
+  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.fill('#question','测试密保问题');await p.fill('#answer','测试答案');await p.click('#finishRegister');await p.waitForSelector('#account:has-text("我的")');await p.evaluate(async()=>await health());return p;
  }
  const a=await createUser('owner'),b=await createUser('member',390,844);
  await layout(b,'mobile personal');await b.click('[data-page=health]');await b.waitForSelector('#analysis svg');await layout(b,'mobile health');await b.click('[data-page=personal]');await layout(a,'desktop personal');await screenshot(a,'desktop-personal');
@@ -25,7 +25,7 @@ fs.mkdirSync(OUT,{recursive:true});
  await a.click('#shuffle');await a.click('#goShuffle');await a.waitForFunction(()=>document.querySelectorAll('#wheel path').length===8);await a.click('#spin');await a.waitForSelector('#wheelResult article');await a.evaluate(()=>closeDialogs());result.checks.push('转盘与候选结果保持可用');
  await a.click('[data-page=health]');await a.waitForSelector('#analysis svg');await layout(a,'desktop health');await screenshot(a,'desktop-health');
  await a.click('[data-page=group]');await b.click('[data-page=group]');await layout(b,'mobile lobby');await layout(a,'desktop lobby');await screenshot(a,'desktop-lobby');
- await a.fill('#roomName','周末聚餐 · 一起选一桌');await clickDone(a,'create');await synced(a);assert.equal((await state(a)).phase,'已创建');
+ await a.fill('#roomName','周末聚餐 · 一起选一桌');await clickDone(a,'create');await synced(a);assert.equal((await state(a)).phase,'已创建');await a.click('#voteWorkflowTab');
  await a.click('#openRoomSettings');await a.fill('#editCost','1');await clickDone(a,'change');
  await a.getByRole('button',{name:'预填最低预算'}).click();
  const minimum=Number(await a.inputValue('#editCost'));
@@ -33,12 +33,12 @@ fs.mkdirSync(OUT,{recursive:true});
  await clickDone(a,'change');await a.waitForFunction(()=>room.candidates.length>0);
  await a.click('#openRoomSettings');await a.fill('#editCost','200');await clickDone(a,'change');
  result.checks.push('最低预算预填需确认，确认后可生成候选');
- await a.fill('#rtaste','清淡');await a.fill('#ravoid','花生');await a.fill('#limit','60');await clickDone(a,'submit');await synced(a);assert.equal((await state(a)).phase,'反馈中');
+ await a.click('#voteWorkflowTab');await a.fill('#rtaste','清淡');await a.fill('#ravoid','花生');await a.fill('#limit','60');await clickDone(a,'submit');await synced(a);assert.equal((await state(a)).phase,'反馈中');
  const code=await a.evaluate(()=>room.invite_code);await b.fill('#code',code);await clickDone(b,'join');await synced(b);await a.waitForFunction(()=>Object.keys(room.members).length===2);
  assert.equal(await b.locator('#openRoomSettings').isVisible(),false);assert.equal(await b.locator('#change').isVisible(),false);result.checks.push('非房主不显示房间设置入口');
  // Verify server remains authoritative even when a request bypasses the hidden controls.
  const forbidden=await b.evaluate(async()=>{const r=await fetch('/api/v1/rooms/'+room.id,{method:'PATCH',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:JSON.stringify({budget:500})});return r.status});assert.equal(forbidden,403);result.checks.push('服务端拒绝成员越权设置（403）');
- await b.fill('#rtaste','偏辣');await b.fill('#ravoid','虾');await b.fill('#limit','50');await clickDone(b,'submit');await a.waitForFunction(()=>Object.values(room.members).filter(m=>m.submitted).length===2);await synced(a);
+ await b.fill('#rtaste','偏辣');await b.fill('#ravoid','虾');await b.click('#voteWorkflowTab');await b.fill('#limit','50');await clickDone(b,'submit');await a.waitForFunction(()=>Object.values(room.members).filter(m=>m.submitted).length===2);await synced(a);
  assert.equal((await state(a)).limit,10000);result.checks.push('双方条件广播与最低人均预算合并');
  // Owner settings are real backend updates, distinct from the create form.
  await a.click('#openRoomSettings');await a.fill('#editCost','180');await a.fill('#editCount','3');await a.fill('#editSize','4');await clickDone(a,'change');await a.waitForSelector('#roomSettingsDlg',{state:'hidden'});
@@ -46,7 +46,7 @@ fs.mkdirSync(OUT,{recursive:true});
  // An unrelated vote/feedback event must not overwrite a condition draft.
  await b.fill('#rtaste','正在编辑的草稿');
  await a.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>!roomBusy);await b.waitForFunction(()=>Object.keys(room.feedback).length>0);assert.equal(await b.inputValue('#rtaste'),'正在编辑的草稿');result.checks.push('无关广播保留未提交草稿');
- await b.reload();await b.click('[data-page=group]');await synced(b);assert.equal(await b.inputValue('#rtaste'),'偏辣');assert.equal(await b.inputValue('#ravoid'),'虾');assert.equal(await b.inputValue('#limit'),'50');result.checks.push('整页刷新回填本人服务端条件');
+ await b.reload();await b.click('[data-page=group]');await synced(b);await b.click('#voteWorkflowTab');assert.equal(await b.inputValue('#rtaste'),'偏辣');assert.equal(await b.inputValue('#ravoid'),'虾');assert.equal(await b.inputValue('#limit'),'50');result.checks.push('整页刷新回填本人服务端条件');
  // Fail an approval that cannot be included; audit and plan version must remain untouched.
  const impossible=await a.evaluate(()=>catalog.find(d=>d.price>room.limit||!d.ingredients.length||d.ingredients.includes('花生')||d.ingredients.includes('虾')).id);
  await b.selectOption('#reqDish',String(impossible));await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===1);await synced(a);

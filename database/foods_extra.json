@@ -1,0 +1,3552 @@
+[
+  {
+    "id": 101,
+    "name": "鲜肉包",
+    "price": 400,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "粤菜",
+    "taste": "清淡",
+    "ingredients": [
+      "猪肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 102,
+    "name": "香菇菜包",
+    "price": 300,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "清淡",
+    "ingredients": [
+      "香菇",
+      "青菜",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 103,
+    "name": "豆沙包",
+    "price": 300,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "山东菜",
+    "taste": "清淡",
+    "ingredients": [
+      "红豆",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 104,
+    "name": "烧麦",
+    "price": 600,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "江南菜",
+    "taste": "清淡",
+    "ingredients": [
+      "糯米",
+      "猪肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 105,
+    "name": "原味豆浆",
+    "price": 400,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "西式早餐",
+    "taste": "清淡",
+    "ingredients": [
+      "大豆"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 106,
+    "name": "油条",
+    "price": 300,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "粤菜",
+    "taste": "清淡",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 107,
+    "name": "茶叶蛋",
+    "price": 200,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 108,
+    "name": "杂粮煎饼",
+    "price": 900,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "江南菜",
+    "taste": "清淡",
+    "ingredients": [
+      "小麦",
+      "鸡蛋",
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 109,
+    "name": "紫米饭团",
+    "price": 800,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "北方菜",
+    "taste": "清淡",
+    "ingredients": [
+      "紫米",
+      "鸡蛋",
+      "海苔"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 110,
+    "name": "皮蛋瘦肉粥",
+    "price": 1000,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "台式料理",
+    "taste": "清淡",
+    "ingredients": [
+      "大米",
+      "猪肉",
+      "皮蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 111,
+    "name": "黄焖鸡米饭",
+    "price": 2200,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "台式料理",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "土豆",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 112,
+    "name": "照烧鸡腿饭",
+    "price": 2400,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "川菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "大豆",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 113,
+    "name": "咖喱鸡饭",
+    "price": 2300,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "海南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "土豆",
+      "大米",
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 114,
+    "name": "肥牛盖饭",
+    "price": 2800,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "淮扬菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "牛肉",
+      "洋葱",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 115,
+    "name": "番茄鸡蛋盖饭",
+    "price": 1500,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "粤菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "番茄",
+      "鸡蛋",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 116,
+    "name": "鱼香肉丝盖饭",
+    "price": 1900,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "新疆菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "猪肉",
+      "木耳",
+      "辣椒",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 117,
+    "name": "黑椒牛柳饭",
+    "price": 2600,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "韩式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "牛肉",
+      "洋葱",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 118,
+    "name": "鸡排饭",
+    "price": 2200,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "东南亚菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "小麦",
+      "鸡蛋",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 119,
+    "name": "韩式拌饭",
+    "price": 2500,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "泰式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米",
+      "鸡蛋",
+      "大豆",
+      "芝麻"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 120,
+    "name": "鳗鱼饭",
+    "price": 3800,
+    "category": "饭类",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鳗鱼",
+      "大豆",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 121,
+    "name": "兰州牛肉面",
+    "price": 1800,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "西北菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "牛肉",
+      "小麦",
+      "萝卜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 122,
+    "name": "现制番茄鸡蛋面",
+    "price": 1500,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "山西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "番茄",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 123,
+    "name": "重庆小面",
+    "price": 1400,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "重庆菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "辣椒",
+      "花生"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 124,
+    "name": "武汉热干面",
+    "price": 1200,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "湖北菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "芝麻"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 125,
+    "name": "陕西油泼面",
+    "price": 1800,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "陕西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "辣椒",
+      "青菜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 126,
+    "name": "云南过桥米线",
+    "price": 2500,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "陕西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米",
+      "鸡肉",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 127,
+    "name": "柳州螺蛳粉",
+    "price": 2000,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "京菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米",
+      "花生",
+      "螺蛳",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 128,
+    "name": "南昌拌粉",
+    "price": 1200,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "广西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米",
+      "花生",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 129,
+    "name": "现制鲜肉馄饨",
+    "price": 1600,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "云南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "猪肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 130,
+    "name": "韭菜鸡蛋水饺",
+    "price": 1800,
+    "category": "面食",
+    "scene": "单人正餐",
+    "unit": "碗",
+    "cuisine": "广西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "鸡蛋",
+      "韭菜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 131,
+    "name": "牛肉汉堡",
+    "price": 2400,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "意式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "牛肉",
+      "小麦",
+      "牛奶",
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 132,
+    "name": "香辣鸡腿堡",
+    "price": 2000,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "意式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "小麦",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 133,
+    "name": "芝士汉堡",
+    "price": 2600,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "意式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "牛肉",
+      "小麦",
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 134,
+    "name": "鸡肉三明治",
+    "price": 1800,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "小麦",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 135,
+    "name": "金枪鱼三明治",
+    "price": 2200,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "金枪鱼",
+      "小麦",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 136,
+    "name": "番茄肉酱意面",
+    "price": 2800,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "牛肉",
+      "小麦",
+      "番茄"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 137,
+    "name": "培根奶油意面",
+    "price": 3000,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "地中海菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "猪肉",
+      "小麦",
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 138,
+    "name": "玛格丽特披萨",
+    "price": 4800,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "法式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "牛奶",
+      "番茄"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 139,
+    "name": "烤鸡拼盘",
+    "price": 4200,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "法式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "土豆"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 140,
+    "name": "炸鱼薯条",
+    "price": 3600,
+    "category": "西式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鱼",
+      "小麦",
+      "土豆"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 141,
+    "name": "三文鱼寿司",
+    "price": 2800,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "三文鱼",
+      "大米",
+      "海苔"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 142,
+    "name": "加州卷",
+    "price": 2400,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "蟹",
+      "大米",
+      "黄瓜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 143,
+    "name": "玉子寿司",
+    "price": 1800,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡蛋",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 144,
+    "name": "豚骨拉面",
+    "price": 3200,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "猪肉",
+      "小麦",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 145,
+    "name": "日式咖喱猪排饭",
+    "price": 3200,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "猪肉",
+      "小麦",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 146,
+    "name": "亲子丼",
+    "price": 2500,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡肉",
+      "鸡蛋",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 147,
+    "name": "牛肉乌冬面",
+    "price": 2800,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "牛肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 148,
+    "name": "日式荞麦面",
+    "price": 2400,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "荞麦",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 149,
+    "name": "味噌豆腐汤",
+    "price": 1000,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "大豆",
+      "海带"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 150,
+    "name": "蔬菜天妇罗",
+    "price": 2200,
+    "category": "日式",
+    "scene": "单人正餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "小麦",
+      "鸡蛋",
+      "南瓜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 151,
+    "name": "鸡胸肉沙拉",
+    "price": 2600,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "地中海菜",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡肉",
+      "生菜",
+      "番茄"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 152,
+    "name": "金枪鱼沙拉",
+    "price": 2900,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "西式",
+    "taste": "清淡",
+    "ingredients": [
+      "金枪鱼",
+      "生菜",
+      "玉米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 153,
+    "name": "藜麦蔬菜碗",
+    "price": 2400,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "地中海菜",
+    "taste": "清淡",
+    "ingredients": [
+      "藜麦",
+      "生菜",
+      "番茄"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 154,
+    "name": "虾仁牛油果沙拉",
+    "price": 3200,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "健康轻食",
+    "taste": "清淡",
+    "ingredients": [
+      "虾",
+      "牛油果",
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 155,
+    "name": "全麦鸡蛋三明治",
+    "price": 1800,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "清淡",
+    "ingredients": [
+      "小麦",
+      "鸡蛋",
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 156,
+    "name": "烤南瓜杂粮碗",
+    "price": 2200,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "西式",
+    "taste": "清淡",
+    "ingredients": [
+      "南瓜",
+      "糙米",
+      "玉米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 157,
+    "name": "酸奶燕麦杯",
+    "price": 1500,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "北欧菜",
+    "taste": "清淡",
+    "ingredients": [
+      "牛奶",
+      "燕麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 158,
+    "name": "水煮鸡蛋拼蔬菜",
+    "price": 1600,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "西式",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡蛋",
+      "西兰花"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 159,
+    "name": "牛肉糙米碗",
+    "price": 3000,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "清淡",
+    "ingredients": [
+      "牛肉",
+      "糙米",
+      "胡萝卜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 160,
+    "name": "豆腐菌菇碗",
+    "price": 2300,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "素食料理",
+    "taste": "清淡",
+    "ingredients": [
+      "大豆",
+      "香菇",
+      "糙米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 161,
+    "name": "火锅肥牛卷",
+    "price": 3800,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "川渝火锅",
+    "taste": "清淡",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 162,
+    "name": "火锅羊肉卷",
+    "price": 3800,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "番茄锅底",
+    "taste": "清淡",
+    "ingredients": [
+      "羊肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 163,
+    "name": "火锅虾滑",
+    "price": 3200,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "菌汤锅底",
+    "taste": "清淡",
+    "ingredients": [
+      "虾",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 164,
+    "name": "火锅鲜虾",
+    "price": 3600,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "清汤锅底",
+    "taste": "清淡",
+    "ingredients": [
+      "虾"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 165,
+    "name": "火锅嫩豆腐",
+    "price": 1000,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "潮汕菜",
+    "taste": "清淡",
+    "ingredients": [
+      "大豆"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 166,
+    "name": "火锅鲜菌拼盘",
+    "price": 1800,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "海南菜",
+    "taste": "清淡",
+    "ingredients": [
+      "香菇",
+      "金针菇"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 167,
+    "name": "火锅蔬菜拼盘",
+    "price": 1600,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "北方菜",
+    "taste": "清淡",
+    "ingredients": [
+      "生菜",
+      "白菜",
+      "菠菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 168,
+    "name": "火锅土豆片",
+    "price": 800,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "东北菜",
+    "taste": "清淡",
+    "ingredients": [
+      "土豆"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 169,
+    "name": "火锅宽粉",
+    "price": 1000,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "川渝火锅",
+    "taste": "清淡",
+    "ingredients": [
+      "红薯"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 170,
+    "name": "火锅手打牛肉丸",
+    "price": 2400,
+    "category": "火锅",
+    "scene": "聚餐分享",
+    "unit": "盘",
+    "cuisine": "川渝火锅",
+    "taste": "清淡",
+    "ingredients": [],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 171,
+    "name": "羊肉串",
+    "price": 500,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "新疆菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "羊肉",
+      "孜然",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 172,
+    "name": "牛肉串",
+    "price": 600,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "东北菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉",
+      "孜然",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 173,
+    "name": "鸡肉串",
+    "price": 400,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "家常",
+    "taste": "偏辣",
+    "ingredients": [
+      "鸡肉",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 174,
+    "name": "烤鸡翅",
+    "price": 1000,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "家常",
+    "taste": "偏辣",
+    "ingredients": [
+      "鸡肉",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 175,
+    "name": "烤虾",
+    "price": 800,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "海鲜烧烤",
+    "taste": "偏辣",
+    "ingredients": [
+      "虾",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 176,
+    "name": "烤玉米",
+    "price": 600,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "家常",
+    "taste": "偏辣",
+    "ingredients": [
+      "玉米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 177,
+    "name": "烤茄子",
+    "price": 1200,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "东北菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "茄子",
+      "蒜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 178,
+    "name": "烤香菇",
+    "price": 400,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "东北菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "香菇"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 179,
+    "name": "烤韭菜",
+    "price": 600,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "家常",
+    "taste": "偏辣",
+    "ingredients": [
+      "韭菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 180,
+    "name": "烤年糕",
+    "price": 500,
+    "category": "烧烤",
+    "scene": "聚餐分享",
+    "unit": "串",
+    "cuisine": "家常",
+    "taste": "偏辣",
+    "ingredients": [
+      "大米",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 181,
+    "name": "炸鸡块",
+    "price": 1800,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "湖南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 182,
+    "name": "章鱼小丸子",
+    "price": 1600,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "陕西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "章鱼",
+      "小麦",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 183,
+    "name": "薯条",
+    "price": 1200,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "天津小吃",
+    "taste": "咸鲜",
+    "ingredients": [
+      "土豆"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 184,
+    "name": "香煎萝卜糕",
+    "price": 1400,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "江南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "萝卜",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 185,
+    "name": "四川凉面",
+    "price": 1200,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "港式点心",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "花生",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 186,
+    "name": "陕西凉皮",
+    "price": 1200,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "江南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "黄瓜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 187,
+    "name": "葱油饼",
+    "price": 600,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "葱"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 188,
+    "name": "烤冷面",
+    "price": 1200,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "川味小吃",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 189,
+    "name": "长沙臭豆腐",
+    "price": 1200,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "闽南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大豆",
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 190,
+    "name": "锅贴",
+    "price": 1600,
+    "category": "小吃",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "云南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "猪肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 191,
+    "name": "美式咖啡",
+    "price": 1200,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "茶饮",
+    "taste": "香甜",
+    "ingredients": [
+      "咖啡"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 192,
+    "name": "拿铁咖啡",
+    "price": 1800,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "茶饮",
+    "taste": "香甜",
+    "ingredients": [
+      "咖啡",
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 193,
+    "name": "燕麦拿铁",
+    "price": 2000,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "粤式甜品",
+    "taste": "香甜",
+    "ingredients": [
+      "咖啡",
+      "燕麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 194,
+    "name": "原味奶茶",
+    "price": 1600,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "港式茶饮",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶",
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 195,
+    "name": "珍珠奶茶",
+    "price": 1800,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "咖啡",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶",
+      "牛奶",
+      "木薯"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 196,
+    "name": "柠檬茶",
+    "price": 1200,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "咖啡",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶",
+      "柠檬"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 197,
+    "name": "鲜榨橙汁",
+    "price": 1600,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "日式",
+    "taste": "香甜",
+    "ingredients": [
+      "橙子"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 198,
+    "name": "无糖绿茶",
+    "price": 600,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "江南饮品",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 199,
+    "name": "热牛奶",
+    "price": 800,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "果饮",
+    "taste": "香甜",
+    "ingredients": [
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 200,
+    "name": "酸梅汤",
+    "price": 800,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "杯",
+    "cuisine": "港式茶饮",
+    "taste": "香甜",
+    "ingredients": [
+      "乌梅",
+      "山楂"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 201,
+    "name": "苹果切片",
+    "price": 800,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "苹果"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 202,
+    "name": "香蕉",
+    "price": 500,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "香蕉"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 203,
+    "name": "橙子",
+    "price": 800,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "橙子"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 204,
+    "name": "西瓜切块",
+    "price": 1000,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "西瓜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 205,
+    "name": "哈密瓜切块",
+    "price": 1200,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "哈密瓜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 206,
+    "name": "草莓杯",
+    "price": 1600,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "草莓"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 207,
+    "name": "蓝莓杯",
+    "price": 1800,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "蓝莓"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 208,
+    "name": "火龙果切块",
+    "price": 1200,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "火龙果"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 209,
+    "name": "葡萄杯",
+    "price": 1200,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "葡萄"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 210,
+    "name": "猕猴桃切块",
+    "price": 1200,
+    "category": "水果",
+    "scene": "加餐",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "酸甜",
+    "ingredients": [
+      "猕猴桃"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 211,
+    "name": "原味可颂",
+    "price": 1000,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦",
+      "牛奶",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 212,
+    "name": "全麦吐司",
+    "price": 1200,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 213,
+    "name": "肉松面包",
+    "price": 900,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦",
+      "猪肉",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 214,
+    "name": "蛋挞",
+    "price": 500,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦",
+      "牛奶",
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 215,
+    "name": "贝果",
+    "price": 1200,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "法式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 216,
+    "name": "芝士蛋糕",
+    "price": 2200,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "英式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "牛奶",
+      "鸡蛋",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 217,
+    "name": "巧克力布朗尼",
+    "price": 1800,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦",
+      "鸡蛋",
+      "牛奶",
+      "可可"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 218,
+    "name": "红豆面包",
+    "price": 800,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "法式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦",
+      "红豆"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 219,
+    "name": "葡萄干司康",
+    "price": 1200,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "法式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦",
+      "牛奶",
+      "葡萄干"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 220,
+    "name": "原味酸奶",
+    "price": 800,
+    "category": "烘焙",
+    "scene": "早餐",
+    "unit": "个",
+    "cuisine": "意式甜点",
+    "taste": "香甜",
+    "ingredients": [
+      "牛奶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "课程模拟参考菜单，价格与主要配料须以实际商家为准"
+  },
+  {
+    "id": 221,
+    "name": "豆浆油条",
+    "price": 800,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "粤菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 222,
+    "name": "鸡蛋灌饼",
+    "price": 1000,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 223,
+    "name": "家常葱油饼",
+    "price": 1200,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "山东菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 224,
+    "name": "生煎包",
+    "price": 1400,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "江南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 225,
+    "name": "小笼包",
+    "price": 800,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "西式早餐",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 226,
+    "name": "鲜虾肠粉",
+    "price": 1000,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "粤菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "虾",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 227,
+    "name": "鲜肉烧麦",
+    "price": 800,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "北方菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 228,
+    "name": "台式饭团",
+    "price": 1000,
+    "category": "早餐",
+    "scene": "早餐",
+    "unit": "份",
+    "cuisine": "台式料理",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 229,
+    "name": "台式卤肉饭",
+    "price": 2400,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "台式料理",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 230,
+    "name": "海南鸡饭",
+    "price": 2800,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "海南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 231,
+    "name": "扬州炒饭",
+    "price": 3000,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "淮扬菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 232,
+    "name": "广式煲仔饭",
+    "price": 2400,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "粤菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 233,
+    "name": "新疆手抓饭",
+    "price": 2600,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "新疆菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 234,
+    "name": "泡菜炒饭",
+    "price": 2800,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "韩式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 235,
+    "name": "菠萝炒饭",
+    "price": 3000,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "东南亚菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 236,
+    "name": "泰式咖喱鸡饭",
+    "price": 2400,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "泰式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 237,
+    "name": "排骨饭",
+    "price": 2600,
+    "category": "饭类",
+    "scene": "饭类",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 238,
+    "name": "山西刀削面",
+    "price": 2200,
+    "category": "面食",
+    "scene": "面食",
+    "unit": "份",
+    "cuisine": "山西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 239,
+    "name": "岐山臊子面",
+    "price": 2000,
+    "category": "面食",
+    "scene": "面食",
+    "unit": "份",
+    "cuisine": "陕西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 240,
+    "name": "油泼面",
+    "price": 2200,
+    "category": "面食",
+    "scene": "面食",
+    "unit": "份",
+    "cuisine": "陕西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 241,
+    "name": "老北京炸酱面",
+    "price": 2400,
+    "category": "面食",
+    "scene": "面食",
+    "unit": "份",
+    "cuisine": "京菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 242,
+    "name": "螺蛳粉",
+    "price": 2600,
+    "category": "面食",
+    "scene": "面食",
+    "unit": "份",
+    "cuisine": "广西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 243,
+    "name": "桂林米粉",
+    "price": 2200,
+    "category": "面食",
+    "scene": "面食",
+    "unit": "份",
+    "cuisine": "广西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 244,
+    "name": "意大利肉酱面",
+    "price": 3200,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "意式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 245,
+    "name": "海鲜意面",
+    "price": 3400,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "意式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 246,
+    "name": "夏威夷披萨",
+    "price": 3800,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 247,
+    "name": "鸡肉汉堡",
+    "price": 3400,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡肉",
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 248,
+    "name": "美式炸鸡",
+    "price": 3600,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "地中海菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 249,
+    "name": "凯撒沙拉",
+    "price": 3800,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "法式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 250,
+    "name": "奶油蘑菇汤",
+    "price": 3200,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "法式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 251,
+    "name": "西冷牛排",
+    "price": 3400,
+    "category": "西式",
+    "scene": "西式",
+    "unit": "份",
+    "cuisine": "美式",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 252,
+    "name": "寿司拼盘",
+    "price": 3200,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 253,
+    "name": "三文鱼刺身",
+    "price": 3400,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "鱼",
+      "三文鱼"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 254,
+    "name": "天妇罗",
+    "price": 3600,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 255,
+    "name": "乌冬面",
+    "price": 3200,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 256,
+    "name": "牛丼",
+    "price": 3600,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 257,
+    "name": "日式咖喱饭",
+    "price": 3800,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 258,
+    "name": "烤鳗鱼饭",
+    "price": 3200,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "鱼",
+      "鳗鱼",
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 259,
+    "name": "味噌汤",
+    "price": 3400,
+    "category": "日式",
+    "scene": "日式",
+    "unit": "份",
+    "cuisine": "日料",
+    "taste": "清淡",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 260,
+    "name": "牛油果沙拉",
+    "price": 2800,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "西式",
+    "taste": "清淡",
+    "ingredients": [
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 261,
+    "name": "藜麦沙拉",
+    "price": 3200,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "健康轻食",
+    "taste": "清淡",
+    "ingredients": [
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 262,
+    "name": "烤南瓜沙拉",
+    "price": 2600,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "清淡",
+    "ingredients": [
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 263,
+    "name": "全麦鸡肉卷",
+    "price": 2800,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "西式",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 264,
+    "name": "三文鱼藜麦碗",
+    "price": 3000,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "北欧菜",
+    "taste": "清淡",
+    "ingredients": [
+      "鱼",
+      "三文鱼"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 265,
+    "name": "酸奶水果碗",
+    "price": 3200,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "西式",
+    "taste": "清淡",
+    "ingredients": [
+      "生菜"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 266,
+    "name": "玉米鸡蛋杯",
+    "price": 2600,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "清淡",
+    "ingredients": [
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 267,
+    "name": "豆腐蔬菜碗",
+    "price": 2800,
+    "category": "轻食",
+    "scene": "轻食",
+    "unit": "份",
+    "cuisine": "素食料理",
+    "taste": "清淡",
+    "ingredients": [
+      "大豆"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 268,
+    "name": "麻辣牛油锅",
+    "price": 3600,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "川渝火锅",
+    "taste": "偏辣",
+    "ingredients": [
+      "辣椒"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 269,
+    "name": "番茄锅",
+    "price": 3800,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "番茄锅底",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 270,
+    "name": "菌汤锅",
+    "price": 4000,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "菌汤锅底",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 271,
+    "name": "清汤锅",
+    "price": 4200,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "清汤锅底",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 272,
+    "name": "潮汕牛肉锅",
+    "price": 3600,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "潮汕菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 273,
+    "name": "椰子鸡火锅",
+    "price": 3800,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "海南菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 274,
+    "name": "羊蝎子火锅",
+    "price": 4000,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "北方菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 275,
+    "name": "酸菜白肉锅",
+    "price": 4200,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "东北菜",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 276,
+    "name": "串串香",
+    "price": 3600,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "川渝火锅",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 277,
+    "name": "重庆毛肚火锅",
+    "price": 3800,
+    "category": "火锅",
+    "scene": "火锅",
+    "unit": "份",
+    "cuisine": "川渝火锅",
+    "taste": "偏辣",
+    "ingredients": [
+      "牛肉"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 278,
+    "name": "烤生蚝",
+    "price": 2000,
+    "category": "烧烤",
+    "scene": "烧烤",
+    "unit": "份",
+    "cuisine": "海鲜烧烤",
+    "taste": "咸鲜",
+    "ingredients": [
+      "肉类"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 279,
+    "name": "烤鱼",
+    "price": 2200,
+    "category": "烧烤",
+    "scene": "烧烤",
+    "unit": "份",
+    "cuisine": "家常",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鱼"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 280,
+    "name": "烤鸡架",
+    "price": 2600,
+    "category": "烧烤",
+    "scene": "烧烤",
+    "unit": "份",
+    "cuisine": "东北菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "肉类"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 281,
+    "name": "臭豆腐",
+    "price": 1400,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "湖南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大豆"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 282,
+    "name": "肉夹馍",
+    "price": 1600,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "陕西菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 283,
+    "name": "煎饼果子",
+    "price": 1800,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "天津小吃",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 284,
+    "name": "鸡蛋仔",
+    "price": 1400,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "港式点心",
+    "taste": "咸鲜",
+    "ingredients": [
+      "鸡蛋"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 285,
+    "name": "糖葫芦",
+    "price": 1600,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "江南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 286,
+    "name": "钵钵鸡",
+    "price": 2000,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "川味小吃",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 287,
+    "name": "肉燕",
+    "price": 1400,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "闽南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 288,
+    "name": "豆花米线",
+    "price": 1600,
+    "category": "小吃",
+    "scene": "小吃",
+    "unit": "份",
+    "cuisine": "云南菜",
+    "taste": "咸鲜",
+    "ingredients": [
+      "大米"
+    ],
+    "nutrition": null,
+    "sharing": true,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 289,
+    "name": "茉莉奶绿",
+    "price": 2000,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "份",
+    "cuisine": "茶饮",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 290,
+    "name": "杨枝甘露",
+    "price": 2200,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "份",
+    "cuisine": "粤式甜品",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 291,
+    "name": "冰美式",
+    "price": 1800,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "份",
+    "cuisine": "咖啡",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 292,
+    "name": "拿铁",
+    "price": 2000,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "份",
+    "cuisine": "咖啡",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 293,
+    "name": "抹茶拿铁",
+    "price": 2200,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "份",
+    "cuisine": "日式",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 294,
+    "name": "芋泥牛乳",
+    "price": 2000,
+    "category": "饮品",
+    "scene": "饮品",
+    "unit": "份",
+    "cuisine": "港式茶饮",
+    "taste": "香甜",
+    "ingredients": [
+      "茶叶"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 295,
+    "name": "苹果",
+    "price": 1200,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "苹果"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 296,
+    "name": "猕猴桃",
+    "price": 1800,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "猕猴桃"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 297,
+    "name": "火龙果",
+    "price": 1200,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "火龙果"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 298,
+    "name": "芒果",
+    "price": 1400,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "芒果"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 299,
+    "name": "草莓",
+    "price": 1600,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "草莓"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 300,
+    "name": "蓝莓",
+    "price": 1800,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "蓝莓"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 301,
+    "name": "西瓜",
+    "price": 1200,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "西瓜"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 302,
+    "name": "葡萄",
+    "price": 1400,
+    "category": "水果",
+    "scene": "水果",
+    "unit": "份",
+    "cuisine": "时令水果",
+    "taste": "清淡",
+    "ingredients": [
+      "葡萄"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 303,
+    "name": "奶油蛋糕",
+    "price": 2000,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 304,
+    "name": "芝士挞",
+    "price": 2200,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "奶酪"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 305,
+    "name": "肉桂卷",
+    "price": 2400,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 306,
+    "name": "丹麦酥",
+    "price": 2600,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 307,
+    "name": "法棍",
+    "price": 2000,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "法式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 308,
+    "name": "司康",
+    "price": 2200,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "英式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 309,
+    "name": "戚风蛋糕",
+    "price": 2400,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "西式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 310,
+    "name": "泡芙",
+    "price": 2600,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "法式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 311,
+    "name": "可丽露",
+    "price": 2000,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "法式烘焙",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  },
+  {
+    "id": 312,
+    "name": "提拉米苏",
+    "price": 2200,
+    "category": "烘焙",
+    "scene": "烘焙",
+    "unit": "份",
+    "cuisine": "意式甜点",
+    "taste": "香甜",
+    "ingredients": [
+      "小麦"
+    ],
+    "nutrition": null,
+    "sharing": false,
+    "source": "常见真实菜单整理，价格与配料须以实际商家为准；营养数据未录入"
+  }
+]

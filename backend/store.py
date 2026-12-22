@@ -90,12 +90,25 @@ engine = create_engine(
 Session = sessionmaker(engine, expire_on_commit=False)
 
 
+class RoomSummary(Base):
+    __tablename__ = "room_summaries"
+    archive_key = Column(String(40), primary_key=True)
+    user_id = Column(ForeignKey("users.id"), primary_key=True)
+    counts = Column(JSON, nullable=False)
+
+
 def init():
     Base.metadata.create_all(engine)
     with Session.begin() as db:
         if not db.scalar(select(Dish.id)):
             db.add_all(Dish(**d) for d in seed())
             db.flush()
+        from .food_catalog import extras
+        names=set(db.scalars(select(Dish.name)))
+        for row in extras():
+            if row["name"] not in names:
+                db.add(Dish(**{k:row[k] for k in ("name","price","category","cuisine","taste","ingredients","nutrition")}))
+        db.flush()
         table = nutrition_table()
         for dish in db.scalars(select(Dish)):
             current = dish.nutrition or {}
@@ -105,8 +118,9 @@ def init():
 
 
 def menu(db):
+    from .food_catalog import metadata
     return [
-        {c.name: getattr(d, c.name) for c in Dish.__table__.columns}
+        {**{c.name: getattr(d, c.name) for c in Dish.__table__.columns}, **metadata(dict(name=d.name))}
         for d in db.scalars(select(Dish).order_by(Dish.id))
     ]
 

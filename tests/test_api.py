@@ -29,7 +29,7 @@ def call(c, path, data=None, h=None, method=None, status=200):
 
 
 def signup(c):
-    body = dict(username=secrets.token_hex(6), password="12345678")
+    body = dict(username=secrets.token_hex(6), password="12345678",question="测试密保问题",answer="测试答案")
     a = call(c, "auth/register", body)
     return {"Authorization": "Bearer " + a["token"]}
 
@@ -45,14 +45,14 @@ def b(client):
 
 
 def test_menu(client):
-    assert len(call(client, "dishes")) == 100
+    assert len(call(client, "dishes")) == 312
     assert not eligible(seed()[5], ["花生"])
     assert not eligible(seed()[83], ["花生"])
 
 
 def test_auth(client):
     call(client, "favorites", status=401)
-    body = dict(username=secrets.token_hex(5), password="12345678")
+    body = dict(username=secrets.token_hex(5), password="12345678",question="测试密保问题",answer="测试答案")
     call(client, "auth/register", body)
     call(client, "auth/register", body, status=409)
     assert call(client, "auth/login", body)["token"]
@@ -74,7 +74,7 @@ def test_edit_taste_preserves_budget(client):
 def test_unlimited_does_not_override_explicit_budget(client):
     h = signup(client)
     call(client, "users/me/preferences", dict(no_budget=True, budget=30), h, "PUT")
-    assert len(call(client, "recommendations", {}, h)["items"]) == 100
+    assert len(call(client, "recommendations", {}, h)["items"]) == 312
     assert not call(client, "recommendations", dict(budget=1), h)["items"]
 
 
@@ -83,7 +83,7 @@ def test_set_has_independent_budget_and_safe_swaps(client):
     call(client, "users/me/preferences", dict(minimum=60, budget=80), h, "PUT")
     result = call(client, "meal-plans", dict(budget=50, count=3, avoid=["花生"]), h)
     assert result["plans"] and all(p["total"] <= 5000 for p in result["plans"])
-    allowed = {d["id"] for d in seed() if eligible(d, ["花生"])}
+    allowed = {d["id"] for d in call(client, "dishes") if eligible(d, ["花生"])}
     assert result["candidates"] and all(d["id"] in allowed for d in result["candidates"])
 
 
@@ -139,7 +139,7 @@ def test_favorite_combo(client):
 
 
 def test_safe_suggestions_and_registration(client):
-    body = dict(username=secrets.token_hex(6), password="12345678", nickname="小禾")
+    body = dict(username=secrets.token_hex(6), password="12345678", nickname="小禾",question="测试密保问题",answer="测试答案")
     call(client, "auth/register", dict(**body, confirm="wrong"), status=400)
     user = call(client, "auth/register", dict(**body, confirm=body["password"]))
     assert user["nickname"] == "小禾"
@@ -461,9 +461,12 @@ def test_nutrition_data_all_dishes(client):
 
     rows = table()
     dishes = call(client, "dishes")
-    assert len(dishes) == 100
+    assert len(dishes) == 312
     for d in dishes:
         n = d["nutrition"]
+        if d["id"]>100:
+            assert n is None
+            continue
         assert n and n["source"]
         for k in ("energy_kcal", "protein_g", "fat_g", "carbs_g"):
             assert n[k] is not None and n[k] >= 0
@@ -498,10 +501,10 @@ def test_recommendation_advice_no_budget(client):
     limited = call(client, "recommendations", {}, h)
     free = call(client, "recommendations", dict(no_budget=True), h)
     assert all(x["price"] <= 100 for x in limited["items"])
-    assert len(free["items"]) == 100
+    assert len(free["items"]) == 312
     assert all("预算内" not in x["reason"] for x in free["items"])
     assert free["advice"] and any("蛋白质" in s for s in free["advice"])
-    assert any("补充蛋白质" in x.get("tags", []) for x in free["items"])
+    assert any("搭配蛋白质" in x.get("tags", []) for x in free["items"])
 
 
 def test_random_wheel_slices(client):
@@ -578,8 +581,11 @@ def test_password_recovery(client):
     assert call(client, "auth/login", dict(username=username, password="87654321"))["token"]
     legacy = signup(client)
     call(client, "auth/recover/question", dict(username=username), status=200)
-    no_question = dict(username=secrets.token_hex(5), password="12345678")
-    call(client, "auth/register", no_question)
+    no_question = dict(username=secrets.token_hex(5), password="12345678",question="测试密保问题",answer="测试答案")
+    account=call(client, "auth/register", no_question)
+    from backend.store import Session,Recovery
+    with Session.begin() as db:db.delete(db.get(Recovery,account["id"]))
+    assert call(client,"auth/login",dict(username=no_question["username"],password="12345678"))["token"]
     call(client, "auth/recover/question", dict(username=no_question["username"]), status=404)
 
 

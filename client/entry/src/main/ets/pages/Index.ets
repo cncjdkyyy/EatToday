@@ -14,7 +14,7 @@ class HarmonyBridge {
   }
 
   onPageChange(page: string): void {
-    const idx = ['personal', 'group', 'health'].indexOf(page);
+    const idx = ['personal', 'group', 'health', 'me'].indexOf(page);
     if (idx >= 0) {
       AppStorage.setOrCreate('nativeTab', idx);
     }
@@ -33,8 +33,8 @@ struct Index {
   controller: webview.WebviewController = new webview.WebviewController();
   private bridge: HarmonyBridge = new HarmonyBridge();
   private pref: preferences.Preferences | null = null;
-  labels: string[] = ['个人选餐', '多人选餐', '健康管理'];
-  pages: string[] = ['personal', 'group', 'health'];
+  labels: string[] = ['个人选餐', '多人选餐', '健康管理', '我的'];
+  pages: string[] = ['personal', 'group', 'health', 'me'];
 
   async aboutToAppear(): Promise<void> {
     AppStorage.setOrCreate('nativeTab', 0);

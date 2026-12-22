@@ -14,8 +14,8 @@ function referenceAmount(text){
   p.setDefaultTimeout(9000);
   p.on('pageerror',err=>errors.push(err.message));
   await p.goto(process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18765/');
-  await p.click('#account');await p.fill('#name','同学'+i+Date.now().toString().slice(-6));await p.fill('#pass','demoonly');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.click('#finishRegister');
-  await p.waitForSelector('#account:has-text("退出")');return p
+  await p.click('#account');await p.fill('#name','同学'+i+Date.now().toString().slice(-6));await p.fill('#pass','demoonly');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.fill('#question','测试密保问题');await p.fill('#answer','测试答案');await p.click('#finishRegister');
+  await p.waitForSelector('#account:has-text("我的")');return p
  }
  const guest=await browser.newPage({viewport:{width:360,height:800}});
  await guest.goto(process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18765/');
@@ -58,7 +58,7 @@ function referenceAmount(text){
  await a.waitForSelector('#suggest');await a.waitForSelector('#shuffle');await a.waitForSelector('#openRecord');
  // 为我推荐：偏好弹窗 -> 结果弹窗 -> 填写份量 -> 记入当天
  await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
- assert.deepEqual(await a.locator('#goalOptions .pref-option').evaluateAll(btns=>btns.map(b=>b.dataset.value)),['荤菜','素菜','主食','汤羹','凉菜','甜品']);
+ assert.deepEqual(await a.locator('#goalOptions .pref-option').evaluateAll(btns=>btns.map(b=>b.dataset.value)),['荤菜','素菜','主食','汤羹','凉菜','甜品','早餐','饭类','面食','西式','日式','轻食','火锅','烧烤','小吃','饮品','水果','烘焙']);
  await a.fill('#minimum','8');await a.fill('#budget','18');
  await a.click('#tasteOptions [data-value="偏辣"]');await a.click('#tasteOptions [data-value="清淡"]');
  assert.equal(await a.getAttribute('#tasteOptions [data-value="清淡"]','aria-pressed'),'true');
@@ -122,8 +122,8 @@ function referenceAmount(text){
  // 多人选餐
  for(const p of [a,b])await p.click('[data-page=group]');
  await a.click('#create');await a.waitForSelector('#sync:has-text("已同步")');await b.fill('#code',await a.inputValue('#code'));await b.click('#join');await b.waitForSelector('#sync:has-text("已同步")');
- await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
- await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
+ await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
+ await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
  await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await a.click('#decisionOK');await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:(process.env.EATTODAY_TEST_OUTPUT||'docs')+'/room.png'});await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForSelector('text=已保存清单');
  await b.locator('#roomHistory button:has-text("记入饮食")').first().click();
  await b.locator('#importList input[type=checkbox]').first().check();
