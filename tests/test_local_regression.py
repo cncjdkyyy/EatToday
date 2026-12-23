@@ -191,14 +191,16 @@ def test_set_recovery_and_retry_limit(client):
         call(client,"auth/recover/reset",dict(username=name,answer="错误",password="another123"),status=code)
 
 
-def test_expand_preserves_feedback(client,a,b):
+def test_all_candidates_available_without_expand(client,a,b):
     path,s=room(client,a,b)
+    assert len(s["candidates"])>48
     v=dict(plan_version=s["plan_version"])
-    dish=s["candidates"][0]["id"]
+    dish=s["candidates"][-1]["id"]
     s=call(client,path+"feedback",dict(**v,dish_id=dish,type="like"),b,"PUT")
-    call(client,path+"expand",v,b,status=403)
-    expanded=call(client,path+"expand",v,a)
-    assert expanded["feedback"]==s["feedback"] and len(expanded["candidates"])>48
+    call(client,path+"expand",v,a,status=404)
+    s=call(client,path+"conditions",dict(taste=[],avoid=[],per_person_budget=None),a,"PUT")
+    assert dish in [d["id"] for d in s["candidates"]]
+    assert any(k.endswith(f":{dish}") and val=="like" for k,val in s["feedback"].items())
 
 def test_balanced_slots_and_approval(client,a,b):
     path,s=room(client,a,b)

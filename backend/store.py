@@ -110,11 +110,35 @@ def init():
                 db.add(Dish(**{k:row[k] for k in ("name","price","category","cuisine","taste","ingredients","nutrition")}))
         db.flush()
         table = nutrition_table()
+        dishes = {}
         for dish in db.scalars(select(Dish)):
             current = dish.nutrition or {}
             target = table.get(dish.name)
             if target and any(current.get(k) is None for k in ("source", "protein_g", "fat_g", "carbs_g")):
                 dish.nutrition = target
+            dishes[dish.id] = dish
+        for record in db.scalars(select(Record)):
+            details = dict(record.details or {})
+            dish = dishes.get(details.get("dish_id"))
+            n = (dish.nutrition or {}) if dish else {}
+            if not n.get("source"):
+                continue
+            portion = details.get("portion") or 0
+            changed = False
+            for source_key, record_key in (
+                ("energy_kcal", "estimated_kcal"),
+                ("protein_g", "protein_g"),
+                ("fat_g", "fat_g"),
+                ("carbs_g", "carbs_g"),
+            ):
+                if details.get(record_key) is None and n.get(source_key) is not None:
+                    details[record_key] = round(n[source_key] * portion / 100, 1)
+                    changed = True
+            if details.get("source") is None:
+                details["source"] = n["source"]
+                changed = True
+            if changed:
+                record.details = details
 
 
 def menu(db):

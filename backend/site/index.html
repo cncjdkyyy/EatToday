@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=31">
-<link rel="stylesheet" href="/ui/design.css?v=3">
+<link rel="stylesheet" href="/ui/design.css?v=4">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 19h24c0 8.2-5.2 12.5-12 12.5S8 27.2 8 19Z" fill="#f7dfa6"/><path d="M6 19h28" stroke="#f7dfa6" stroke-width="2.6" stroke-linecap="round"/><path d="M15 14c-2-2.4 2-3.6 0-6.2M21 14c-2-2.4 2-3.6 0-6.2" fill="none" stroke="#f7dfa6" stroke-width="2" stroke-linecap="round"/><path d="M29 10l5-4" stroke="#d95d39" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="globalHelp" class="text-button" title="查看每个功能的说明">使用说明</button><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
@@ -66,10 +66,10 @@
   <article class="room-panel"><div class="panel-heading"><h3>我的本次条件</h3><span id="myConditionState" class="badge"></span></div><p id="conditionHelp" class="hint"></p><fieldset id="conditionFields"><label for="rtaste">口味偏好</label><input id="rtaste" placeholder="如 清淡、偏辣"><label for="ravoid">本次额外忌口</label><input id="ravoid" placeholder="如 花生、虾"><label for="limit">人均预算上限（元，可选）</label><input type="number" id="limit" min="1" step="1" placeholder="不填写则遵守整桌预算"><button id="submit" class="primary wide">提交并重算</button></fieldset></article>
   <article id="requestComposer" class="room-panel"><div class="panel-heading"><h3>想再加一道？</h3><span class="badge neutral">房主审批</span></div><label class="sr-only" for="reqDish">申请菜品</label><select id="reqDish"></select><button id="reqAdd" class="wide">申请加入聚餐</button></article>
  </aside><div class="room-main">
-<div class="workflow-switch" role="tablist" aria-label="多人选餐方式"><button id="tableWorkflowTab" role="tab" aria-selected="true">共同编辑本桌菜单</button><button id="voteWorkflowTab" role="tab" aria-selected="false">候选反馈与整套投票</button><p id="workflowDescription">想灵活加菜、改份数、替换和删除，用本桌菜单；难以决定时，可以切换到整套方案投票。</p></div><article id="sharedTable" class="shared-table"><div class="workspace-heading"><div><span class="eyebrow">这一桌，按大家的想法点</span><h2>本桌菜单</h2></div></div>
+<article id="sharedTable" class="shared-table" hidden><div class="workspace-heading"><div><span class="eyebrow">这一桌，按大家的想法点</span><h2>本桌菜单</h2></div></div>
 <div id="tableSummary" class="table-summary" aria-live="polite"></div><div id="tableEntries"></div><div id="tableActions" class="table-actions"></div>
 <details class="table-discussion"><summary>讨论与修改建议 <span id="tableProposalCount"></span></summary><div id="tableProposals"></div><label for="tableComment">给这一桌留句话</label><div class="row"><input id="tableComment" maxlength="300" placeholder="例如：今晚想少辣一点"><button id="sendTableComment">发送</button></div><div id="tableEvents"></div></details></article>
-  <div id="proposalWorkflow" hidden><div id="roomNext" class="next-action" role="status" aria-live="polite"></div>
+  <div id="proposalWorkflow"><div id="roomNext" class="next-action" role="status" aria-live="polite"></div>
   <div class="workspace-heading"><div><span class="eyebrow">一起比较，再做决定</span><h2 id="plansHeading">菜品候选</h2></div><div class="plans-actions"><span id="plansMeta" class="hint"></span></div></div>
   <div id="candidateTools" hidden>
    <div class="choice-line"><select id="candidateCategory" aria-label="筛选候选菜类别"></select><div id="choiceFilters" class="choice-line"></div></div>
@@ -186,9 +186,31 @@
 <div class="row"><button class="primary" id="record">保存记录</button><button id="cancelEdit" hidden>取消修改</button></div>
 </div>
 <div id="tab-ocr" hidden>
-<p class="hint">可直接手填。菜单每行一道菜和价格，配料表按原文输入。</p>
-<select id="kind"><option value="menu">菜单</option><option value="ingredients">配料表</option><option value="dish">单菜包装文字</option></select>
-<label class="photo-upload">选择菜单或配料照片<input type="file" accept="image/*" capture="environment" id="photo"><small>图片不超过 5 MB</small></label><img id="preview" hidden alt="上传图片"><label for="manual">核对识别文字</label><textarea id="manual" rows="5" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low" role="status"></div><button id="check" class="primary">核对并匹配菜品</button>
+<p class="hint" id="ocrHint">可直接手填。菜单每行一道菜和价格，系统会匹配菜品库并提示忌口。</p>
+<select id="kind"><option value="menu">菜单</option><option value="nutrition">营养成分表</option><option value="dish">单菜包装文字</option></select>
+<label class="photo-upload">选择菜单、单菜包装或营养成分表照片<input type="file" accept="image/*" capture="environment" id="photo"><small>图片不超过 5 MB</small></label><img id="preview" hidden alt="上传图片"><label for="manual">核对识别文字</label><textarea id="manual" rows="5" placeholder="也可以直接输入菜名、价格或配料"></textarea><div id="low" role="status"></div><button id="check" class="primary">核对并匹配菜品</button>
+<div id="labelPanel" hidden>
+<h3>按营养成分表换算</h3>
+<p class="hint">识别营养成分表文字后，请对照包装核对数值；能量通常以千焦（kJ）标注，系统会换算为千卡（kcal）。</p>
+<div id="labelAdvice" role="status"></div>
+<label for="nutName">食品名称<input id="nutName" maxlength="80" placeholder="如：原味酸奶"></label>
+<div class="field-grid two">
+<label for="nutBasis">包装标注基准<select id="nutBasis"><option value="100g">每 100 克</option><option value="serving">每份</option></select></label>
+<label for="nutGrams">本次食用量（克）<input id="nutGrams" type="number" min="0.1" max="10000" step="1" placeholder="如 150"></label>
+<label for="nutServing" id="nutServingLabel" hidden>每份重量（克）<input id="nutServing" type="number" min="0.1" max="10000" step="0.1" placeholder="如 30"></label>
+<label for="nutDate">日期<input id="nutDate" type="date"></label>
+</div>
+<p class="hint" id="nutBasisHint"></p>
+<div class="nut-grid">
+<label for="nutKcal">能量（kcal）<input id="nutKcal" type="number" min="0" max="1000" step="0.1" placeholder="每 100 克或每份"></label>
+<label for="nutProtein">蛋白质（g）<input id="nutProtein" type="number" min="0" max="100" step="0.1" placeholder="每 100 克或每份"></label>
+<label for="nutFat">脂肪（g）<input id="nutFat" type="number" min="0" max="100" step="0.1" placeholder="每 100 克或每份"></label>
+<label for="nutCarbs">碳水化合物（g）<input id="nutCarbs" type="number" min="0" max="100" step="0.1" placeholder="每 100 克或每份"></label>
+</div>
+<p class="hint" id="nutEnergyNote" hidden></p>
+<div id="nutPreview" aria-live="polite"></div>
+<div class="row"><button id="saveLabel" class="primary">换算并记录</button><button id="editLabelText" class="ghost">返回修改文字</button></div>
+</div>
 </div></dialog>
 
 <dialog id="portionDlg" class="sheet small"><div class="dlg-head"><h2>记录份量</h2><button class="ghost" data-close>关闭</button></div>
@@ -236,4 +258,4 @@
   <div class="tour-actions"><button id="tourPrevious" class="ghost" type="button">上一步</button><button id="tourNext" class="primary" type="button">下一步</button></div>
  </div>
 </div>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=14"></script><script src="/ui/experience.js?v=14"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=17"></script><script src="/ui/experience.js?v=14"></script></html>

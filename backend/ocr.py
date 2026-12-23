@@ -5,6 +5,7 @@ from fastapi import UploadFile
 from pydantic import BaseModel, Field
 from .store import OCR, owned, menu
 from .main import Me, DB, api, ok
+from .nutrition_label import parse_label
 from .rules import check, aliases
 
 lock = Lock()
@@ -15,6 +16,16 @@ def engine():
     from rapidocr import RapidOCR
 
     return RapidOCR()
+
+
+def warmup():
+    """后台预加载 OCR 模型，避免首张图片把模型加载时间算进识别超时。"""
+    try:
+        with lock:
+            engine()
+        return True
+    except Exception:
+        return False
 
 
 def read(data):
@@ -35,19 +46,20 @@ def read(data):
 
 @api.post("/ocr/{kind}")
 async def scan(kind: str, file: UploadFile, u=Me, db=DB):
-    check(kind in ["ingredients", "menu", "dish"])
+    check(kind in ["nutrition", "ingredients", "menu", "dish"])
     data = await file.read(5000001)
     check(len(data) <= 5000000, "图片须小于5MB")
     lines = []
     message = "识别不可用，请手动填写"
     if os.getenv("OCR_ENABLED", "1") == "1":
         try:
-            lines = await asyncio.wait_for(asyncio.to_thread(read, data), 15)
+            timeout = float(os.getenv("OCR_TIMEOUT", "45"))
+            lines = await asyncio.wait_for(asyncio.to_thread(read, data), timeout)
             message = "请核对文字" if lines else "未识别到文字，请手动填写或换一张更清晰的图片"
         except ModuleNotFoundError:
             message = "本机缺少OCR依赖，请先安装项目requirements.txt；仍可手动填写"
         except asyncio.TimeoutError:
-            message = "OCR识别超时，请手动填写或换一张图片"
+            message = "OCR识别超时，请稍后重试、换一张较小的图片，或直接手动填写"
         except Exception:
             message = "OCR识别失败，请手动填写或换一张更清晰的图片"
     r = OCR(user_id=u.id, data=dict(kind=kind, lines=lines, confirmed=False))
@@ -72,7 +84,7 @@ class Confirm(BaseModel):
 def confirm(b: Confirm, u=Me, db=DB):
     r = owned(db, OCR, b.id, u) if b.id else OCR(user_id=u.id, data=dict(kind="manual"))
     kind = r.data.get("kind") if b.id else b.kind
-    check(kind in ("ingredients", "menu", "dish", "manual"), "请选择识别类型")
+    check(kind in ("nutrition", "ingredients", "menu", "dish", "manual"), "请选择识别类型")
     # 菜名保持原样。别名只用于核对配料，避免把麻辣豆腐改成麻辣大豆。
     banned = set(u.restrictions)
     hits = []
@@ -84,7 +96,7 @@ def confirm(b: Confirm, u=Me, db=DB):
     items, entries = [], []
     dishes = menu(db)
     names = {d["name"] for d in dishes}
-    if kind != "ingredients":
+    if kind in ("menu", "dish", "manual"):
         for d in dishes:
             if d["name"] in b.text:
                 blocked = sorted({aliases.get(x, x) for x in d["ingredients"]} & banned)
@@ -101,8 +113,14 @@ def confirm(b: Confirm, u=Me, db=DB):
                 name, price = (m[1].strip(), m[2]) if m else (part, None)
                 entries.append(dict(name=name, price=price, matched=name in names))
     prices = [[x["name"], x["price"]] for x in entries if x["price"]]
+    label = parse_label(b.text) if kind == "nutrition" else None
+    warning = (
+        "请对照包装核对识别数值，识别不全时可在下面手动补全。"
+        if kind == "nutrition"
+        else "未命中不代表不含，请核对原料"
+    )
     r.data = dict(r.data, kind=kind, confirmed=True, text=b.text, conflicts=sorted(conflicts),
-                  hits=hits, prices=prices, entries=entries)
+                  hits=hits, prices=prices, entries=entries, nutrition=label)
     db.add(r)
     db.commit()
-    return ok(dict(id=r.id, items=items, **r.data, warning="未命中不代表不含，请核对原料"))
+    return ok(dict(id=r.id, items=items, **r.data, warning=warning))

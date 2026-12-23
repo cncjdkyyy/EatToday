@@ -95,6 +95,7 @@ function referenceAmount(text){
  await a.fill('#portion','150');await a.click('#confirmPortion');await a.waitForFunction(()=>!document.getElementById('portionDlg').open);
  await a.waitForSelector('#today:has-text("已记录")');
  await a.click('nav [data-page=health]');await a.waitForSelector('#records article');await a.waitForSelector('#trend .trend-plot');await a.waitForSelector('#analysis .category-chart svg');await a.waitForSelector('#analysis .finding');
+ await a.waitForSelector('#analysis .diet-advice .advice-list li');assert.ok((await a.locator('#analysis .diet-advice .advice-list').textContent()).trim().length>0);
  await a.waitForSelector('#stars article button:has-text("取消收藏")');
  await a.screenshot({path:(process.env.EATTODAY_TEST_OUTPUT||'docs')+'/health.png',fullPage:true});
  await a.click('#weekly');await a.waitForSelector('#recordsTitle:has-text("七日")');
@@ -139,13 +140,26 @@ function referenceAmount(text){
  await a.waitForSelector('#resultList .warning:has-text("花生")');
  await a.waitForSelector('#resultList article:has-text("麻辣豆腐")');
  await a.waitForSelector('#resultAdvice .menu-line:has-text("手写新菜")');
- await a.click('#resultDlg .dlg-head [data-close]');await a.click('#recordDlg .dlg-head [data-close]');
+ await a.click('#resultDlg .dlg-head [data-close]');
+ // 营养成分表：识别文字 -> 核对数值 -> 按食用克重换算 -> 保存
+ await a.selectOption('#kind','nutrition');
+ await a.fill('#manual','营养成分表\n项目 每100克 NRV%\n能量 1800千焦 21%\n蛋白质 6.4克 11%\n脂肪 3.2克 5%\n碳水化合物 21.0克 7%');
+ await a.click('#check');await a.waitForSelector('#labelPanel:not([hidden])');
+ assert.equal(await a.inputValue('#nutKcal'),'430.2');
+ assert.equal(await a.inputValue('#nutProtein'),'6.4');
+ await a.fill('#nutName','测试酸奶');await a.fill('#nutGrams','150');
+ await a.waitForSelector('#nutPreview:has-text("645.3")');
+ await a.click('#saveLabel');await a.waitForFunction(()=>!document.getElementById('recordDlg').open);
+ await a.waitForSelector('#toast:has-text("已记录：测试酸奶 150 克")');
+ await a.click('nav [data-page=health]');
+ await a.waitForSelector('#records article:has-text("测试酸奶")');
+ await a.waitForSelector('#records article:has-text("估算 645 kcal")');
  // 多人选餐
  for(const p of [a,b])await p.click('nav [data-page=group]');
  await a.waitForSelector('#guide');
  await a.click('#create');await a.waitForSelector('#sync:has-text("已同步")');await b.fill('#code',await a.inputValue('#code'));await b.click('#join');await b.waitForSelector('#sync:has-text("已同步")');
- await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
- await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
+ await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
+ await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
  await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await a.click('#decisionOK');await b.waitForSelector('text=投给这套');await b.locator('text=投给这套').first().click();await a.waitForSelector('text=1 票');await a.screenshot({path:(process.env.EATTODAY_TEST_OUTPUT||'docs')+'/room.png'});await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForSelector('text=已保存清单');
  await b.locator('#roomHistory button:has-text("记入饮食")').first().click();
  await b.locator('#importList input[type=checkbox]').first().check();

@@ -9,7 +9,6 @@ from .store import Room, Session, User, menu
 from .rules import money, generate, check, eligible, candidates, minimum_cost
 
 connections = defaultdict(dict)
-CANDIDATE_LIMIT = 48
 
 
 class Create(BaseModel):
@@ -152,10 +151,10 @@ def explain_shortage(s, dishes, p, required):
         if p["composition"] and minimum_cost(dishes, dict(p, composition=False), count, required) is not None:
             return "当前菜品无法满足荤素或汤羹数量要求。可改用自由搭配，仍会遵守忌口和预算。", None
         available = sum(eligible(d, p["avoid"]) for d in dishes)
-        return f"按当前条件只有 {available} 道可用菜，无法凑齐 {count} 道。请减少菜品数或扩大可选范围。", None
+        return f"按当前条件只有 {available} 道可用菜，无法凑齐 {count} 道。请减少菜品数或放宽口味与忌口条件。", None
     gap = minimum - p["budget"]
     if gap <= 0:
-        return "当前候选不足，请扩大范围或重新核对反馈。", None
+        return "当前候选不足，请重新核对条件或反馈。", None
     msg = f"{count} 道菜最低需 ￥{minimum/100:.2f}，比当前上限多 ￥{gap/100:.2f}。"
     n = len(s["members"])
     if any(m.get("cap") and m["cap"] * n < minimum for m in s["members"].values()):
@@ -181,10 +180,6 @@ def room_plans(s, db, exclude=()):
             return result
     if exclude:
         return generate(dishes, p, s["count"], s["required"], exclude=exclude)
-    if len(allowed) >= CANDIDATE_LIMIT and not s.get("expanded"):
-        full_cost = minimum_cost(dishes, p, s["count"], s["required"])
-        if full_cost is not None and full_cost <= p["budget"]:
-            raise HTTPException(400, "本批菜品无法组成套餐，请扩大范围后再收集反馈。")
     message, _ = explain_shortage(s, dishes, p, s["required"])
     raise HTTPException(400, ("排除被反对的菜后，" if opposed else "") + message)
 
@@ -196,10 +191,9 @@ def refresh(s, db, preserve_requests=False, *, approving=False, new_round=False)
     dishes = menu(db)
     previous = [] if new_round else s["required"]
     feedback = {} if new_round else s["feedback"]
-    limit = None if s.get("expanded") else CANDIDATE_LIMIT
 
     def available(required):
-        return candidates(dishes, p, s["count"], required, limit)
+        return candidates(dishes, p, s["count"], required)
 
     # Revalidate approved dishes in approval order. A failed new approval must
     # never displace an earlier one or silently succeed.
@@ -220,18 +214,6 @@ def refresh(s, db, preserve_requests=False, *, approving=False, new_round=False)
             item.update(status="已失效", reason="已开启下一轮" if new_round else "当前条件已变化")
         if not preserve_requests and item["status"] == "待处理":
             item.update(status="已失效", reason="房间条件或方案已变更")
-    # Keep dishes with feedback within the visible pool after reranking.
-    preferred = {int(k.split(":")[1]) for k in feedback}
-    if limit and preferred - {d["id"] for d in options}:
-        all_options = candidates(dishes, p, s["count"], required)
-        keep = [d for d in all_options if d["id"] in preferred or d["id"] in required]
-        ids = {d["id"] for d in keep}
-        if len(keep) > limit:
-            # An approval can add a 49th dish when all 48 have feedback.
-            s["expanded"] = True
-            options = all_options
-        else:
-            options = (keep + [d for d in options if d["id"] not in ids])[:limit]
     visible = {d["id"] for d in options}
     feedback = {k:v for k,v in feedback.items() if int(k.split(":")[1]) in visible}
     for member_state in s["members"].values():
@@ -362,7 +344,6 @@ def more_plans(i: int, b: MorePlans, u=Me, db=DB):
 @api.put("/rooms/{i}/conditions")
 @api.post("/rooms/{i}/plans/generate")
 @api.put("/rooms/{i}/ready")
-@api.post("/rooms/{i}/expand")
 @api.put("/rooms/{i}/feedback")
 @api.post("/rooms/{i}/add-requests")
 @api.put("/rooms/{i}/add-requests/{request_id}")
@@ -417,8 +398,6 @@ async def change(
             for member_id, bans in latest_limits(db, s).items():
                 m = s["members"][str(member_id)]
                 m["avoid"] = sorted(set(bans + m.get("extra_avoid", m["avoid"])))
-        if phase == "已保存":
-            s["expanded"] = False
         refresh(s, db, new_round=phase == "已保存")
     elif op == "votes/me":
         check(
@@ -471,9 +450,6 @@ async def change(
         if op == "ready":
             check(b.ready is not None)
             s["members"][uid]["ready"] = b.ready
-        elif op == "expand":
-            s["expanded"] = True
-            refresh(s, db, preserve_requests=True)
         elif op == "vote-rounds":
             check(not any(x["status"] == "待处理" for x in s["requests"]),
                   "还有待处理的加菜申请，请先审批", 409)

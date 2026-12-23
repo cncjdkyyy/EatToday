@@ -1,4 +1,4 @@
-"""Extended demo foods; no invented nutrition values."""
+"""Extended demo foods with course-simulated nutrition estimates."""
 from pathlib import Path
 from functools import lru_cache
 import json

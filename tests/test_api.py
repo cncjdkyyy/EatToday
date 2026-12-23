@@ -7,7 +7,7 @@ os.environ.setdefault(
     "DATABASE_URL", "sqlite:///" + __import__("tempfile").mkdtemp() + "/test.db"
 )
 from backend.main import app
-from backend.store import engine
+from backend.store import engine, init, Session, Record
 from backend.rules import eligible, seed
 
 
@@ -122,6 +122,57 @@ def test_ocr_menu_names_prices_and_conflicts(client):
     assert out["items"][0]["conflicts"] == ["花生"]
     out = call(client, "ocr/results/confirm", dict(text="落花生、牛乳", kind="ingredients"), h)
     assert out["hits"] == [dict(raw="落花生", canonical="花生")]
+
+
+def test_nutrition_label_parser_and_record(client):
+    from backend.nutrition_label import parse_label
+
+    serving = parse_label("每份（30克）\n能量 500千焦\n蛋白质 4克\n脂肪 2克\n碳水化合物 12克")
+    assert serving["basis"] == "serving" and serving["serving_g"] == 30.0
+    assert serving["values"]["energy_kcal"] == 119.5
+    assert serving["found"] == ["energy_kcal", "protein_g", "fat_g", "carbs_g"]
+    direct = parse_label("每100g 能量 430kcal 蛋白质 6g 脂肪 2g 碳水 21g")
+    assert not direct["energy_from_kj"] and direct["values"]["energy_kcal"] == 430.0
+    partial = parse_label("蛋白质 6克 脂肪 3克 碳水 20克")
+    assert partial["missing"] == ["energy_kcal"] and partial["basis_inferred"]
+
+    h = signup(client)
+    text = (
+        "营养成分表\n项目 每100克 NRV%\n能量 1800千焦 21%\n蛋白质 6.4克 11%\n"
+        "脂肪 3.2g 5%\n碳水化合物 21.0克 7%\n钠 120毫克 6%"
+    )
+    out = call(client, "ocr/results/confirm", dict(text=text, kind="nutrition"), h)
+    assert out["kind"] == "nutrition" and out["items"] == [] and out["entries"] == []
+    assert out["nutrition"]["basis"] == "100g" and out["nutrition"]["energy_from_kj"]
+    assert out["nutrition"]["values"] == dict(
+        energy_kcal=430.2, protein_g=6.4, fat_g=3.2, carbs_g=21.0
+    )
+    day = str(date.today())
+    base = dict(record_date=day, dish_name="原味酸奶", category="包装食品", portion=150)
+    nutrition = dict(energy_kcal=430.2, protein_g=6.4, fat_g=3.2, carbs_g=21.0)
+    row = call(client, "records", base | dict(nutrition=nutrition), h)
+    assert row["estimated_kcal"] == 645.3 and row["protein_g"] == 9.6
+    assert row["fat_g"] == 4.8 and row["carbs_g"] == 31.5
+    assert row["source"] == "包装营养成分表（人工核对）"
+    assert row["custom_nutrition"] == nutrition
+    assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 645.3
+    analysis = call(client, "records/analysis?day=" + day, h=h)
+    assert analysis["complete_count"] == 1 and analysis["totals"]["energy_kcal"] == 645.3
+    edited = call(
+        client,
+        "records/" + str(row["id"]),
+        base | dict(portion=200),
+        h,
+        "PUT",
+    )
+    assert edited["estimated_kcal"] == 860.4 and edited["custom_nutrition"]["protein_g"] == 6.4
+    call(
+        client,
+        "records",
+        base | dict(nutrition=nutrition | dict(protein_g=120)),
+        h,
+        status=422,
+    )
 
 
 def test_no_unknown_spin_or_unexplained_failure(client):
@@ -343,7 +394,7 @@ def test_room_composition_hard_rules_and_oppose(client):
         r = call(client, "rooms", dict(budget=300, max_members=2, count=count), owner)
         s = call(client, "rooms/join", dict(invite_code=r["invite_code"]), guest)
         path = "rooms/%d/" % r["id"]
-        assert s["phase"] == "反馈中" and 24 < len(s["candidates"]) <= 48
+        assert s["phase"] == "反馈中" and 24 < len(s["candidates"]) <= 312
         s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
         assert s["phase"] == "投票中" and s["plans"], (count, s["message"])
         limits = meal_composition(count)
@@ -461,13 +512,10 @@ def test_nutrition_data_all_dishes(client):
 
     rows = table()
     dishes = call(client, "dishes")
-    assert len(dishes) == 312
+    assert len(dishes) == 312 and len(rows) == 312
     for d in dishes:
         n = d["nutrition"]
-        if d["id"]>100:
-            assert n is None
-            continue
-        assert n and n["source"]
+        assert n and n["source"], d["name"]
         for k in ("energy_kcal", "protein_g", "fat_g", "carbs_g"):
             assert n[k] is not None and n[k] >= 0
     assert rows["米饭"]["source"] == RICE_SOURCE
@@ -525,6 +573,23 @@ def test_record_stores_nutrition(client):
     assert row["estimated_kcal"] == 372.0 and row["protein_g"] == 30.0
     assert row["fat_g"] == 23.0 and row["carbs_g"] == 9.0 and row["source"]
     assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 372.0
+
+
+def test_legacy_dish_record_nutrition_backfilled(client):
+    h = signup(client)
+    day = str(date.today())
+    row = call(client, "records", dict(record_date=day, dish_id=157, portion=100), h)
+    with Session.begin() as db:
+        record = db.get(Record, row["id"])
+        details = dict(record.details)
+        for key in ("estimated_kcal", "protein_g", "fat_g", "carbs_g", "source"):
+            details[key] = None
+        record.details = details
+    init()
+    fixed = call(client, "records?day=" + day, h=h)[0]
+    assert fixed["estimated_kcal"] == 135.0 and fixed["protein_g"] == 5.5
+    assert fixed["fat_g"] == 4.0 and fixed["carbs_g"] == 19.0 and fixed["source"]
+    assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 135.0
 
 
 def test_ocr_image(client, a):

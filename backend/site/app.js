@@ -12,7 +12,7 @@ function installPasswordEyes(){
 let roomFormRoom,roomBusy=false,roomOnline=false,reviewRequestId=null,roomDisplay="lobby";
 let choiceFilter='all';
 let candidatePage=0,candidateRoom=null,candidateVersion=null;
-let user=JSON.parse(sessionStorage.getItem('user')||'null'),catalog=[],stars=[],room,ws,editId,ocrId,timer,receipt,pendingDish,matchedDish,lastResults;
+let user=JSON.parse(sessionStorage.getItem('user')||'null'),catalog=[],stars=[],room,ws,editId,ocrId,timer,receipt,pendingDish,matchedDish,lastResults,editingCustom=false;
 const wheel={items:[],pick:null,rot:0,busy:false,spun:false,avoid:[]};
 const COLORS=['#f6c67a','#9fd3b4','#f2a39b','#a9c7ec','#e6d08b','#c9b3e0','#8fc9c9','#f3b7d3'];
 const price=x=>'￥'+(x/100).toFixed(2);
@@ -51,7 +51,7 @@ function requireLogin(){if(user)return true;$('authMsg').textContent='请先登�
 async function api(path,body,method,extra={}){
  const headers={...extra};if(user)headers.Authorization='Bearer '+user.token;
  if(body && !(body instanceof FormData)){headers['Content-Type']='application/json';body=JSON.stringify(body)}
- const res=await fetch('/api/v1/'+path,{method:method||(body?'POST':'GET'),body,headers,signal:AbortSignal.timeout(20000)});
+ const res=await fetch('/api/v1/'+path,{method:method||(body?'POST':'GET'),body,headers,signal:AbortSignal.timeout(path.startsWith('ocr/')?50000:20000)});
  const json=await res.json();
  if(res.status===401&&!path.startsWith('auth/')&&user){
   sessionStorage.removeItem('user');sessionStorage.removeItem('room');user=null;
@@ -570,19 +570,21 @@ function showTab(t){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 click('openRecord',async()=>{if(!requireLogin())return;openRecordDlg()});
 function openRecordDlg(rec){
- editId=rec?rec.id:null;ocrId=null;matchedDish=null;
+ editId=rec?rec.id:null;ocrId=null;matchedDish=null;editingCustom=!!(rec&&rec.custom_nutrition);
  $('editTitle').textContent=rec?'修改记录':'记录今天吃了什么';
  $('meal').value=rec?rec.dish_name:'';$('rcategory').value=rec?rec.category:'';$('grams').value=rec?rec.portion:'';
  $('rdate').value=rec?rec.record_date:today();
  $('cancelEdit').hidden=!rec;$('matchHint').textContent='';
  $('preview').hidden=true;$('manual').value='';$('low').textContent='';
- if(rec){const d=catalog.find(x=>x.id===rec.dish_id);if(d){matchedDish=d;$('matchHint').textContent='已匹配菜品库：'+d.category+'，按每 100 克估算营养。'}}
+ resetLabelPanel();
+ if(rec){const d=catalog.find(x=>x.id===rec.dish_id);if(d){matchedDish=d;$('matchHint').textContent='已匹配菜品库：'+d.category+'，按每 100 克估算营养。'}
+  else if(editingCustom)$('matchHint').textContent='营养成分表记录：修改文字时保留原包装数值，按新份量重新换算。'}
  showTab('text');$('recordDlg').showModal()
 }
 $('meal').oninput=()=>{
  matchedDish=catalog.find(x=>x.name===val('meal'))||null;
  if(matchedDish){$('rcategory').value=matchedDish.category;$('matchHint').textContent='已匹配菜品库：'+matchedDish.category+'，将按每 100 克估算营养。'}
- else $('matchHint').textContent='未匹配到菜品库：按自由文本记录，不估算营养。';
+ else $('matchHint').textContent=editingCustom?'未匹配菜品库：保留原营养成分表数值，按新份量换算。':'未匹配到菜品库：按自由文本记录，不估算营养。';
 };
 click('cancelEdit',()=>openRecordDlg());
 click('record',async()=>{
@@ -598,20 +600,40 @@ click('record',async()=>{
  await health()
 });
 let scanId=0;
+function resetLabelPanel(){
+ $('labelPanel').hidden=true;$('check').hidden=false;
+ for(const id of ['nutName','nutServing','nutGrams','nutKcal','nutProtein','nutFat','nutCarbs'])$(id).value='';
+ $('nutDate').value=today();$('nutBasis').value='100g';
+ reset('labelAdvice');$('nutEnergyNote').hidden=true;$('nutEnergyNote').textContent='';
+ $('nutPreview').textContent='填写包装数值和食用量后，这里会显示本次摄入估算。';
+ $('nutBasisHint').textContent='';$('nutServingLabel').hidden=true;
+}
+function syncKind(){
+ const k=val('kind');
+ $('check').textContent=k==='nutrition'?'识别营养数据':'核对并匹配菜品';
+ $('ocrHint').textContent=k==='nutrition'?'上传营养成分表照片，核对文字后会提取能量、蛋白质、脂肪和碳水，再按实际食用克重换算记录。':k==='dish'?'可直接手填。输入单菜包装上的菜名和价格，系统会匹配菜品库并提示忌口。':'可直接手填。菜单每行一道菜和价格，系统会匹配菜品库并提示忌口。';
+ $('manual').placeholder=k==='nutrition'?'也可直接输入：能量 1800千焦 蛋白质 6克 脂肪 3克 碳水化合物 20克':'也可以直接输入菜名、价格或配料';
+}
 function clearPhoto(){
  scanId++;ocrId=null;$('low').removeAttribute('aria-busy');
  if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src);
  $('preview').hidden=true;$('photo').value='';$('low').textContent='';
+ resetLabelPanel();
 }
-$('kind').onchange=clearPhoto;
+$('kind').onchange=()=>{clearPhoto();syncKind()};
+syncKind();
 $('recordDlg').onclose=clearPhoto;
+$('manual').oninput=()=>{
+ if(!$('labelPanel').hidden){resetLabelPanel();$('low').textContent='文字已修改，请重新点击“识别营养数据”。'}
+};
 $('photo').onchange=run(async()=>{
  const f=$('photo').files[0];if(!f)return;
  if(f.size>5000000){clearPhoto();$('low').textContent='图片超过 5 MB，请压缩后重试或手动输入。';return}
  const id=++scanId;
+ resetLabelPanel();
  if($('preview').src.startsWith('blob:'))URL.revokeObjectURL($('preview').src);
  $('preview').src=URL.createObjectURL(f);$('preview').hidden=false;ocrId=null;
- const body=new FormData();body.append('file',f);$('low').textContent='正在读取图片…';
+ const body=new FormData();body.append('file',f);$('low').textContent='正在读取图片…首次识别需加载本机模型，请稍候';
  const before=$('manual').value;
  const replace=!before.trim();
  $('low').setAttribute('aria-busy','true');
@@ -631,19 +653,95 @@ $('photo').onchange=run(async()=>{
   }
   for(const line of r.lines.filter(x=>x.review))el($('low'),'mark','请核对 · '+line.text);
  }catch(e){
-  if(id===scanId)$('low').textContent='读取失败，请手动输入菜名和价格，或更换图片。'
+  if(id===scanId)$('low').textContent=e.name==='TimeoutError'?'识别等待超时，请稍后重试或手动输入文字核对。':'读取失败，'+(val('kind')==='nutrition'?'请手动输入营养成分表中的文字，或更换图片。':'请手动输入菜名和价格，或更换图片。')
  }finally{if(id===scanId)$('low').removeAttribute('aria-busy')}
 });
 click('check',async()=>{
  if(!val('manual'))throw Error('请先填写或核对图片中的文字');
  scanId++;$('low').removeAttribute('aria-busy');
- const r=await api('ocr/results/confirm',{id:ocrId,kind:val('kind'),text:val('manual')});
+ const kind=val('kind');
+ const r=await api('ocr/results/confirm',{id:ocrId,kind,text:val('manual')});
+ if(kind==='nutrition'){openLabelPanel(r);return}
  const advice=[];
  if(r.conflicts.length)advice.push('命中忌口 · '+r.conflicts.join('、'));
  if(r.hits.length)advice.push('原文与食材 · '+r.hits.map(h=>h.raw+' → '+h.canonical).join('，'));
  if(r.kind==='ingredients')advice.push('已核对原文 · '+r.text);
  advice.push(r.warning);
  showResults(r.kind==='ingredients'?'配料核对':'菜单核对 · 卡片显示库内价格',r.items,advice,r.entries)
+});
+
+const r1=x=>Math.round(x*10)/10;
+function inputNumber(id){const s=val(id);if(!s)return null;const n=Number(s);return Number.isFinite(n)?n:null}
+function labelValues(){return {kcal:inputNumber('nutKcal'),protein:inputNumber('nutProtein'),fat:inputNumber('nutFat'),carbs:inputNumber('nutCarbs')}}
+function updateNutPreview(){
+ const box=$('nutPreview');box.replaceChildren();
+ const v=labelValues(),grams=inputNumber('nutGrams'),basis=val('nutBasis'),serving=basis==='serving'?inputNumber('nutServing'):100;
+ if(Object.values(v).some(x=>x===null||x<0)){el(box,'span','请补全能量、蛋白质、脂肪和碳水四项数值（可填 0）。');return}
+ if(basis==='serving'&&(serving===null||serving<=0)){el(box,'span','请填写每份重量后查看估算。');return}
+ if(grams===null||grams<=0){el(box,'span','填写本次食用量后，这里会显示本次摄入估算。');return}
+ const factor=basis==='serving'?grams/serving:grams/100;
+ el(box,'strong','本次摄入估算');
+ el(box,'span','约 '+r1(v.kcal*factor)+' kcal · 蛋白质 '+r1(v.protein*factor)+' g · 脂肪 '+r1(v.fat*factor)+' g · 碳水 '+r1(v.carbs*factor)+' g');
+ if(basis==='serving'){
+  const per=100/serving;
+  el(box,'small','折算为每 100 克：约 '+r1(v.kcal*per)+' kcal · 蛋白质 '+r1(v.protein*per)+' g · 脂肪 '+r1(v.fat*per)+' g · 碳水 '+r1(v.carbs*per)+' g。');
+ }
+}
+function syncNutBasis(){
+ const serving=val('nutBasis')==='serving';
+ $('nutServingLabel').hidden=!serving;
+ $('nutBasisHint').textContent=serving?'按包装上每份的数值填写，并补充一份的实际克重；系统会折算为每 100 克后再计算。':'按包装上每 100 克的数值填写；饮料可按每 100 毫升近似。';
+ updateNutPreview();
+}
+function openLabelPanel(r){
+ const p=r.nutrition||{},v=p.values||{};
+ $('labelPanel').hidden=false;$('check').hidden=true;
+ $('nutName').value='';$('nutGrams').value='';$('nutServing').value='';
+ $('nutBasis').value=p.basis==='serving'?'serving':'100g';$('nutServing').value=p.serving_g??'';
+ $('nutKcal').value=v.energy_kcal??'';$('nutProtein').value=v.protein_g??'';
+ $('nutFat').value=v.fat_g??'';$('nutCarbs').value=v.carbs_g??'';
+ $('nutDate').value=val('rdate')||today();
+ $('nutEnergyNote').hidden=!p.energy_from_kj;
+ $('nutEnergyNote').textContent=p.energy_from_kj?'包装能量已由千焦换算为千卡（1 kcal = 4.184 kJ），请对照原图核对。':'';
+ const advice=reset('labelAdvice');
+ if(r.conflicts?.length||r.hits?.length){
+  const hit=r.conflicts?.length?r.conflicts.join('、'):(r.hits||[]).map(h=>h.raw+' → '+h.canonical).join('，');
+  el(advice,'p','原文出现忌口相关内容：'+hit+'，请确认是否适合食用。');
+ }
+ const found=(p.found||[]).length;
+ if(!found)el(advice,'p','没有识别到营养数值，请按包装手动填写下面四项。');
+ else if(found<4)el(advice,'p','已识别 '+found+'/4 项，请对照包装补全其余数值。');
+ else el(advice,'p','已识别 4 项营养数值，请对照包装核对后填写食用量。');
+ if(p.basis==='serving')el(advice,'p',p.serving_g?'识别为“每份”数据，已填入每份克重，请核对。':'识别为“每份”数据，请填写每份是多少克。');
+ else if(p.basis_inferred)el(advice,'p','未看到标注基准，默认按每 100 克填写，请核对包装。');
+ syncNutBasis();
+ $('labelPanel').scrollIntoView({block:'start'});
+}
+for(const id of ['nutServing','nutGrams','nutKcal','nutProtein','nutFat','nutCarbs'])$(id).addEventListener('input',updateNutPreview);
+$('nutBasis').addEventListener('change',syncNutBasis);
+click('editLabelText',()=>{resetLabelPanel();$('low').textContent='请修改文字后重新识别。';$('manual').focus()});
+click('saveLabel',async()=>{
+ const name=val('nutName');if(!name)throw Error('请填写食品名称');
+ const basis=val('nutBasis'),grams=inputNumber('nutGrams'),serving=basis==='serving'?inputNumber('nutServing'):100;
+ if(grams===null||grams<=0||grams>10000)throw Error('请填写 0–10000 克之间的本次食用量');
+ if(serving===null||serving<=0||serving>10000)throw Error('请填写每份的克重（0–10000 克）');
+ const v=labelValues();
+ const limits=[['nutKcal','能量',1000],['nutProtein','蛋白质',100],['nutFat','脂肪',100],['nutCarbs','碳水化合物',100]];
+ for(const [id,label,max] of limits){
+  const x=inputNumber(id);if(x===null)throw Error('请填写'+label+'数值');
+  if(x<0||x>max)throw Error(label+'请填写在 0–'+max+' 之间');
+ }
+ const factor=basis==='serving'?100/serving:1;
+ const per100={energy_kcal:r1(v.kcal*factor),protein_g:r1(v.protein*factor),fat_g:r1(v.fat*factor),carbs_g:r1(v.carbs*factor)};
+ if(per100.energy_kcal>1000||per100.protein_g>100||per100.fat_g>100||per100.carbs_g>100)throw Error('折算后的每 100 克数值异常，请核对每份克重或营养数值');
+ const body={dish_id:null,dish_name:name,category:'包装食品',portion:grams,record_date:val('nutDate')||today(),nutrition:per100};
+ if(editId||receipt?.body!==JSON.stringify(body))receipt={body:JSON.stringify(body),key:newKey()};
+ const path='records'+(editId?'/'+editId:'');
+ await api(path,body,editId?'PUT':'POST',editId?{}:{'Idempotency-Key':receipt.key});
+ receipt=null;editId=null;editingCustom=false;
+ $('recordDlg').close();closeDialogs();
+ note('已记录：'+name+' '+grams+' 克');
+ await health();
 });
 
 const CAT_NAMES=['荤菜','素菜','主食','汤羹','凉菜','甜品'];
@@ -704,11 +802,17 @@ function renderAnalysis(a){
  $('healthGoal').value=a.reference.goal||'maintain';$('healthMode').value=a.reference.custom?'custom':'auto';$('customTargetRow').hidden=!a.reference.custom;
  const estimate=a.reference.estimate;$('personalEnergyPreview').textContent=estimate.available?'基础代谢约 '+estimate.basal_kcal+' kcal；维持估算约 '+estimate.maintenance_kcal+' kcal；当前参考 '+a.reference.energy_kcal+' kcal。':(estimate.reason?estimate.reason+' ':'')+'当前参考 '+a.reference.energy_kcal+' kcal。';
  const fbox=el(root,'div','','findings');if(a.findings.length)a.findings.forEach(f=>el(fbox,'span',f.text,'finding level-'+f.level));else el(fbox,'span','当天暂无分析','finding level-warn');
- const ul=el(root,'ul','','suggestions');a.suggestions.forEach(x=>el(ul,'li',x));
  el(root,'small','仅统计已记录份量，不代表全天实际摄入。','source');
  const trend=reset('trend');trend.innerHTML=chartTrend(a);
  trend.querySelector('.trend-plot')?.setAttribute('aria-label',a.trend.map(d=>d.date+' '+(d.partial||d.energy_kcal==null?'数据不足':Math.round(d.energy_kcal)+' kcal')).join('，'));
- const charts=el(root,'div','','charts');root.prepend(charts);charts.innerHTML=(a.complete_count===a.count&&a.count?chartMacros(a):'')+chartCategories(a);
+ const charts=el(root,'div','','charts');root.prepend(charts);const hasMacros=a.complete_count===a.count&&a.count;
+ charts.innerHTML=(hasMacros?chartMacros(a):'')+chartCategories(a);
+ const adviceBox=document.createElement('div');adviceBox.className='diet-advice';adviceBox.setAttribute('aria-label','饮食建议');
+ if(hasMacros)charts.firstElementChild.append(adviceBox);else charts.prepend(adviceBox);
+ el(adviceBox,'h3','饮食建议');const advice=el(adviceBox,'ul','','advice-list');
+ const notes=(a.suggestions||[]).filter(x=>!x.startsWith('以上只反映已记录份量'));
+ if(notes.length)notes.forEach(x=>el(advice,'li',x));
+ else el(advice,'li','暂时没有可给出的建议，继续记录饮食后再来看看。');
  const details=el(root,'details','','nutrition-references');el(details,'summary','参考依据与适用范围');el(details,'p',a.reference.scope);el(details,'p',a.reference.limitations);
  for(const source of a.reference.sources){const line=el(details,'p'),link=el(line,'a',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer'}
 }
@@ -982,7 +1086,6 @@ function renderRoomNext(r){
   const mine=!!r.members[user.id].ready;
   roomAction(actions,mine?'继续选择':'我选好了','ready',{ready:!mine},'PUT','ghost');
   if(owner){
-   if(!r.expanded&&r.candidates?.length>=48)roomAction(actions,'扩大范围','expand',{},'POST','ghost');
    const start=button(actions,'确定并生成方案',async()=>{
     if(ready<members.length&&!await confirmRoom('提前开始投票？','还有 '+(members.length-ready)+' 人未选好。开始投票后，本轮将停止收集菜品反馈。'))return;
     await act('vote-rounds');

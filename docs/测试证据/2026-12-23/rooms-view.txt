@@ -1,0 +1,4 @@
+captured table
+captured voting
+captured saved
+PASS: two sessions, shared draft, changed vote, two votes for plan 2, owner saved, matching history

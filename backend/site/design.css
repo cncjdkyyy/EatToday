@@ -381,6 +381,21 @@ body[data-page] dialog .dish-entry .dish-actions{margin-top:5px;gap:10px}
 body[data-page] dialog .pref-group{margin-bottom:16px}
 body[data-page] dialog .pref-option{border:0;border-radius:4px;min-height:42px;padding:6px 11px}
 body[data-page] dialog .photo-upload{background:#eff0e4;border:1px dashed #959c84;padding:16px}
+body[data-page] #labelPanel{margin-top:18px;padding:18px;background:var(--mist);border-radius:10px;scroll-margin-top:78px}
+@media(min-width:768px){body[data-page] #labelPanel{scroll-margin-top:16px}}
+body[data-page] #labelPanel h3{margin:0 0 5px;font:700 19px/1.4 var(--display);color:var(--text)}
+body[data-page] #labelPanel>.hint{margin:0 0 12px}
+body[data-page] #labelAdvice{display:grid;gap:5px;margin:0 0 14px}
+body[data-page] #labelAdvice:empty{display:none}
+body[data-page] #labelAdvice p{margin:0;padding:9px 12px;background:#fffef9;border-left:3px solid #b1814c;border-radius:6px;color:#5b4d38;font-size:13px;line-height:1.6}
+body[data-page] #labelPanel label{display:block;margin:0 0 8px}
+body[data-page] #labelPanel .field-grid.two{margin:10px 0 4px}
+body[data-page] #labelPanel .nut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:10px 0 4px}
+body[data-page] #labelPanel .nut-grid label{margin:0}
+body[data-page] #labelPanel #nutPreview{margin:12px 0 14px;padding:12px 14px;background:#fffef9;border:1px solid var(--stroke);border-radius:8px;color:var(--pine);font-size:14px;line-height:1.65}
+body[data-page] #labelPanel #nutPreview strong{display:block;margin-bottom:3px;font:700 15px var(--sans);color:var(--text)}
+body[data-page] #labelPanel #nutPreview small{display:block;margin-top:4px;color:var(--muted-ink);font-size:12.5px;line-height:1.6}
+body[data-page] #labelPanel .row{display:flex;flex-wrap:wrap;gap:10px}
 body[data-page] dialog :is(.tabs,.pref-options){display:flex;gap:7px;flex-wrap:wrap}
 body[data-page] #menuDlg .shelf,body[data-page] .comboBox{display:grid;grid-template-columns:30% 1fr;gap:18px 5%;align-items:start}
 body[data-page] #menuDlg #filters,body[data-page] #menuDlg #menuList,body[data-page] #menuDlg #filters .row:first-child{display:block;background:none;padding:0;border:0}
@@ -518,6 +533,11 @@ body[data-page] #globalHelp{white-space:nowrap}
 #health#health #analysis .level-warn{border-color:#bd864f}
 #health#health #analysis .suggestions{list-style:disc;padding-left:18px;line-height:1.75}
 #health#health #analysis .source{display:block;margin-bottom:12px}
+#health#health #analysis .diet-advice{margin:14px 0 4px;padding:16px 18px 14px;background:#ecefdf;border-radius:10px}
+#health#health #analysis .diet-advice h3{display:flex;align-items:center;gap:8px;margin:0 0 7px;font:700 16px var(--serif);color:#3d4b34}
+#health#health #analysis .diet-advice h3::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:#b1814c}
+#health#health #analysis .advice-list{list-style:disc;margin:0;padding-left:19px;display:grid;gap:4px;color:var(--olive);font-size:13.5px;line-height:1.7}
+#health#health #analysis .advice-list li::marker{color:#879568}
 #health#health .nutrition-settings{border:0;background:var(--mist);box-shadow:none}
 #menuList{scroll-margin-top:85px}
 body[data-page] #menuDlg .dish-entry:has(.dish-actions button:nth-child(3)){min-height:206px}

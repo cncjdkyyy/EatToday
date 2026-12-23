@@ -1,4 +1,4 @@
-import hashlib, secrets, time, logging, random, unicodedata, asyncio
+import hashlib, secrets, time, logging, random, unicodedata, asyncio, os
 from datetime import date, timedelta
 from collections import Counter, OrderedDict
 from threading import Lock
@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
@@ -21,12 +21,19 @@ async def lifespan(app):
     rooms.upgrade_rooms()
     await experience.cleanup()
     cleanup_task=asyncio.create_task(experience.cleanup_loop())
+    warmup_task = (
+        asyncio.create_task(asyncio.to_thread(ocr.warmup))
+        if os.getenv("OCR_ENABLED", "1") == "1"
+        else None
+    )
     try:
         yield
     finally:
         cleanup_task.cancel()
         try:await cleanup_task
         except asyncio.CancelledError:pass
+        if warmup_task and not warmup_task.done():
+            warmup_task.cancel()
 
 
 app = FastAPI(title="今天吃啥", lifespan=lifespan)
@@ -444,12 +451,20 @@ def star(request: Request, dish_id: int, u=Me, db=DB):
     return favorites(u, db)
 
 
+class Nutrition(BaseModel):
+    energy_kcal: float = Field(ge=0, le=1000)
+    protein_g: float = Field(ge=0, le=100)
+    fat_g: float = Field(ge=0, le=100)
+    carbs_g: float = Field(ge=0, le=100)
+
+
 class Meal(BaseModel):
     record_date: date
     portion: float = Field(gt=0, le=10000)
     dish_id: int | None = None
     dish_name: str = ""
     category: str = "未分类"
+    nutrition: Nutrition | None = None
 
 
 def record_data(r):
@@ -459,11 +474,26 @@ def record_data(r):
 def fill(db, r, b):
     d = db.get(Dish, b.dish_id) if b.dish_id else None
     check(d if b.dish_id is not None else b.dish_name.strip(), "请选择菜品或填写菜名")
-    n = d.nutrition if d else None
     r.record_date = b.record_date.isoformat()
+    custom = None
+    basis = None
+    source = None
+    if b.nutrition is not None:
+        custom = b.nutrition.model_dump()
+        basis, source = custom, nutrition.LABEL_SOURCE
+    elif d and (d.nutrition or {}).get("source"):
+        basis, source = d.nutrition, d.nutrition["source"]
+    elif not d:
+        # 文字记录里修改包装食品的份量时，保留原营养成分表的每 100 克数值。
+        try:
+            custom = Nutrition(**(r.details or {}).get("custom_nutrition", {})).model_dump()
+        except (ValidationError, TypeError):
+            custom = None
+        if custom:
+            basis, source = custom, nutrition.LABEL_SOURCE
 
     def per(key):
-        value = n.get(key) if n and n.get("source") else None
+        value = basis.get(key) if basis else None
         return round(value * b.portion / 100, 1) if value is not None else None
 
     r.details = dict(
@@ -475,8 +505,10 @@ def fill(db, r, b):
         protein_g=per("protein_g"),
         fat_g=per("fat_g"),
         carbs_g=per("carbs_g"),
-        source=n.get("source") if n and n.get("source") else None,
+        source=source,
     )
+    if custom:
+        r.details["custom_nutrition"] = custom
     db.add(r)
     db.commit()
     return ok(record_data(r))
