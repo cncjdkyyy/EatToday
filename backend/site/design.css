@@ -1,0 +1,657 @@
+/* Paper theme: header, navigation and meal selection. */
+body[data-page]{display:block;background:#faf8f1;color:#302f26;max-width:none;margin:0;padding:0;--olive:#465936;--rule:#dcd9ca;--soft:#6a685b;--serif:STZhongsong,SimSun,serif}
+body[data-page] main,body[data-page] .app-header{width:min(1180px,91%);margin:auto;padding:0}
+body[data-page] .app-header{height:84px;min-height:0;gap:24px;border-bottom:1px solid var(--rule);background:none;position:static;flex-wrap:nowrap}
+body .brand small,body .header-context,body .main-nav .nav-caption,body .nav-footnote,body .nav-heading{display:none}
+body[data-page] #account,body[data-page] #globalHelp{background:none;color:#433f31;box-shadow:none;padding:0;font-size:14px;border:none;min-height:44px}
+body #globalHelp{margin-left:auto}body #account::before{content:'';display:inline-block;border-left:1px solid var(--rule);height:15px;vertical-align:middle;padding-right:20px}
+body[data-page] .main-nav{display:flex;position:absolute;inset:0 auto auto 48%;transform:translateX(-50%);margin:0;align-items:center;justify-content:center;height:84px;gap:32px;padding:0;flex-direction:row;background:none;border:none;box-shadow:none;width:max-content}
+body[data-page] .main-nav button{display:flex;flex:none;align-items:center;gap:7px;border:none;box-shadow:none;background:none;color:#544f42;font:15px var(--sans);padding:0;min-height:46px;margin:0;border-radius:0}
+body[data-page] .main-nav .active{font-weight:bold;color:var(--olive);border-bottom:3px solid #879568}
+body .main-nav .nav-symbol svg{width:22px;height:22px}
+#personal#personal{display:block;margin:0;padding:0;color:inherit}
+#personal#personal :where(div,button,select,label,h1,h2,small,strong,b,p,img){all:revert;box-sizing:border-box;font-family:inherit;color:inherit}
+#personal#personal :is(div,button,p)::before,#personal#personal :is(div,button,p)::after{content:none}
+#personal#personal [hidden],body[data-page] section[hidden]{display:none!important}
+#personal#personal button{cursor:pointer;border:0;background:none;font-size:15px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;transition:color .16s,background .16s}
+#personal#personal button:hover{color:#825031;text-decoration:underline;text-underline-offset:4px}
+#personal#personal :focus-visible{outline:3px solid #87642a;outline-offset:2px}
+#personal#personal .i{width:21px;height:21px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#personal#personal #hello{display:flex;align-items:center;gap:12px;margin:32px 0 22px}
+#personal#personal #hello strong{font:700 23px var(--serif)}
+#hello .art{width:42px}#hello span{font:18px KaiTi,serif;color:#67604c;margin-left:8px}
+#personal#personal :is(.spread,.lower){display:grid;grid-template-columns:1.85fr 1fr;gap:34px}
+#personal#personal h1{font:700 clamp(32px,3vw,44px)/1.2 var(--serif);margin:0 0 26px;letter-spacing:-1px}
+#personal#personal h2{font:700 24px var(--serif);margin:0}
+#personal#personal .knobs label{font-size:13px;color:#595e48;display:block}
+#personal#personal select{display:block;width:125px;background:transparent;color:#22271c;font-size:17px;font-weight:bold;border:0;border-bottom:1px solid #a7ad92;height:42px;cursor:pointer}
+#personal#personal #details{font-size:14px;color:#545e44;margin:3px 0 15px}
+#personal#personal :is(#suggest,#openRecord){background:#455934;color:white;font-size:16px;font-weight:bold;border-radius:8px;padding:0 19px;min-height:47px}
+#personal#personal :is(#shuffle,#scan){font-weight:600}
+#personal#personal #shuffle{padding:0 7px}
+#personal#personal .line{justify-content:space-between}
+#personal#personal small{display:block;color:var(--soft);font-size:13px}
+#personal#personal .numbers{display:flex;justify-content:space-between;border-block:1px dashed #cfc6aa;margin:20px 0 14px;padding:18px 0}
+#personal#personal .numbers strong{display:block;font:600 32px/1.2 Georgia;margin-bottom:4px}
+#personal#personal p{font-size:14px;line-height:1.7;margin:0;color:#625d4e}
+#personal#personal #today button{font-weight:bold;color:#4e5c34;font-size:14px}
+#personal#personal .lower{margin:38px 0 0;padding-top:30px;border-top:1px solid var(--rule)}
+#personal#personal #browse{margin-left:auto;font-weight:600;color:var(--olive)}
+#personal#personal #quickMenu{display:grid;grid-template-columns:repeat(6,1fr);margin-top:22px;gap:6px}
+#personal#personal #quickMenu button{flex-direction:column;gap:4px;padding:6px 0;border-radius:10px}
+#personal#personal #quickMenu button:hover{background:#f3efe3}
+#personal#personal #quickMenu strong{font:700 17px var(--serif)}
+#personal#personal #quickMenu svg{width:56px;height:56px;padding:8px;background:#e7ebdb;color:#4c603e;border-radius:47% 53% 48% 52%;margin-bottom:5px}
+#personal#personal #quickMenu button:nth-child(3n+1) svg{background:#f3e1d3;color:#994f33}
+#personal#personal #quickMenu button:nth-child(3n) svg{background:#f1e7c7;color:#80602b}
+#personal#personal #rec{margin-top:22px;padding:20px 0;border-top:1px solid var(--rule)}
+#personal#personal #recList{display:grid;grid-template-columns:1fr 1fr;column-gap:26px}
+#personal#personal .choice{border-bottom:1px solid var(--rule);padding:12px 0}
+#personal#personal .choice div{margin-right:auto}
+#personal#personal .choice button:last-child{color:var(--olive);font-weight:bold}
+@media(max-width:1080px){body[data-page] .main-nav{gap:15px}body[data-page] .main-nav button{font-size:14px}body[data-page] .nav-symbol{display:none}
+#personal#personal :is(.spread,.lower){grid-template-columns:1.6fr 1fr;gap:18px}
+}
+@media(max-width:900px){
+#personal#personal select{width:107px}
+#personal#personal #quickMenu{grid-template-columns:repeat(3,1fr)}#personal#personal #openRecord{padding:0 9px}body[data-page] .app-header{gap:12px}body[data-page] .brand b{font-size:19px}}
+@media(max-width:767px){
+body[data-page] .main-nav{position:fixed;inset:auto 0 0;transform:none;width:100%;background:#fffdf6;gap:0;height:calc(68px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);border-top:1px solid var(--rule);z-index:8}
+body[data-page] .main-nav button{flex:1;font-size:12px;gap:4px}body[data-page] .main-nav .active{border:none}body[data-page] .nav-symbol{display:block}
+body[data-page] .app-header{height:64px;gap:12px}body[data-page] #account,body[data-page] #globalHelp{font-size:12px}body #account:before{display:none}
+body[data-page] main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+#personal#personal #hello{gap:6px;margin:18px 0 14px}#hello .art{width:30px}#personal#personal #hello strong{font-size:17px}#hello span{font-size:14px;margin:0 0 0 auto}
+#personal#personal :is(.spread,.lower,#recList){grid-template-columns:1fr;gap:20px}
+#personal#personal h1{font-size:27px;margin-bottom:16px}
+#personal#personal .knobs{gap:10px}#personal#personal select{width:82px;font-size:14px;height:38px}
+#personal#personal #details{margin:0 0 5px;font-size:13px}
+#personal#personal .cmd{width:100%;gap:8px}#personal#personal .cmd button{flex:1;font-size:14px;padding:0 4px;min-height:44px}
+#personal#personal h2{font-size:20px}#personal#personal .numbers{margin:12px 0 10px;padding:11px 0}
+#personal#personal .numbers strong{font-size:25px}#personal#personal small,#personal#personal p{font-size:12px}
+#personal#personal .lower{padding-top:14px;margin-top:20px;gap:12px}#personal#personal .line{gap:8px}#personal#personal #browse{font-size:14px;gap:4px}
+#personal#personal #quickMenu{margin-top:8px}#personal#personal #quickMenu button{display:grid;grid-template-columns:43px auto;gap:0 6px}#personal#personal #quickMenu svg{grid-row:span 2;width:42px;height:42px;padding:6px;margin:0}#personal#personal #quickMenu strong{font-size:15px}
+}
+@media(max-width:375px){#hello span{font-size:12px}
+#personal#personal .knobs select{width:76px}}
+@media(max-width:767px){
+#personal#personal #dishCount{margin-left:auto}
+#personal#personal #details{max-width:56%;text-align:left}
+}
+body[data-page] main #health.guest-mode[hidden]{display:none!important}
+/* Recommendation workspace */
+body[data-page=personal]{--bg:#fbf9f2;background:var(--bg)}
+#personal#personal .focus{display:grid;grid-template-columns:47% 53%;grid-template-rows:1fr auto auto 1fr;align-items:center;padding:52px 4% 54px 6%;gap:0;min-height:480px}
+#personal#personal #hello{align-self:end;margin:0 0 14px;gap:11px}
+#personal#personal #hello strong{font:700 21px var(--serif)}
+#personal#personal h1{width:min(88%,388px);position:relative;margin:0 0 0 -5px;line-height:0}
+#personal#personal h1 img{width:100%;position:relative}
+.swash{position:absolute;left:12%;width:88%;bottom:10%;transform:rotate(-2deg)}
+#personal#personal .focus p{margin:14px 0 36px;font:21px/1.6 KaiTi,serif;color:#534f3f}
+#personal#personal #noodles{position:relative;grid-column:2;grid-row:1/5;display:block;width:100%;min-width:0}
+#personal#personal #noodles img{width:92%;display:block;filter:saturate(.72)}
+#noodles span{position:absolute;bottom:0;right:-2%;transform:rotate(-5deg);font:18px KaiTi,serif;color:#514a38}
+#noodles span svg{position:absolute;width:47px;bottom:125%;right:17%}
+#personal#personal .cmd{gap:30px;align-self:start}
+#personal#personal #suggest,#personal#personal #findDish{min-height:50px;background:#465a36;color:white;padding:0 25px;font-weight:700;gap:18px;border-radius:8px}
+#personal#personal #today{position:relative}
+#personal#personal #today::after{content:'';display:block;position:absolute;left:107%;top:0;height:96%;border-right:1px solid var(--rule)}
+#personal#personal #today .line{min-height:44px}
+#personal#personal .numbers{border:0;margin:16px 0;padding:6px 0;justify-content:start;gap:16%}
+#personal#personal .numbers strong{font-size:35px;color:var(--olive)}
+#personal#personal #today p{font-size:14px}
+#personal#personal #quickMenu{gap:12px;margin-top:26px}
+#personal#personal #quickMenu button{gap:8px}
+#personal#personal #quickMenu svg{width:58px;height:58px}
+#personal#personal #all small{color:var(--olive);font-size:15px}
+#personal#personal #board{margin:42px 0;display:grid;grid-template-columns:31% 1fr;gap:6%;min-height:390px}
+#personal#personal .setup{background:#eeefdf;border-radius:14px;padding:24px 9%;display:flex;flex-direction:column;align-items:start;gap:16px}
+#personal#personal .knobs{width:100%}
+#personal#personal .knobs label{flex:1;min-width:0}
+#personal#personal select{width:100%}
+#personal#personal #rec{margin:0;padding:0;border:none}
+#personal#personal #recList{display:grid;grid-template-columns:1fr;gap:0}
+#personal#personal .choice{padding:11px 0}
+#personal#personal .choice b{display:block;margin-bottom:5px}
+#personal#personal #recList>p{margin:34px 0}
+#personal#personal #recHead:focus{outline:none}
+#personal#personal #board #details{max-width:100%;margin:0}
+#personal#personal #findDish{width:100%;margin-top:auto}
+#personal#personal #backHome{color:#635c4a}
+@media(max-width:1060px){
+#personal#personal .focus{padding-inline:3%;min-height:430px}
+#personal#personal .numbers{gap:9%}
+#personal#personal .cmd{gap:9px}
+#personal#personal #quickMenu{grid-template-columns:repeat(3,1fr);margin-top:10px;gap:8px}
+#personal#personal #quickMenu button{display:grid;grid-template-columns:48px 1fr;gap:2px}
+#personal#personal #quickMenu svg{grid-row:span 2;width:46px;height:46px;margin:0}
+#personal#personal #board{grid-template-columns:36% 1fr;gap:4%}
+#noodles span{bottom:-9%;font-size:16px}
+}
+@media(max-width:767px){
+#personal#personal .focus{display:flex;flex-direction:column;align-items:center;min-height:0;padding:26px 0 29px}
+#personal#personal #hello{align-self:center;gap:7px;margin-bottom:8px}
+#personal#personal #hello strong{font-size:16px}
+#personal#personal h1{width:clamp(190px,56vw,270px)}
+#personal#personal .focus p{margin:6px 0 14px;font-size:16px}
+#personal#personal #noodles{width:min(100%,380px)}
+#personal#personal #noodles img{width:78%;margin-left:6%}
+#noodles span{font-size:14px;bottom:-5%;right:1%}
+#noodles span svg{width:30px}
+#personal#personal .cmd{width:min(100%,400px);margin-top:30px;align-self:center;gap:14px}
+#personal#personal .cmd #suggest,#personal#personal .cmd #shuffle{flex:1;gap:8px;min-height:46px;padding:0 5px;font-size:15px}
+#personal#personal .cmd #shuffle{border:1px solid #a39f8e;border-radius:8px}
+#personal#personal .numbers{justify-content:space-between;margin:12px 0 15px}
+#personal#personal .numbers strong{font-size:30px}
+#personal#personal #today::after{display:none}
+#personal#personal #today p{font-size:13px}
+#personal#personal .library{margin-top:21px;border-top:1px solid var(--rule);padding-top:20px}
+#personal#personal #board{margin:16px 0 26px;display:block}
+#personal#personal .setup{padding:12px 19px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#personal#personal .setup h2{grid-row:1;grid-column:1/3}
+#personal#personal .setup #backHome{grid-row:1;grid-column:2;justify-self:end;font-size:13px}
+#personal#personal .setup .knobs{grid-column:1/3}
+#personal#personal #findDish{padding:0 4px;min-height:44px;margin:0}
+#personal#personal #rec{margin-top:20px}
+#personal#personal .choice button{font-size:14px}
+}
+@media(max-width:370px){
+#personal#personal .setup h2{font-size:18px}}
+#personal#personal #today::after{width:0;right:auto;background:none;box-shadow:none;border-radius:0;transform:none}
+#personal#personal #board #findDish{margin-top:10px}
+#personal#personal #board #details{margin:0}
+#personal#personal .setup{align-self:start}
+#personal#personal .setup #backHome{font-size:14px}
+#personal#personal .numbers div{white-space:nowrap}
+@media(max-width:767px){
+#personal#personal #board #findDish{margin:0}
+#personal#personal .setup #backHome{font-size:13px}
+}
+@media(max-width:767px){#personal#personal #setupTitle{justify-self:start;width:max-content}#personal#personal #backHome{z-index:1}}
+body[data-page=personal] .main-nav .active{position:relative;border:0}
+body[data-page=personal] .main-nav .active:after{content:"";position:absolute;inset:auto 4% 0;height:5px;background:#879568;clip-path:polygon(0 40%,74% 0,100% 24%,93% 66%,4% 100%)}
+@media(min-width:768px){
+#personal#personal .focus{padding-block:38px 44px;min-height:390px}
+#personal#personal #noodles{width:90%;justify-self:center}
+#personal#personal h1{max-width:350px}
+#personal#personal #suggest{min-height:48px;padding:0 24px;font-size:16px}
+#personal#personal .focus p{margin-bottom:26px}
+}
+#personal#personal .ribbon{display:grid;grid-template-columns:42% 29% 29%;background:#ecefdf;padding:25px 0;border-radius:12px}
+#personal#personal .summary{display:flex;align-items:center;padding:0 7%;gap:9px}
+#personal#personal #today{flex:auto}
+#personal#personal #today:after{display:none}
+#personal#personal .ribbon>button,#personal#personal #today button{font:700 18px var(--serif);color:var(--ink);gap:16px;text-align:left;justify-content:start}
+#personal#personal .ribbon>button{padding:0 13%;border-left:1px solid #cdd2bd}
+#personal#personal .ribbon>button span:last-child{margin-left:auto;font:23px Georgia;color:var(--olive)}
+#personal#personal .ribbon .art{width:57px;flex:none}
+#personal#personal .ribbon h2{font:700 18px var(--serif);margin:0}
+#personal#personal .ribbon small,#personal#personal .numbers{display:block;font:13px/1.45 var(--sans);color:#58594b;margin:6px 0 0;padding:0;white-space:nowrap}
+#personal#personal .numbers strong{display:inline;font:inherit;color:inherit}
+#personal#personal .meter{height:4px;background:#d8dfc6;margin-top:6px;border-radius:5px}
+#personal#personal .meter div{height:100%;background:#849766;border-radius:inherit}
+#personal#personal .summary #openRecord{font:600 14px var(--sans);background:none;color:var(--olive);border:1px solid #758565;min-height:44px;padding:0 12px;gap:3px;white-space:nowrap}
+#personal#personal #scan{width:44px;flex:none}
+#personal#personal #scan .art{width:36px}
+#personal#personal .summary #openRecord:hover{background:#dce4cd}
+#personal#personal .library{margin-top:37px}
+#personal#personal .library h2{font-size:26px}
+#personal#personal #browse{margin:0;color:#5b594c;font-weight:400;font-size:14px;padding:0 8px}
+#personal#personal #all{margin-left:auto;color:var(--olive)}
+#personal#personal #quickMenu{margin-top:18px}
+#personal#personal #quickMenu button{display:grid;grid-template-columns:auto auto;gap:2px 12px;text-align:left}
+#personal#personal #quickMenu svg{grid-row:span 2;margin:0;width:49px;height:49px}
+#personal#personal #quickMenu strong{font-size:16px}
+@media(max-width:1080px){
+#personal#personal .ribbon{grid-template-columns:46% 27% 27%}
+#personal#personal .summary{padding:0 4%;gap:4px}
+#personal#personal .ribbon>button{padding:0 7%}
+#personal#personal .ribbon>button,#personal#personal #today button{gap:9px}
+#personal#personal .ribbon .art{width:43px}
+#personal#personal .summary #openRecord{padding:0 7px}
+#personal#personal .ribbon small,#personal#personal .numbers{font-size:12px}
+}
+@media(max-width:950px){
+#personal#personal .ribbon{grid-template-columns:1fr 1fr;padding:0 5% 17px}
+#personal#personal .summary{grid-column:span 2;padding:14px 0;border-bottom:1px solid #cdd2bd;margin-bottom:14px}
+#personal#personal .ribbon>button{padding:0 0 0 7%}
+#personal#personal .ribbon #combo{border:0;padding:0 7% 0 0}
+#personal#personal .ribbon h2,#personal#personal .ribbon>button{font-size:16px}
+#personal#personal .ribbon small,#personal#personal .numbers{margin-top:3px}
+#personal#personal .meter{margin-top:4px;height:3px}
+}
+@media(max-width:767px){
+#personal#personal .focus{padding:19px 0 22px}
+#personal#personal #noodles{max-width:330px}
+#personal#personal .cmd{margin-top:24px}
+#personal#personal .library{margin-top:21px;border:0;padding:0}
+#personal#personal .library h2{font-size:21px}
+#personal#personal #browse{width:44px}
+#personal#personal #browse span,#personal#personal .ribbon>button span:last-child{display:none}
+#personal#personal #all small{font-size:14px}
+#personal#personal #quickMenu{gap:14px 6px;margin-top:10px}
+#personal#personal #quickMenu button{gap:1px 7px}
+#personal#personal #quickMenu svg{width:40px;height:40px}
+#personal#personal #quickMenu strong{font-size:15px}
+#personal#personal .ribbon .art{width:39px}
+#personal#personal #scan .art{width:31px}
+#personal#personal .ribbon{padding-inline:4%}
+}
+@media(max-width:380px){
+#personal#personal .ribbon .art{width:33px}
+#personal#personal .ribbon>button,#personal#personal #today button{gap:5px}
+#personal#personal .summary #openRecord{padding:0 5px;font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+#personal#personal .ribbon .art{transition:transform .18s}
+#personal#personal .ribbon button:hover .art{transform:rotate(-6deg)}
+}
+#personal#personal .ribbon h2 span{display:inline-block;margin-left:12px;font:500 13px var(--sans);color:var(--olive)}
+@media(min-width:1100px){
+#personal#personal .focus{padding-block:54px 60px}
+#personal#personal .focus p{margin:20px 0 35px}
+#personal#personal #hello{margin-bottom:22px}
+#personal#personal .library{margin-top:43px}
+}
+@media(max-width:767px){
+body[data-page=personal] .main-nav .active:after{inset:auto 30% -4px;height:3px}
+#personal#personal .ribbon h2 span{font-size:12px}
+}
+body[data-page]{background:#fbf9f2}
+body[data-page] .main-nav .active{border-color:#889964}
+body[data-page] :is(#group,#health){padding:0 0 45px;margin:0;display:block;color:#302f26;background:none}
+body[data-page] :is(#group,#health)[hidden],body[data-page] [hidden],#health.guest-mode>#healthGuest~*{display:none!important}
+#health#health .corehead,#group#group .corehead{display:flex;align-items:center;justify-content:space-between}
+#health#health .corehead h1,#group#group .corehead h1{display:flex;align-items:center;gap:16px;font:700 35px var(--serif);margin:0;color:inherit;letter-spacing:1px}
+.corehead .art{width:74px}#health#health{--green:#475f38;--faint:#eeefdf;--muted:#686455}#health#health :where(h2,h3,.hero,[id=summary],[id=summary]>*,.chart,.charts,[id=analysis],.switches,.health-actions,button){all:revert;box-sizing:border-box;font-family:inherit;color:inherit}
+#health#health h2{font:700 23px var(--serif);margin:32px 0 18px}
+#health#health h3{font:700 20px var(--serif);margin:0 0 12px}
+#health#health button,#group#group .group-lobby>.quiet{font:600 14px var(--sans);padding:0 16px;min-height:44px;border:1px solid #909981;color:var(--olive);border-radius:7px;background:none;cursor:pointer}
+#health#health button.primary{background:var(--olive);color:white;border-color:var(--olive)}
+#health#health button:hover{box-shadow:inset 0 0 0 1px #84946c}
+#health#health #security,#health#health #records button{border:none;padding-inline:8px}
+#health#health .health-actions,#health#health .switches{display:flex;align-items:center;gap:12px}
+#health#health .switches{margin:22px 0}
+#health#health #day{width:auto;min-height:44px;border:1px solid var(--rule);background:transparent;color:inherit;padding:0 10px;font:15px var(--sans);border-radius:6px}
+#health#health .spreadHealth{display:grid;grid-template-columns:35% 1fr;gap:6%;align-items:center}
+#health#health .hero{background:#ecefdf;padding:32px;border-radius:12px}
+#health#health #summary{display:flex;flex-direction:column;gap:10px;font-size:15px}
+#health#health #summary strong{font-size:18px;color:var(--olive);order:1}
+#health#health #summary em{font:700 48px Georgia}
+#health#health #summary .refLabel{order:2}
+#health#health #summary progress{order:3;width:100%;height:10px;accent-color:var(--olive)}
+#health#health #summary :is(p,small){order:4;margin:0;color:#645e50;font-size:13px}
+#health#health #summary b{font:700 20px var(--serif)}
+#health#health .trend-area{height:145px}
+#health#health .trend-bar{background:#a6b28c;border-radius:5px 5px 0 0}
+#health#health .trend-day:last-child .trend-bar{background:#50683f}
+#health#health .trend-bar span{background:#fbf9f2;color:#394b30;font-size:12px}
+#health#health #analysisTitle{border-top:1px solid var(--rule);padding-top:26px}
+#health#health #analysis .charts{display:grid;grid-template-columns:1fr 1fr;gap:6%}
+#health#health #analysis .chart{padding:10px 0}
+#health#health .macro{display:grid;grid-template-columns:65px 1fr;gap:2px 10px;margin:10px 0;color:#3e5036;font-size:15px}
+#health#health .macro-range{grid-column:2;font:13px/1.6 var(--sans);color:#6b6453}
+#health#health .suggestions{background:none;padding:12px 0;list-style:none;color:var(--olive);font-size:14px}
+#health#health details:is(.goalbox,.nutrition-references){border:0;border-top:1px solid var(--rule);background:none;padding:0;margin:0;border-radius:0}
+#health#health details summary{padding:15px 0;color:var(--olive);font:600 15px var(--sans);cursor:pointer}
+#health#health #records{display:block}
+#health#health #records article{display:flex;align-items:center;gap:16px;border:none;border-bottom:1px solid var(--rule);border-radius:0;padding:10px 0;background:none;box-shadow:none}
+#health#health #records small{margin-right:auto}
+#health#health #records button:last-child{color:#99513c}
+#personal#personal #board{margin:52px 0;grid-template-columns:32% 1fr;gap:7%}
+#personal#personal .setup .art{width:80px}
+#personal#personal .setup{padding:25px 9% 32px}
+#personal#personal #setupTitle,#personal#personal #recHead{font:700 26px var(--serif)}
+#personal#personal #recList{counter-reset:rec;margin-top:14px}
+#personal#personal #recList .choice{padding:18px 0;counter-increment:rec;gap:20px}
+#personal#personal #recList .choice:before{content:counter(rec,decimal-leading-zero);font:italic 21px Georgia;color:#798865;width:38px}
+#personal#personal .choice b{font:700 20px var(--serif)}
+#personal#personal .choice .ingredients{display:block;color:#675f50;font-size:13px;margin-top:4px}
+#personal#personal .choice button:last-child{padding:0 15px;border-radius:7px;border:1px solid #8d997a}
+#personal#personal .choice button:last-child:hover{background:#ebefdc}
+@media(max-width:960px){
+#personal#personal #board{grid-template-columns:36% 1fr;gap:4%}
+#health#health .spreadHealth{grid-template-columns:39% 1fr;gap:4%}
+#health#health .hero{padding:20px}
+}
+@media(max-width:767px){
+#personal#personal #board{margin:18px 0}
+#personal#personal .setup{padding:12px 16px 18px}
+#personal#personal .setup .art{display:none}
+#personal#personal #setupTitle,#personal#personal #recHead{font-size:20px}
+#personal#personal #recList{margin-top:0}
+#personal#personal #recList .choice{gap:10px;padding:15px 0}
+#personal#personal #recList .choice:before{display:none}
+#personal#personal .choice b{font-size:17px}
+#personal#personal .choice button:last-child{padding:0 8px}
+#personal#personal .choice button{flex:none}
+#personal#personal .choice .ingredients{font-size:12px}
+#health#health .corehead h1,#group#group .corehead h1{font-size:24px;gap:7px}
+.corehead .art{width:44px}
+#health#health .health-actions{gap:0}
+#health#health button{font-size:13px;padding:0 9px}
+#health#health #security{font-size:12px;padding:0 6px}
+#health#health .switches{gap:6px;margin:14px 0}
+#health#health #day{margin-right:auto;min-width:0;font-size:13px;padding:0 5px}
+#health#health .spreadHealth,#health#health #analysis .charts{display:block}
+#health#health #summary{gap:6px}
+#health#health #summary em{font-size:36px}
+#health#health #summary b,#health#health h3{font-size:18px}
+#health#health .trend-chart{display:block;margin-top:22px}
+#health#health .trend-area{height:122px}
+#health#health .trend-labels small,#health#health .trend-bar span{font-size:10px}
+#health#health .macro{font-size:14px;grid-template-columns:50px 1fr}
+#health#health .macro-range{font-size:12px}
+#health#health #records article{display:grid;grid-template-columns:1fr auto auto;gap:0}
+#health#health #records small{grid-column:1/-1;grid-row:2}
+#health#health h2{font-size:20px;margin-bottom:8px}
+}
+#health#health #analysis .charts .chart{grid-column:auto}
+#health#health #analysis .charts .chart:last-child{border-left:1px solid var(--rule);padding-left:8%}
+#health#health #analysis .chart:first-child svg{height:auto}
+#health#health #summary progress{appearance:none;border:0;border-radius:8px;background:#d3dbc2}
+#health#health #summary progress::-webkit-progress-bar{background:#d3dbc2;border-radius:8px}
+#health#health #summary progress::-webkit-progress-value{background:#748a57;border-radius:8px}
+@media(max-width:767px){
+#health#health #analysis .charts .chart:last-child{border:0;padding-left:0}
+#health#health .corehead h1{font-size:21px}
+#health#health .health-actions button{padding:0 6px;font-size:12px}
+}
+/* Shared controls and dialog surfaces */
+:root{--sheet:#fbf9f2;--pine:#465936;--text:#302f26;--muted-ink:#655f52;--mist:#ecefdf;--stroke:#dad6c6;--problem:#8a3929;--display:STZhongsong,SimSun,serif;--unit:8px;--edge:8px}
+body[data-page]{--primary:var(--pine);--ink:var(--text);--line:var(--stroke);--green:var(--pine)}
+body[data-page] :is(a,button,input,textarea,summary,select):focus-visible{outline:3px solid #92651c!important;outline-offset:2px}
+body[data-page] button:disabled{cursor:not-allowed}
+body[data-page] dialog[open]{color:var(--text);background:var(--sheet);border:1px solid var(--stroke);border-radius:16px;padding:30px;width:min(548px,92vw);max-width:100vw;max-height:90dvh;box-shadow:0 12px 50px #2a26131a;overscroll-behavior:contain;scroll-padding:20px;line-height:1.65}
+body[data-page] dialog::backdrop{background:rgba(38,36,27,.36);backdrop-filter:none}
+body[data-page] dialog[open]:is(#menuDlg,#comboDlg,#manualDlg){width:min(1160px,94vw)}
+body[data-page] dialog[open]:is(#recordDlg,#resultDlg,#prefDlg){width:min(690px,94vw)}
+body[data-page] dialog[open] :is(h2,h3),body[data-page] #me h2,body[data-page] .group-lobby h2{color:var(--text);font:700 23px/1.4 var(--display);letter-spacing:0}
+body[data-page] dialog[open] h3{font-size:19px}
+body[data-page] dialog[open] .dlg-head{display:flex;align-items:center;gap:12px;background:var(--sheet);position:static;border-bottom:1px solid var(--stroke);margin:0 0 22px;padding:0 0 16px}
+body[data-page] dialog .dlg-head .art{width:48px;flex:none}
+body[data-page] dialog .dlg-head h2{margin:0 auto 0 0}
+body[data-page] :is(dialog,.group-lobby) :is(button,.path),body[data-page] #tourCard button{background:transparent;color:var(--pine);border:1px solid #929d82;border-radius:var(--edge);box-shadow:none;min-height:44px;padding:8px 14px;font:600 14px/1.4 var(--sans);transform:none;text-shadow:none}
+body[data-page] :is(dialog,.group-lobby) :is(button.primary,button.active,button[aria-pressed=true],button[aria-selected=true],#spin,#generate,#check,#save,#record,#nativeGo),body[data-page] #tourCard .primary{background:var(--pine);color:white;border-color:var(--pine)}
+body[data-page] dialog[open] button[data-close]{padding:5px 9px;min-width:44px;color:var(--pine);border:0;background:transparent}
+body[data-page] :is(dialog) button:not(.primary):not([aria-pressed=true]):hover{box-shadow:inset 0 0 0 1px #738861}
+body[data-page] :is(dialog,.group-lobby) :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%;max-width:100%;min-width:0;color:var(--text);border:1px solid #a4a08d;background:#fffef9;border-radius:7px;padding:10px 12px;font:15px/1.5 var(--sans);min-height:44px;box-shadow:none}
+body[data-page] :is(dialog,.group-lobby) label{font:600 14px/1.7 var(--sans);color:var(--text)}
+body[data-page] :is(dialog,.group-lobby) :is(p,small,.hint){color:var(--muted-ink);line-height:1.65}
+body[data-page] :is(dialog,.group-lobby) .state,body[data-page] .dlg-error,body[data-page] #personal .state{padding:13px 16px;background:#f5e5d9;border-left:3px solid var(--problem);color:var(--problem);font-size:14px}
+body[data-page] dialog .state.info{background:var(--mist);color:var(--pine);border-color:var(--pine)}
+body[data-page] dialog input[aria-invalid=true]{border:2px solid var(--problem)!important}
+body[data-page] dialog :disabled{opacity:.65}
+body[data-page] dialog :is(.dish-entry,.pref-group,.combo-plan,.nutrition-values,.photo-upload,.pref-options,.plan-card,.tabs,.dish-nutrition,.swap-panel,#comboFields,#manualTopics,#manualContent,#roomStats div){background:none;box-shadow:none;border:0;border-radius:0;padding:0}
+body[data-page] dialog .dish-entry{margin:0;padding:16px 0;border-bottom:1px solid var(--stroke);position:relative}
+body[data-page] dialog .dish-entry>.row{justify-content:space-between}
+body[data-page] dialog .dish-entry b{font:700 19px var(--display)}
+body[data-page] dialog .dish-entry .price{color:var(--pine);font-size:15px}
+body[data-page] dialog .dish-entry :is(small,p){font-size:14px;margin:5px 0}
+body[data-page] dialog .dish-entry summary{font-size:14px;padding:9px 0;color:var(--pine);cursor:pointer}
+body[data-page] dialog .dish-entry .dish-actions{margin-top:5px;gap:10px}
+body[data-page] dialog .pref-group{margin-bottom:16px}
+body[data-page] dialog .pref-option{border:0;border-radius:4px;min-height:42px;padding:6px 11px}
+body[data-page] dialog .photo-upload{background:#eff0e4;border:1px dashed #959c84;padding:16px}
+body[data-page] dialog :is(.tabs,.pref-options){display:flex;gap:7px;flex-wrap:wrap}
+body[data-page] #menuDlg .shelf,body[data-page] .comboBox{display:grid;grid-template-columns:30% 1fr;gap:18px 5%;align-items:start}
+body[data-page] #menuDlg #filters,body[data-page] #menuDlg #menuList,body[data-page] #menuDlg #filters .row:first-child{display:block;background:none;padding:0;border:0}
+body[data-page] #menuDlg #filters .row,body[data-page] #comboDlg #comboFields .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+body[data-page] #menuDlg #filters label{display:block;margin:0 0 12px;min-width:0}
+body[data-page] #menuDlg #filters label>*{display:block;margin-top:4px}
+body[data-page] .filterSide,body[data-page] .comboSide{background:var(--mist);padding:22px;border-radius:10px;position:sticky;top:0}
+body[data-page] .filterSide h3{margin:0 0 16px}
+body[data-page] .pager{display:flex;align-items:center;justify-content:center;gap:15px;grid-column:2}
+body[data-page] #menuDlg .dish-entry{padding-right:148px;min-height:161px}
+body[data-page] #menuDlg .dish-actions{position:absolute;top:14px;right:2px;display:grid;width:128px}
+body[data-page] #comboDlg #sets:not(:has(*)):before{content:'选好条件后，在这里查看每套菜的价格和余额。';display:block;padding:65px 12%;color:var(--muted-ink)}
+body[data-page] #comboDlg #sets{display:block}
+body[data-page] #comboDlg #sets>div>article{border-top:2px solid #95a285;margin:0 0 24px;padding:18px 0;border-radius:0;box-shadow:none;background:none}
+body[data-page] #comboDlg #generate{width:100%;margin-top:14px}
+body[data-page] #roomManageActions .path,body[data-page] #myRooms .path{display:block;text-decoration:none;margin:8px 0}
+body[data-page] #manualTopics{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:20px}
+body[data-page] #manualContent{border-top:1px solid var(--stroke);margin:16px 0;padding-top:16px}
+body[data-page] #tourCard{background:var(--sheet);color:var(--text);border-radius:12px}
+body[data-page] #roomStats{background:var(--mist);padding:20px;border-radius:9px}
+body[data-page] #me{padding:20px 3%;background:none}
+body[data-page] #me .page-heading{display:flex;align-items:center;justify-content:space-between;background:var(--mist);padding:30px 4%;border:none;box-shadow:none;border-radius:11px}
+body[data-page] #me .who{display:flex;gap:20px;align-items:center}
+body[data-page] #me .who .art{width:88px}
+body[data-page] #me .page-heading h1{font:700 32px var(--display);margin:7px 0 0;color:var(--text)}
+body[data-page] #me .page-heading p{font:20px KaiTi,serif;color:var(--muted-ink);margin:0}
+body[data-page] #me #meContent{display:grid;grid-template-columns:1fr 1fr;gap:9%;margin:42px 3%}
+body[data-page] #me #meContent button{display:grid;grid-template-columns:1fr 30px;grid-template-rows:auto auto;min-height:105px;gap:4px 16px;text-align:left;align-content:center;align-items:center;padding:14px 0;margin:0;width:100%;border:0;border-bottom:1px solid var(--stroke);background:none;color:var(--text);border-radius:0;box-shadow:none;transform:none}
+body[data-page] #me #meContent .accountList:first-child button{grid-template-columns:64px 1fr 30px}
+body[data-page] #me #meContent button:before,body[data-page] #me #meContent button:after{display:none}
+body[data-page] #me #meContent button span{font:700 19px var(--display)}
+body[data-page] #me #meContent button:hover span{text-decoration:underline}
+body[data-page] #me #meContent i{grid-column:-2;grid-row:1/3;justify-self:end;font:24px Georgia}
+body[data-page] #me #meContent small{font:14px var(--sans);color:var(--muted-ink)}
+body[data-page] #me #meContent .art{grid-row:1/3;width:58px}
+body[data-page] .group-lobby :is(.lobby-card,.room-panel,.group-heading){background:none;box-shadow:none;border:0;border-top:1px solid var(--stroke);border-radius:0}
+body[data-page] .group-lobby .join-card{background:var(--mist);border-radius:10px;border:0}
+body[data-page] .group-lobby .feature-pill{display:none}
+@media(max-width:850px){
+body[data-page] #menuDlg .shelf,body[data-page] .comboBox{display:block}
+body[data-page] .filterSide,body[data-page] .comboSide{position:static;padding:14px}
+body[data-page] #menuDlg #filters .row:first-child{display:grid}
+body[data-page] #menuDlg #filters .row{margin:0}
+body[data-page] #menuDlg #filters label{margin-bottom:6px;font-size:12px}
+body[data-page] #menuDlg .dish-entry{padding-right:0}
+body[data-page] #menuDlg .dish-actions{position:static;display:flex;width:100%}
+body[data-page] #me{padding:0}
+body[data-page] #me .page-heading{display:block;padding:18px}
+body[data-page] #me .who .art{width:57px}
+body[data-page] #me .page-heading h1{font-size:23px}
+body[data-page] #me .page-heading p{font-size:16px;margin:15px 0 0}
+body[data-page] #me #meContent{display:block;margin:25px 0}
+body[data-page] #me #meContent button{min-height:80px}
+body[data-page] #me #meContent .accountList:first-child button{grid-template-columns:45px 1fr 20px}
+body[data-page] #me #meContent .art{width:43px}
+body[data-page] #me #meContent button span{font-size:17px}
+body[data-page] #me #meContent small{font-size:13px}
+body[data-page] #me h2{font-size:20px;margin:25px 0 5px}
+}
+@media(max-width:767px){
+body[data-page] dialog[open],body[data-page] dialog.sheet[open]{padding:20px 18px 24px;width:min(100%,550px);max-height:94dvh;margin:auto auto 0;border-radius:17px 17px 0 0}
+body[data-page] dialog[open]:is(#menuDlg,#comboDlg,#manualDlg,#recordDlg,#resultDlg,#prefDlg){width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+body[data-page] dialog[open] .dlg-head{position:sticky;top:-20px;z-index:4;padding:12px 0;margin-top:-20px;margin-bottom:14px}
+body[data-page] dialog[open] .dlg-head .art{width:38px}
+body[data-page] dialog[open] h2{font-size:20px}
+body[data-page] dialog[open] button{font-size:14px;padding:7px 10px}
+body[data-page] #manualTopics{gap:4px}
+body[data-page] dialog .dish-entry .dish-actions{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:no-preference){body[data-page] dialog[open]{animation:arrive .16s ease-out} @keyframes arrive{from{opacity:.45;translate:0 7px}}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+body[data-page] dialog[open] .password-field button.password-toggle{transform:translateY(-50%);border:0;background:none;color:var(--pine);min-height:38px;min-width:38px;padding:6px;display:grid;place-items:center}
+body[data-page] dialog[open] .password-toggle svg{width:19px;height:19px}
+body[data-page] dialog[open] .password-field input{padding-right:46px}
+body[data-page] dialog[open] .password-toggle[aria-pressed=true] svg{opacity:.6}
+body[data-page] dialog[open] .pref-option{border-radius:5px;min-height:44px}
+body[data-page] #menuDlg[open] #menuList .dish-entry{border-radius:0;border-bottom:1px solid var(--stroke);box-shadow:none;margin:0 0 8px;padding-block:16px}
+body[data-page] #menuDlg[open] #menuList .dish-entry .dish-actions{margin:0}
+body[data-page] #menuDlg[open] #menuList .dish-entry .dish-nutrition{min-height:0}
+body[data-page] #comboDlg #sets>div{display:block}
+body[data-page] #comboDlg #sets>div>article .totals{background:var(--mist);color:var(--pine)}
+body[data-page] #comboDlg #sets>div>article{box-shadow:none!important}
+body[data-page] #menuDlg[open] .shelf .filterSide{align-self:start}
+body[data-page] #menuDlg[open] .dish-entry>.row{justify-content:space-between}
+body[data-page] #menuDlg[open] #menuList .dish-entry .price{position:static}
+body[data-page] #menuDlg[open] #menuList .dish-entry>.row{display:flex;justify-content:space-between;flex-wrap:wrap}
+body[data-page] #health.guest-mode #healthGuest,body[data-page] #me #meGuest{background:var(--mist);border:0;box-shadow:none;border-radius:10px}
+body[data-page] #health.guest-mode #healthGuest .primary,body[data-page] #me #meGuest .primary{background:var(--pine);box-shadow:none}
+body[data-page] dialog[open] #roomManageActions .path{display:block}
+@media(max-width:767px){
+ body[data-page] #menuDlg[open] #menuList .dish-entry .dish-actions{gap:12px;padding:0;margin-top:8px}
+}
+body[data-page] #me #meContent{max-width:none}
+body[data-page] dialog[open] .password-field{display:grid;align-items:center;margin:5px 0}
+body[data-page] dialog[open] .password-field>input{margin:0!important;grid-area:1/1}
+body[data-page] dialog[open] .password-field button.password-toggle{grid-area:1/1;position:static;transform:none!important;justify-self:end;margin:0 4px 0 0!important;box-shadow:none;z-index:1;height:42px;width:42px;border:none!important;padding:0;background:none!important}
+body[data-page] #wheel path:nth-of-type(4n+1){fill:#e8c99a}
+body[data-page] #wheel path:nth-of-type(4n+2){fill:#b8c9a2}
+body[data-page] #wheel path:nth-of-type(4n+3){fill:#e7b69c}
+body[data-page] #wheel path:nth-of-type(4n){fill:#d3dfcb}
+
+/* Live names, guidance and record provenance */
+body[data-page] #account{max-width:min(18vw,185px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-page] #globalHelp{white-space:nowrap}
+#personal#personal #welcome,#me #profileGreeting{overflow-wrap:anywhere}
+#personal#personal #noodles:disabled{opacity:1;cursor:default}
+#personal#personal #bowlLabel{font-weight:400}
+#personal#personal .summary{gap:12px}
+#personal#personal #today{min-width:0}
+#personal#personal #today button{margin:0;max-width:100%}
+#personal#personal #today .numbers{white-space:normal;font:13px/1.45 var(--sans)}
+#personal#personal .todayMore,#personal#personal .todayMore summary{background:none;box-shadow:none;border:0;border-radius:0;margin:0;padding:0;position:static;color:#5d604d;font:13px/1.6 var(--sans)}
+#personal#personal .todayMore summary{cursor:pointer;min-height:24px;padding-top:3px}
+#personal#personal .todayMore summary:hover{text-decoration:underline}
+#personal#personal .todayMore[open] small{white-space:normal;line-height:1.7}
+#personal#personal #recNotice{color:var(--olive);font-size:14px;line-height:1.6}
+#personal#personal #recNotice button{color:var(--olive);text-decoration:underline;text-underline-offset:4px}
+#personal#personal .setup label{min-width:0}
+#personal#personal .setup #details{max-width:100%;text-align:left}
+#personal#personal .choice>div{min-width:0;overflow-wrap:anywhere}
+#personal#personal .choice button{flex-shrink:0}
+#personal#personal #board:not([hidden])~:is(.ribbon,.library){display:none}
+#personal#personal .library{padding-bottom:32px}
+#health#health{padding-top:30px}
+#health#health #trend{min-width:0}
+#health#health #records article{display:grid;grid-template-columns:minmax(140px,1fr) minmax(160px,2fr) auto auto;gap:4px 14px}
+#health#health #records article small{grid-column:2;grid-row:1;margin:0;white-space:normal}
+#health#health #records article .source{grid-row:2;font-size:12px;overflow-wrap:anywhere}
+#health#health #records article button{grid-row:1;grid-column:3}
+#health#health #records article button:last-child{grid-column:4}
+#health#health #analysis .nutrition-overview{background:none;border-block:1px solid var(--stroke);border-radius:0;padding:18px 0;margin:18px 0;display:flex;flex-wrap:wrap;gap:12px 36px}
+#health#health #analysis .nutrition-overview div{padding:0;box-shadow:none;background:none}
+#health#health #analysis .nutrition-overview strong{font:700 17px var(--serif)}
+#health#health #analysis .findings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px 24px}
+#health#health #analysis .finding{background:none;color:#514f41;font-size:14px;border:0;border-left:3px solid #9aa880;border-radius:0;padding:3px 10px}
+#health#health #analysis .level-warn{border-color:#bd864f}
+#health#health #analysis .suggestions{list-style:disc;padding-left:18px;line-height:1.75}
+#health#health #analysis .source{display:block;margin-bottom:12px}
+#health#health .nutrition-settings{border:0;background:var(--mist);box-shadow:none}
+#menuList{scroll-margin-top:85px}
+body[data-page] #menuDlg .dish-entry:has(.dish-actions button:nth-child(3)){min-height:206px}
+body[data-page] .app-header .brand{flex-shrink:0}
+body[data-page] .main-nav .active{border-color:#819463}
+body[data-page] .main-nav button{white-space:nowrap}
+/* Shared room: one live roster, then the current task and its supporting controls. */
+body[data-page] #group{padding-top:22px;min-width:0}
+#group:has(#roomWorkspace:not([hidden])) :is(.group-heading,#myRoomsPanel){display:none}
+#group .room-topbar{padding:10px 0 16px;box-shadow:none;background:none;border:0;align-items:center;gap:18px}
+#group #activeRoomName,#group .group-heading h1{font:700 32px var(--serif);color:var(--text);overflow-wrap:anywhere}
+#group .group-heading{border:none}
+#group .room-tools{gap:4px 10px;max-width:52%}
+#group .room-tools button,#group button.text-button{border:none;box-shadow:none;font-size:14px;min-height:44px;padding:6px 9px}
+#group .room-tools button:hover,#group button.text-button:hover{text-decoration:underline}
+#group button.danger-action{color:var(--problem)}
+#group #info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin:0 0 20px;gap:10px 20px;background:var(--mist);padding:18px 3%;border-radius:10px}
+#group #info .member-progress{grid-column:1/-1;display:flex;justify-content:space-between;font-size:13px;color:var(--muted-ink)}
+#group #info .progress-track{display:none}
+#group #info .member-row{display:flex;gap:10px;align-items:center;min-width:0;background:none;border:none;margin:0;padding:6px 0}
+#group #info .member-avatar{flex:none;width:42px;height:42px;font:700 18px/42px var(--serif);text-align:center;border-radius:48% 51% 43% 50%;background:#d3dcbf;color:var(--text)}
+#group #info .member-row:nth-child(even) .member-avatar{background:#ebd2b8}
+#group .member-copy{min-width:0;overflow-wrap:anywhere}
+#group .member-copy strong,#group .member-copy small{white-space:normal;font-size:14px}
+#group .member-copy small{font-size:12px}
+#group #roomSteps,#group .workflow-switch,#group .shared-table,#group .room-panel,#group .workspace-section,#group #roomNext{background:none;border:0;box-shadow:none;border-radius:0}
+#group #roomSteps{padding:0 0 16px;border-bottom:1px solid var(--stroke)}
+#group .room-panel{border-top:1px solid var(--stroke);padding:20px 0}
+#group .room-layout{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:3.5%;align-items:start}
+#group .room-sidebar{grid-column:2;grid-row:1;gap:20px;background:#f3f0e4;border-radius:10px;padding:20px}
+#group .room-main{grid-column:1;grid-row:1}
+#group .room-sidebar .room-panel:first-child{border:none;padding:0}
+#group .workflow-switch,#group #roomNext,#group .shared-table{padding:12px 0;margin:0 0 14px}
+#group .workflow-switch button[aria-selected=true]{background:var(--pine);color:white}
+#group .room-main :is(h2,h3),#group .room-sidebar h3{font-family:var(--serif);color:var(--text)}
+#group .room-sidebar .hint,#group .room-main .hint{font-size:13px;line-height:1.65}
+#group .room-main .plan-card{background:#f4f1e6;border:0;border-top:3px solid #a6af8c;padding:18px;border-radius:0;box-shadow:none;min-width:0;scroll-margin-top:74px}
+#group .room-main .selected-plan{background:#ebefdf;border-color:#556d42}
+#group .room-main .winner-plan{border-color:#b77b39}
+#group .plan-item{box-shadow:none;background:none;border:none;border-bottom:1px dashed #dad6c6;padding:8px 0;border-radius:0}
+#group .vote-bar span{background:#738858}
+#group #room.feedback{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 25px}
+#group #room .dish-card{background:none;border:0;border-bottom:1px solid var(--stroke);padding-inline:0}
+#group .room-facts div{background:none;padding:5px 0}
+#group #planIndex{display:none}
+#group .room-main button{scroll-margin-block:72px 85px}
+@media(min-width:768px) and (max-width:1080px){
+ body[data-page] #account{max-width:12vw}
+ body[data-page] .main-nav{left:47%;gap:13px}
+ body[data-page] .brand b{font-size:18px}
+ #group .room-layout{grid-template-columns:minmax(0,1fr) 230px}
+ #group .room-sidebar{padding:12px}
+ #group #room.feedback{grid-template-columns:1fr}
+ #personal#personal .summary{gap:6px}
+ #personal#personal .summary>.art{width:34px}
+}
+@media(max-width:767px){
+ body[data-page] #account{max-width:29vw}
+ body[data-page] .app-header{gap:8px}
+ body[data-page] #group,#health#health{padding-top:18px}
+ #personal#personal .summary{gap:7px}
+ #personal#personal .ribbon .summary>.art{width:34px}
+ #personal#personal #today .numbers{font-size:12px}
+ #personal#personal .todayMore summary{font-size:12px}
+ #personal#personal #hello strong{max-width:66vw}
+ #personal#personal .setup .knobs label{max-width:48%}
+ #health#health #records article{grid-template-columns:1fr auto auto;gap:3px}
+ #health#health #records article small{grid-column:1/-1;grid-row:2}
+ #health#health #records article .source{grid-row:3}
+ #health#health #records article button{grid-column:2}
+ #health#health #records article button:last-child{grid-column:3}
+ #group .room-layout{display:flex;flex-direction:column;gap:20px}
+ #group #activeRoomName,#group .group-heading h1{font-size:25px}
+ #group .room-topbar{align-items:stretch;gap:4px}
+ #group .room-tools{max-width:100%;display:flex;flex-wrap:wrap;gap:0 4px}
+ #group .room-tools button{font-size:13px;padding:5px 7px}
+ #group #info{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:6px 10px}
+ #group #info .member-row{flex-wrap:wrap;gap:5px}
+ #group #info .member-avatar{width:30px;height:30px;line-height:30px;font-size:15px}
+ #group #info .member-copy{flex:1;min-width:80px}
+ #group #info .member-copy strong{font-size:13px}
+ #group #room.feedback{grid-template-columns:1fr}
+ #group .workflow-switch{display:flex;flex-wrap:wrap;gap:8px}
+ #group .workflow-switch button{flex:1;padding:7px 4px;font-size:13px}
+ #group .workflow-switch p{flex-basis:100%}
+ #group #planIndex:not(:empty){display:flex;position:sticky;z-index:3;top:0;background:var(--sheet);padding:6px 0;gap:6px;overflow:auto}
+ #group #planIndex button{flex:1 0 92px;padding:4px;border-radius:0;background:none;border:0;border-bottom:2px solid #899b71;font-size:13px;min-height:48px}
+ #group #planIndex button span{display:block;font-size:12px;margin-top:3px}
+ #group #planIndex [aria-pressed=true]{background:var(--mist);color:var(--pine)}
+}
+@media(max-width:380px){
+ #personal#personal .summary{gap:4px}
+ #personal#personal .ribbon .summary>.art{width:30px}
+ #personal#personal .summary #openRecord{padding-inline:5px}
+ body[data-page] .brand b{font-size:17px}
+}
+
+#personal#personal :is(.knobs,.cmd,.line,.choice){display:flex;align-items:center}
+#personal#personal :is(.knobs,.line){gap:16px}
+#group #room .plan-header{padding:0 0 12px;border-radius:0;background:none}
+#group #room .plan-footer,#group #room .plan-items{padding-inline:0;background:none}
+#group #room .plan-cost{font-size:22px;line-height:1.5;overflow-wrap:anywhere;color:var(--pine)}
+#group #room .dish-line{align-items:start;flex-wrap:wrap;gap:4px}
+#group #room .plan-title-row{flex-wrap:wrap}
+#group #room .plan-title-row h3{font:700 20px var(--serif)}
+#group #room .dish-card .plan-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+#group #room .dish-card .plan-cost{font-size:17px}
+#group #room .dish-card .plan-meta{flex-basis:100%}
+#group #room .dish-card .plan-header .badge{background:var(--mist);color:var(--pine)}
+#group #room .plan-meta{font-size:13px;line-height:1.65}
+#group #room .dish-detail{font-size:13px}
+#group #room .plan-card .plan-cost small{font:13px var(--sans);margin:0 4px}
+#group #room .plan-card .dish-line span{font-size:13px}
+#group #room .plan-card button{white-space:normal}
+#group .room-steps .current .step-number{background:var(--pine);box-shadow:none}
+#group #info .member-copy strong{overflow-wrap:anywhere}
+#group #info .member-copy small{line-height:1.6}
+#group .room-tools button{font-weight:500}
+#group #planIndex button[aria-pressed=true]{background:var(--mist);color:var(--pine);border-bottom-color:var(--pine)}
+#group .room-tools, #group #room .plan-item{min-width:0}
+#group .table-entry,#group .history-item,#group .request-item{border-radius:6px;background:transparent;box-shadow:none}
+@media(max-width:767px){
+ #personal#personal .line{gap:8px}
+ #group #room .plan-title-row h3{font-size:18px}
+}

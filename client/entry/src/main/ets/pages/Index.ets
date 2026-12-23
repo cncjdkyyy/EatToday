@@ -133,26 +133,27 @@ struct Index {
   build() {
     Column() {
       if (!this.active) {
-        Text('今天吃啥').fontSize(34).fontWeight(FontWeight.Bold).fontColor('#175845')
-        Text('连接同一局域网中的课程服务器').margin(16)
+        Text('今天吃啥').fontSize(34).fontWeight(FontWeight.Bold).fontColor('#465936')
+        Text('连接同一局域网中的课程服务器').fontSize(16).fontColor('#655F52').margin(16)
         TextInput({ text: this.address, placeholder: 'http://电脑地址:8000' })
+          .height(50).borderRadius(8).backgroundColor('#ECEFDF').fontColor('#302F26')
           .onChange((value: string) => { this.address = value.trim() })
           .onSubmit(() => { this.openUrl(); })
         Text('例：http://192.168.1.20:8000，需先启动电脑后端并放行 8000 端口')
-          .fontSize(12).fontColor('#6d8579').margin({ top: 8 })
-        Button('进入应用').backgroundColor('#175845').margin(20)
+          .fontSize(12).fontColor('#655F52').margin({ top: 8 })
+        Button('进入应用').width('100%').height(48).borderRadius(8).backgroundColor('#465936').margin(20)
           .onClick(() => { this.openUrl(); })
-        Text(this.message).fontColor('#A14622')
+        Text(this.message).fontColor('#8A3929')
       } else {
         Row() {
-          Button('切换服务').onClick(() => {
+          Button('切换服务').height(44).fontSize(14).backgroundColor('#FBF9F2').fontColor('#465936').onClick(() => {
             this.active = false;
             this.tab = 0;
             AppStorage.setOrCreate('nativeTab', 0);
             this.error = '';
             this.controller = new webview.WebviewController();
           })
-          Button('重新加载').onClick(() => {
+          Button('重新加载').height(44).fontSize(14).backgroundColor('#FBF9F2').fontColor('#465936').onClick(() => {
             this.error = '';
             this.tab = 0;
             AppStorage.setOrCreate('nativeTab', 0);
@@ -189,9 +190,9 @@ struct Index {
 
           if (this.error) {
             Column() {
-              Text(this.error).fontSize(16).fontColor('#2c5245')
+              Text(this.error).fontSize(16).fontColor('#302F26')
                 .textAlign(TextAlign.Center).margin(24)
-              Button('重试').backgroundColor('#175845').onClick(() => {
+              Button('重试').height(44).borderRadius(8).backgroundColor('#465936').onClick(() => {
                 this.error = '';
                 try {
                   this.controller.refresh();
@@ -200,15 +201,15 @@ struct Index {
                 }
               })
             }
-            .width('100%').height('100%').backgroundColor('#F8F7F1')
+            .width('100%').height('100%').backgroundColor('#FBF9F2')
           }
         }.layoutWeight(1).width('100%')
 
         Row() {
           ForEach(this.labels, (label: string, i: number) => {
-            Button(label).layoutWeight(1)
-              .backgroundColor(this.tab === i ? '#175845' : '#E3EEE5')
-              .fontColor(this.tab === i ? Color.White : '#175845')
+            Button(label).layoutWeight(1).height(46).fontSize(14).borderRadius(8)
+              .backgroundColor(this.tab === i ? '#465936' : '#ECEFDF')
+              .fontColor(this.tab === i ? Color.White : '#465936')
               .margin({ left: 2, right: 2 })
               .onClick(() => {
                 this.tab = i;
@@ -218,7 +219,7 @@ struct Index {
           })
         }.width('100%').padding(8)
       }
-    }.height('100%').width('100%').backgroundColor('#F8F7F1')
+    }.height('100%').width('100%').backgroundColor('#FBF9F2')
       .justifyContent(this.active ? FlexAlign.Start : FlexAlign.Center)
       .padding(this.active ? 0 : 24)
   }

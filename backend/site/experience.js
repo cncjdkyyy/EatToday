@@ -6,17 +6,17 @@ function signOutLocal(){sessionStorage.clear();if(ws){ws.onclose=null;ws.close()
 function syncHealthGuest(){const guest=!user;$('healthGuest').hidden=!guest;$('health').classList.toggle('guest-mode',guest)}
 const originalPage=page;
 page=function(id){originalPage(id);syncHealthGuest();if(id==='me')run(loadMy)();if(id==='group'&&user)run(loadRoomList)()};
-$('account').onclick=()=>user?page('me'):$('auth').showModal();
+window.openTab=page;
 const originalLoad=load;
-load=async function(){await originalLoad();syncHealthGuest();if(user)$('account').textContent=(user.nickname||user.username)+' · 我的'};
-// Original startup began before this script loaded; make the header consistent when it resolves.
-setTimeout(()=>{if(user)$('account').textContent=(user.nickname||user.username)+' · 我的'},1200);
+load=async function(){await originalLoad();syncHealthGuest()};
+
 function bodySummary(b){if(!b||(!b.sex&&!b.weight_kg&&!b.age))return '尚未填写';const parts=[];if(b.sex==='male')parts.push('男');else if(b.sex==='female')parts.push('女');else if(b.sex==='unspecified')parts.push('暂不提供性别');if(b.age)parts.push(b.age+' 岁');if(b.weight_kg)parts.push(b.weight_kg+' kg');if(b.height_cm)parts.push(b.height_cm+' cm');return (parts.join(' · ')||'已保存')+(b.general_adult?'':' · 未确认适用')}
 async function loadMy(){
  $('meGuest').hidden=!!user;$('meContent').hidden=!user;if(!user)return;
  const seq=++profileVersion;$('profileNickname').disabled=$('saveNickname').disabled=true;
  let p,s;try{[p,s]=await Promise.all([api('users/me/profile'),api('users/me/room-stats')])}finally{if(seq===profileVersion)$('profileNickname').disabled=$('saveNickname').disabled=false}
  if(seq!==profileVersion||!user)return;
+ updateGreeting();
  $('profileAccount').textContent='登录账号：'+p.username;$('profileNickname').value=p.nickname;
  fillBodyProfile(p.body||{});$('bodyDialogSummary').textContent='当前资料：'+bodySummary(p.body||{});
  $('securityStatus').textContent=p.recovery_set?'已设置密保：'+p.recovery_question:'尚未设置密保，可先设置以便找回密码';
@@ -30,7 +30,7 @@ click('openBodyDlg',()=>$('bodyDlg').showModal());
 click('openAccountDlg',()=>$('accountDlg').showModal());
 click('openRoomStatsDlg',()=>$('roomStatsDlg').showModal());
 click('meGuide',()=>showManual('start'));
-click('saveNickname',async()=>{const p=await api('users/me/profile',{nickname:val('profileNickname')},'PUT');user.nickname=p.nickname;sessionStorage.setItem('user',JSON.stringify(user));$('account').textContent=p.nickname+' · 我的';note('昵称已保存');$('profileDlg').close()});
+click('saveNickname',async()=>{const p=await api('users/me/profile',{nickname:val('profileNickname')},'PUT');user.nickname=p.nickname;updateGreeting();sessionStorage.setItem('user',JSON.stringify(user));$('account').textContent=p.nickname+' · 我的';note('昵称已保存');$('profileDlg').close()});
 click('openPassword',()=>{$('accountDlg').close();$('currentPassword').value=$('newPassword').value=$('confirmNewPassword').value='';$('passwordDlg').showModal()});
 click('savePassword',async()=>{if($('newPassword').value!==$('confirmNewPassword').value)throw Error('两次新密码不一致');await api('users/me/password',{current_password:$('currentPassword').value,new_password:$('newPassword').value,confirm:$('confirmNewPassword').value},'PUT');signOutLocal()});
 click('mySecurity',()=>{$('accountDlg').close();$('securityPassword').value=$('securityAnswer').value='';$('securityDlg').showModal()});
@@ -187,13 +187,13 @@ click('globalHelp',()=>showManual());
 const tourSteps=[
  {title:'顶部栏：账号与使用说明',text:'右上角的“使用说明”随时可以打开本指引；未登录时这里是登录／注册，登录后会变成“昵称 · 我的”，点它进入个人设置。',page:'personal',target:'.app-header',scroll:false},
  {title:'四个主板块',text:'左侧／底部导航依次是个人选餐、多人选餐、健康管理和“我的”。每次点选都会切到对应页面。',page:'personal',target:'.main-nav',scroll:false},
- {title:'个人选餐：先决定这一顿',text:'这里可以“为我推荐”“随机来一道”，或者直接“记录今天吃了什么”。推荐会参考你的长期偏好，并先过滤忌口。',page:'personal',target:'#personal .hero'},
+ {title:'个人选餐：先决定这一顿',text:'这里可以“为我推荐”“随机来一道”，或者直接“记一笔”。推荐会参考你的长期偏好，并先过滤忌口。',page:'personal',target:'#personal .hero'},
  {title:'浏览菜品和搭配套餐',text:'“浏览菜品”可以按菜名、食材、类别、口味和价格筛选；“搭配套餐”按用餐人数、总预算和菜品数生成组合。价格都是参考价。',page:'personal',target:'#personal .tools'},
- {title:'今日速览',text:'今日速览汇总今天已经记录了几条、估算热量和收藏数；登录后点“查看营养分析”可直接跳到健康管理。',page:'personal',target:'#today'},
+ {title:'今日速览',text:'今日速览汇总今天已经记录了几条、估算热量和收藏数；登录后点“今日饮食”可直接跳到健康管理。',page:'personal',target:'#today'},
  {title:'多人选餐：创建或加入',text:'多人选餐顶部可以设定预算、人数和菜品数来创建一桌，或输入邀请码加入朋友；已经加入的房间会列在“我的聚餐”里。',page:'group',target:()=>document.querySelector('#roomLobby:not([hidden])')||document.querySelector('#myRoomsPanel')},
  {title:'房间里怎么协作',text:'进入房间后，顶部是房主、同步状态和房间工具；左侧填写自己的条件，中间可以在“本桌菜单”和“候选反馈与整套投票”之间切换。现在还没有房间的话，创建或加入后就能看到这些区域。',page:'group',target:()=>document.querySelector('#roomWorkspace:not([hidden]) .room-topbar')||document.querySelector('#roomLobby:not([hidden]) .lobby-card')||document.querySelector('#group .page-heading')},
  {title:'健康管理：记录与汇总',text:()=>user?'点右上角“＋ 新增记录”记下实际吃过的菜和克数；用日期和“当日汇总／近七日”查看已记录内容。':'登录后可以在这里记录饮食，查看当日与近七日汇总和营养分析。',page:'health',target:()=>user?document.querySelector('#health .hero'):document.querySelector('#healthGuest')},
- {title:'目标、参考与营养分析',text:()=>user?'在“我的目标”里选择维持、减脂或增肌；填写身体资料后可自动估算参考，也可以填写自定义每日能量参考。分析只针对已记录份量，不代表全天摄入。':'登录并填写身体资料后，这里可以选择目标、自定义每日参考，并查看营养分析。',page:'health',target:()=>user?document.querySelector('#health .nutrition-settings'):document.querySelector('#healthGuest')},
+ {title:'目标、参考与营养分析',text:()=>user?'在“我的目标”里选择维持、减脂或增肌；填写身体资料后可自动估算参考，也可以填写自定义每日能量参考。分析只针对已记录份量，不代表全天摄入。':'登录并填写身体资料后，这里可以选择目标、自定义每日参考，并查看营养分析。',page:'health',target:()=>user?document.querySelector('#health .goalbox'):document.querySelector('#healthGuest')},
  {title:'“我的”：资料与设置',text:'个人资料、身体资料、账号安全、偏好与忌口、聚餐足迹都在这里，点击卡片即可设置；右上角“使用说明”可再次打开本导览。',page:'me',target:()=>user?document.querySelector('#meContent'):document.querySelector('#meGuest')}
 ];
 let tourTimer=null;
@@ -232,6 +232,7 @@ function renderTour(){
  $('tourCard').focus({preventScroll:true});
 }
 function startTour(step=0){
+ leaveRecommendations();
  if($('manualDlg').open)$('manualDlg').close();
  guideIndex=Math.max(0,Math.min(tourSteps.length-1,Number(step)||0));
  $('tourOverlay').hidden=false;renderTour();
@@ -287,3 +288,11 @@ $('healthMode').onchange=()=>{$('customTargetRow').hidden=val('healthMode')!=='c
 
 let refreshPending=null,refreshAgain=false;
 const unbatchedRefresh=refresh;refresh=function(){if(refreshPending){refreshAgain=true;return refreshPending}refreshPending=(async()=>{do{refreshAgain=false;await unbatchedRefresh()}while(refreshAgain)})().finally(()=>refreshPending=null);return refreshPending};
+
+for(const dialog of document.querySelectorAll('dialog')){
+ const heading=dialog.querySelector('h2');
+ if(heading){if(!heading.id)heading.id=dialog.id+'Title';dialog.setAttribute('aria-labelledby',heading.id)}
+}
+installPasswordEyes();
+page('personal');
+run(load)();

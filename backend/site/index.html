@@ -1,20 +1,47 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=31">
+<link rel="stylesheet" href="/ui/design.css?v=1">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 19h24c0 8.2-5.2 12.5-12 12.5S8 27.2 8 19Z" fill="#f7dfa6"/><path d="M6 19h28" stroke="#f7dfa6" stroke-width="2.6" stroke-linecap="round"/><path d="M15 14c-2-2.4 2-3.6 0-6.2M21 14c-2-2.4 2-3.6 0-6.2" fill="none" stroke="#f7dfa6" stroke-width="2" stroke-linecap="round"/><path d="M29 10l5-4" stroke="#d95d39" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="globalHelp" class="text-button" title="查看每个功能的说明">使用说明</button><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
-<div class="hero"><span class="hero-seal" aria-hidden="true">好好<br>吃饭</span><div class="meal-cover"><div><small>一人食 · 随心选</small><h1>今天，<br>想吃点什么？</h1></div><img src="/ui/bowl.svg?v=2" alt=""><svg class="hero-steam" viewBox="0 0 60 40" aria-hidden="true"><path d="M12 35c-4-6 4-8 0-15M28 35c-4-6 4-8 0-15M44 35c-4-6 4-8 0-15"/></svg></div>
-<div class="row"><button class="primary" id="suggest">为我推荐</button><button id="shuffle">随机来一道</button></div>
-<div class="row"><button id="openRecord">记录今天吃了什么</button></div>
+<div class="hero focus" id="intro">
+ <div id="hello"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#e5b757" d="M21 53Q9 19 43 16Q74 17 68 51Q53 74 21 53Z"/><path d="M14 17L9 12M30 10L27 3M48 9L49 3M64 16L71 9M76 29L84 26M76 45L83 47M69 58L75 64M51 65L52 71M31 64L28 71M14 56L7 62M11 41H3M12 28L5 25M33 34l-1 4m19-5v4M34 46Q43 55 52 44"/></svg><strong id="welcome">你好</strong></div>
+ <h1><svg aria-hidden="true" class="swash" viewBox="0 0 345 28" preserveAspectRatio="none"><path fill="#c3cba3" d="M0 16Q164 -2 335 4l-14 3 23 3-18 2 9 3Q212 10 4 27l12-6Z"/></svg><img src="/ui/letter.png" alt="好好吃饭"></h1>
+ <p>再忙，也给自己留一碗面的时间。</p>
+ <button id="noodles" disabled><img src="/ui/noodles.png" alt="一碗番茄鸡蛋面"><span><b id="bowlLabel"></b> <svg viewBox="0 0 72 56" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M64 50Q70 19 35 23C12 26 32 49 34 30Q37 11 5 9M14 2L4 9L14 18"/></svg></span></button>
+ <div class="cmd"><button id="suggest">为我推荐 <svg aria-hidden="true" viewBox="0 0 24 24" class="i"><path d="M3 12h18m-7-7 7 7-7 7"/></svg></button><button id="shuffle"><svg aria-hidden="true" viewBox="0 0 24 24" class="i"><path d="M3 7Q2 4 5 4L16 2Q19 2 19 5L21 16Q22 19 19 19L8 21Q5 22 5 19ZM7 8h.4M12 12h.4M17 16h.4M15 7h.4M9 17h.4"/></svg> 随机来一道</button></div>
 </div>
-<div class="tools">
-<button id="browse"><span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v16H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19M8 7h7M8 10.5h5"/></svg></span><span class="tool-text"><b>浏览菜品</b><small>食材、口味和参考价</small></span></button>
-<button id="combo"><span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16h16M5.5 16a6.5 6.5 0 0 1 13 0M12 7V5M9 5h6M4 20h16"/></svg></span><span class="tool-text"><b>搭配套餐</b><small>按人数和总预算选菜</small></span></button>
+<div id="board" hidden>
+ <div class="setup">
+  <button id="backHome">‹　返回首页</button><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#bd714f" d="M6 27l50-16 25 25-1 14-46 17L6 44Z"/><path fill="#fff7e3" d="M6 27l50-16 25 25-47 18Z"/><path d="M34 54v13M32 20l25 25M44 31l25-8"/><path fill="#98a678" d="M43 22q-6-10 4-10 6-12 11-1 13-4 8 8Z"/><path fill="#edbe60" d="M54 34q-1-12 13-8 13 7-3 13Z"/><path d="M15 30q0-8 9-7 9-10 12 1 12-1 9 10 2 7-8 8M25 28l2 1m5 3 2 1m-5 2 1 1M9 14L46 3M13 18L51 5"/></svg>
+  <h2 id="setupTitle">这顿想吃什么？</h2>
+  <div class="knobs"><label>口味<select id="flavour"><option value="">都可以</option><option>清淡</option><option>咸鲜</option><option>偏辣</option><option>酸甜</option><option>香甜</option></select></label><label>单菜预算<select id="amount"><option value="">不限</option><option value="15">15 元内</option><option value="25">25 元内</option><option value="40">40 元内</option></select></label></div>
+<button id="details"><svg aria-hidden="true" viewBox="0 0 24 24" class="i"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M7 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg> 偏好与忌口</button>
+
+  <button id="findDish">按条件推荐</button>
+ </div>
+ <div id="rec"><div class="line"><h2 id="recHead" tabindex="-1">这顿，试试这几道</h2></div>
+  <div id="recNotice" role="status"></div><div id="recList"></div>
+ </div>
 </div>
-<div id="today" class="card"></div>
-<div class="explore"><div class="row"><h2>按类别找菜</h2><small id="dishCount"></small></div><div id="quickMenu"></div></div>
+<div class="ribbon tools">
+ <div class="summary">
+  <svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg><div id="today" aria-live="polite"></div>
+  <button id="openRecord"><span aria-hidden="true">＋</span>记一笔</button>
+  <button id="scan" title="拍照识别" aria-label="拍照识别"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(8 44 37)"><path fill="#fdf6df" d="M9 22H29L33 13H52L57 22H76Q80 22 80 27V57Q80 62 75 62H13Q8 62 8 57Z"/><path fill="#d99665" d="M8 32H80V53H8Z"/><circle cx="43" cy="42" r="18" fill="#fff9e9"/><circle cx="43" cy="42" r="12" fill="#9ead98"/><path d="M36 41q1-5 6-6m22-8h7M15 21v-4h8v4M60 10l2-6m5 10 5-5"/></g></svg></button>
+ </div>
+ <button id="combo"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#bd714f" d="M6 27l50-16 25 25-1 14-46 17L6 44Z"/><path fill="#fff7e3" d="M6 27l50-16 25 25-47 18Z"/><path d="M34 54v13M32 20l25 25M44 31l25-8"/><path fill="#98a678" d="M43 22q-6-10 4-10 6-12 11-1 13-4 8 8Z"/><path fill="#edbe60" d="M54 34q-1-12 13-8 13 7-3 13Z"/><path d="M15 30q0-8 9-7 9-10 12 1 12-1 9 10 2 7-8 8M25 28l2 1m5 3 2 1m-5 2 1 1M9 14L46 3M13 18L51 5"/></svg><span>搭配套餐<small>按人数和预算选菜</small></span><span aria-hidden="true">›</span></button>
+ <button id="together"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff8df" d="M7 46Q10 22 23 22Q23 12 32 18Q39 12 41 22Q57 24 57 48Q34 62 7 46Z"/><path d="M23 22l5 5m3-9 1 8m9-4-5 6m-14 9v3m16-4v3m-11 4q4 5 7-1"/><path fill="#dbac67" d="M38 58Q42 36 54 34Q57 23 64 30Q75 25 74 39Q82 40 82 60Q61 71 38 58Z"/><path d="M54 34l5 5m5-9v7m10 2-6 2M52 51l5-1m12 1 4 1m-14 3q3 6 7 0"/><path fill="#c47154" d="M54 20Q38 7 50 5Q55 5 55 10Q64 1 66 9Q66 16 54 20Z"/></svg><span>一起吃饭<small>邀朋友，一起投票</small></span><span aria-hidden="true">›</span></button>
+</div>
+<div class="library">
+ <div class="line"><h2>逛逛菜库</h2>
+  <button id="browse" aria-label="浏览菜品，搜索菜名或食材"><svg aria-hidden="true" viewBox="0 0 24 24" class="i"><path d="M17 17l5 5M3 10.5a7.5 7.5 0 1 0 15 0 7.5 7.5 0 1 0-15 0"/></svg><span>搜索菜名或食材</span></button>
+  <button id="all"><small id="dishCount">全部菜品</small> →</button>
+ </div>
+ <div id="quickMenu"></div>
+</div>
 </section>
-<section id="group" hidden>
+<section id="group" class="group-lobby" hidden>
 <div class="page-heading group-heading"><div><span class="eyebrow">一起吃饭，一起决定</span><div class="group-title-row"><h1>多人选餐</h1><img class="group-art" src="/ui/gather.svg?v=3" alt="" aria-hidden="true"></div><p>收集每个人的想法，选出这一桌的好味道。</p></div><div class="page-heading-actions"><button id="returnRoom" class="ghost" hidden>返回当前房间</button><span class="feature-pill">实时协同 · 每人一票</span></div></div>
 <div id="myRoomsPanel" class="room-panel"><div class="panel-heading"><h3>我的聚餐</h3><button id="reloadRooms" class="text-button">刷新列表</button></div><div id="myRooms" class="my-rooms"></div></div>
 <div id="roomLobby" class="room-lobby">
@@ -27,9 +54,10 @@
 </div>
 <div id="roomWorkspace" hidden>
  <div class="room-topbar"><div><div class="inline-labels"><span id="roomRole" class="badge"></span><span id="sync" class="connection-state" role="status" aria-live="polite">同步中</span></div><h2 id="activeRoomName"></h2><p id="roomSubtitle"></p><small id="expiryInfo" class="hint"></small></div><div class="room-tools"><button id="deleteRoomDirect" class="ghost danger-action" hidden>删除房间</button><button id="leaveRoomDirect" class="ghost">退出房间</button><button id="manageRoom" class="ghost">房间管理</button><button id="regenerateRoom" class="ghost" data-room-action="true" hidden title="重新生成候选菜品">重新生成</button><button id="jumpConditions" class="ghost">我的条件</button><button id="copyInvite" class="ghost">复制邀请码</button><button id="refreshRoom" class="ghost">刷新</button><button id="switchRoom" class="ghost">切换房间</button></div></div>
+ <div id="info" class="room-members"></div>
  <ol id="roomSteps" class="room-steps" aria-label="聚餐进度"></ol>
  <div class="room-layout"><aside class="room-sidebar">
-  <article class="room-panel"><div class="panel-heading"><h3>这一桌的约定</h3><button id="openRoomSettings" class="text-button" hidden>调整</button></div><dl id="roomFacts" class="room-facts"></dl><div id="info" class="room-members"></div></article>
+  <article class="room-panel"><div class="panel-heading"><h3>这一桌的约定</h3><button id="openRoomSettings" class="text-button" hidden>调整</button></div><dl id="roomFacts" class="room-facts"></dl></article>
   <article class="room-panel"><div class="panel-heading"><h3>我的本次条件</h3><span id="myConditionState" class="badge"></span></div><p id="conditionHelp" class="hint"></p><fieldset id="conditionFields"><label for="rtaste">口味偏好</label><input id="rtaste" placeholder="如 清淡、偏辣"><label for="ravoid">本次额外忌口</label><input id="ravoid" placeholder="如 花生、虾"><label for="limit">人均预算上限（元，可选）</label><input type="number" id="limit" min="1" step="1" placeholder="不填写则遵守整桌预算"><button id="submit" class="primary wide">提交并重算</button></fieldset></article>
   <article id="requestComposer" class="room-panel"><div class="panel-heading"><h3>想再加一道？</h3><span class="badge neutral">房主审批</span></div><label class="sr-only" for="reqDish">申请菜品</label><select id="reqDish"></select><button id="reqAdd" class="wide">申请加入聚餐</button></article>
  </aside><div class="room-main">
@@ -42,6 +70,7 @@
    <div class="choice-line"><select id="candidateCategory" aria-label="筛选候选菜类别"></select><div id="choiceFilters" class="choice-line"></div></div>
    <div class="choice-line"><button id="previousCandidates" class="ghost">上一页</button><span id="candidatePage" aria-live="polite"></span><button id="shufflePlans" class="ghost">下一页</button></div>
   </div>
+  <div id="planIndex" aria-label="快速查看投票方案"></div>
   <div id="room" class="plan-grid"></div>
   <div id="requestSection" class="workspace-section" hidden><div class="workspace-heading"><h2>加菜申请</h2><span id="requestCount" class="hint"></span></div><div id="roomRequests" class="request-list"></div></div>
   </div><div id="historySection" class="workspace-section" hidden><div class="workspace-heading"><h2>已保存清单</h2></div><div id="roomHistory" class="history-list"></div></div>
@@ -52,23 +81,26 @@
  <span class="card-kicker">个人饮食</span><h2>登录后，查看你的饮食记录</h2>
  <p>登录后记录吃过的菜和份量，查看每日营养分析。</p>
  <div class="row"><button id="healthLogin" class="primary">登录 / 注册</button></div>
-</div><h1 class="row">我的饮食<span class="health-actions"><button id="security" class="ghost">账号密保</button><button id="addRecord" class="primary">＋ 新增记录</button></span></h1>
-<div class="hero"><input id="day" aria-label="查看日期" type="date"><div class="row"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div id="summary"></div></div>
-<article class="nutrition-settings"><div class="field-grid two"><label>我的目标<select id="healthGoal"><option value="maintain">维持体重</option><option value="loss">减脂</option><option value="gain">增肌</option></select></label><label>参考方式<select id="healthMode"><option value="auto">按身体资料自动估算</option><option value="custom">自定义每日参考</option></select></label></div><div id="customTargetRow" class="row" hidden><label for="healthTarget">每日能量参考（kcal）</label><input id="healthTarget" type="number" min="1" step="1" placeholder="填写你希望采用的每日参考"></div><div class="row"><button id="saveHealthTarget" class="primary">保存目标与参考</button><button id="editBodyFromHealth" class="ghost">填写／修改身体资料</button></div><p id="personalEnergyPreview" class="hint"></p></article><h2 id="analysisTitle">当日营养分析</h2><div id="analysis" class="card"></div>
+</div><div class="corehead"><h1><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg>饮食手账</h1><span class="health-actions"><button id="security" class="ghost">账号密保</button><button id="addRecord" class="primary">＋ 新增记录</button></span></div>
+<div class="switches"><input id="day" aria-label="查看日期" type="date"><button class="primary" id="daily">当日汇总</button><button id="weekly">近七日</button></div><div class="spreadHealth"><div class="hero"><div id="summary"></div></div><div id="trend"></div></div>
+<h2 id="analysisTitle">当日营养分析</h2><div id="analysis" class="card"></div>
+<details class="goalbox"><summary>目标与能量参考</summary><article class="nutrition-settings"><div class="field-grid two"><label>我的目标<select id="healthGoal"><option value="maintain">维持体重</option><option value="loss">减脂</option><option value="gain">增肌</option></select></label><label>参考方式<select id="healthMode"><option value="auto">按身体资料自动估算</option><option value="custom">自定义每日参考</option></select></label></div><div id="customTargetRow" class="row" hidden><label for="healthTarget">每日能量参考（kcal）</label><input id="healthTarget" type="number" min="1" step="1" placeholder="填写你希望采用的每日参考"></div><div class="row"><button id="saveHealthTarget" class="primary">保存目标与参考</button><button id="editBodyFromHealth" class="ghost">填写／修改身体资料</button></div><p id="personalEnergyPreview" class="hint"></p></article></details>
 <h2 id="recordsTitle">当日记录</h2><div id="records"></div>
 <h2>我的收藏</h2><div id="stars"></div></section>
 <section id="me" hidden>
- <div class="page-heading"><div><span class="eyebrow">你的饮食与账号</span><h1>我的</h1><p>修改资料、管理账号，也看看和朋友一起吃过多少次饭。</p></div></div>
+ <div class="page-heading"><div class="who"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg><div><small>我的</small><h1 id="profileGreeting">欢迎来坐坐</h1></div></div><p>留一点时间，好好吃饭。</p></div>
  <div id="meGuest" class="empty-room"><h2>先登录，再把偏好留在这里</h2><p>登录后保存个人资料、偏好和饮食记录。</p><button id="meLogin" class="primary">登录 / 注册</button></div>
- <div id="meContent" hidden class="me-tiles">
-  <button id="openProfileDlg" class="me-tile" type="button"><span class="me-tile-title">个人资料</span></button>
-  <button id="openBodyDlg" class="me-tile" type="button"><span class="me-tile-title">身体资料</span></button>
-  <button id="openAccountDlg" class="me-tile" type="button"><span class="me-tile-title">账号安全</span></button>
-  <button id="myPreferences" class="me-tile" type="button"><span class="me-tile-title">偏好与忌口</span></button>
-  <button id="openRoomStatsDlg" class="me-tile" type="button"><span class="me-tile-title">聚餐足迹</span></button>
-  <button id="meGuide" class="me-guide-link" type="button"><span>使用说明与界面导览</span></button>
- </div>
  
+ <div id="meContent" hidden>
+  <div class="accountList"><h2>我的饮食</h2>
+<button id="myPreferences"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-7 44 37)"><path fill="#91a477" d="M7 17L40 22L77 15L80 60L44 66L7 58Z"/><path fill="#fffae6" d="M12 11Q33 9 44 18Q57 9 75 10V54Q57 52 44 61Q31 53 12 53ZM44 18V61"/><path d="M51 25l16-4M51 33l14-3M51 41l10-2M20 45l15 2"/><path fill="#db9459" d="M18 29Q28 31 37 30Q34 40 27 39Q20 39 18 29Z"/><path d="M25 25q-2-3 0-6m6 7q-2-3 0-5"/></g></svg><span>偏好与忌口</span><small>口味、预算与不吃的食材</small><i aria-hidden="true">›</i></button>
+<button id="openBodyDlg"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#e5b757" d="M21 53Q9 19 43 16Q74 17 68 51Q53 74 21 53Z"/><path d="M14 17L9 12M30 10L27 3M48 9L49 3M64 16L71 9M76 29L84 26M76 45L83 47M69 58L75 64M51 65L52 71M31 64L28 71M14 56L7 62M11 41H3M12 28L5 25M33 34l-1 4m19-5v4M34 46Q43 55 52 44"/></svg><span>身体资料</span><small>身高、体重与日常活动</small><i aria-hidden="true">›</i></button>
+<button id="openRoomStatsDlg"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff8df" d="M7 46Q10 22 23 22Q23 12 32 18Q39 12 41 22Q57 24 57 48Q34 62 7 46Z"/><path d="M23 22l5 5m3-9 1 8m9-4-5 6m-14 9v3m16-4v3m-11 4q4 5 7-1"/><path fill="#dbac67" d="M38 58Q42 36 54 34Q57 23 64 30Q75 25 74 39Q82 40 82 60Q61 71 38 58Z"/><path d="M54 34l5 5m5-9v7m10 2-6 2M52 51l5-1m12 1 4 1m-14 3q3 6 7 0"/><path fill="#c47154" d="M54 20Q38 7 50 5Q55 5 55 10Q64 1 66 9Q66 16 54 20Z"/></svg><span>聚餐足迹</span><small>查看聚餐记录与已确认菜种</small><i aria-hidden="true">›</i></button></div>
+  <div class="accountList"><h2>账号与帮助</h2>
+<button id="openProfileDlg"><span>个人资料</span><small>修改房间里的称呼</small><i aria-hidden="true">›</i></button>
+<button id="openAccountDlg"><span>账号安全</span><small>密码、密保与登录设备</small><i aria-hidden="true">›</i></button>
+<button id="meGuide"><span>使用说明与界面导览</span><small>浏览主题或重新开始导览</small><i aria-hidden="true">›</i></button></div>
+ </div>
 </section>
 </main>
 <nav class="main-nav" aria-label="主要导航"><span class="nav-heading">每一餐的灵感</span><button data-page="personal" class="active"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M8 7c-1-1.2 1-1.8 0-3M12 7c-1-1.2 1-1.8 0-3"/><path d="M9 20h6"/></svg></span>个人选餐<span class="nav-caption">选一道，合你心意</span></button><button data-page="group"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M2.5 19c0-3.2 2.3-5.2 5.5-5.2s5.5 2 5.5 5.2M13.5 19c0-2.7 1.8-4.4 4.5-4.4 2 0 3.5 1.2 3.5 3.4"/></svg></span>多人选餐<span class="nav-caption">这一桌，一起决定</span></button><button data-page="health"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5.8-13 14-13 0 8-5 14-13 14"/><path d="M5 19c3-4 6.2-6.2 10-8.2"/></svg></span>健康管理<span class="nav-caption">记下来，吃得均衡</span></button><button data-page="me"><span class="nav-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/></svg></span>我的<span class="nav-caption">资料、设置与说明</span></button><div class="nav-footnote">好好吃饭<br>也是认真生活的一部分。</div></nav>
@@ -86,29 +118,30 @@
 <dialog id="recover"><h2>找回密码</h2><p class="hint">通过密保问题验证身份后重置密码。</p><input id="recoverName" placeholder="用户名" autocomplete="username"><button id="loadQuestion" class="ghost wide">获取密保问题</button><p id="recoverQuestion" class="hint"></p><input id="recoverAnswer" type="password" maxlength="128" placeholder="密保答案" autocomplete="off"><input id="newPass" type="password" placeholder="新密码（至少 6 位）" autocomplete="new-password"><input id="newPass2" type="password" placeholder="再次输入新密码" autocomplete="new-password"><div class="row"><button id="resetPass" class="primary">重置密码</button><button id="backLogin" class="ghost">返回登录</button></div><p id="recoverMsg"></p></dialog>
 
 <dialog id="menuDlg" class="sheet full">
-<div class="dlg-head"><h2>浏览菜品</h2><button class="ghost" data-close>关闭</button></div>
+<div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-7 44 37)"><path fill="#91a477" d="M7 17L40 22L77 15L80 60L44 66L7 58Z"/><path fill="#fffae6" d="M12 11Q33 9 44 18Q57 9 75 10V54Q57 52 44 61Q31 53 12 53ZM44 18V61"/><path d="M51 25l16-4M51 33l14-3M51 41l10-2M20 45l15 2"/><path fill="#db9459" d="M18 29Q28 31 37 30Q34 40 27 39Q20 39 18 29Z"/><path d="M25 25q-2-3 0-6m6 7q-2-3 0-5"/></g></svg><h2>逛逛菜库</h2><button class="ghost" data-close>关闭</button></div>
+<div class="shelf"><div class="filterSide"><h3>筛选菜品</h3>
 <div id="filters">
-<div class="row"><input type="search" id="query" aria-label="菜名" placeholder="搜索菜名"><input type="search" id="ingredient" aria-label="食材" placeholder="食材，如鸡肉"></div>
-<div class="row"><select id="category" aria-label="分类"><option value="">全部分类</option></select>
-<select id="menuTaste" aria-label="口味"><option value="">全部口味</option></select></div>
-<div class="row"><input id="floor" aria-label="最低价" type="number" min="0" step="1" placeholder="最低价"><input id="cap" aria-label="最高价" type="number" min="0" step="1" placeholder="最高价"></div>
+<div class="row"><label>菜名<input type="search" id="query" aria-label="菜名" placeholder="搜索菜名"></label><label>食材<input type="search" id="ingredient" aria-label="食材" placeholder="食材，如鸡肉"></label></div>
+<div class="row"><label>分类<select id="category" aria-label="分类"><option value="">全部分类</option></select></label>
+<label>口味<select id="menuTaste" aria-label="口味"><option value="">全部口味</option></select></label></div>
+<div class="row"><label>最低价<input id="floor" aria-label="最低价" type="number" min="0" step="1" placeholder="最低价"></label><label>最高价<input id="cap" aria-label="最高价" type="number" min="0" step="1" placeholder="最高价"></label></div>
 </div>
 <div class="row"><small id="matches" aria-live="polite"></small><button class="ghost" id="clearFilters">重置</button></div>
-<div id="menuList"></div></dialog>
+</div><div id="menuList"></div><div class="pager" id="menuPages"></div></div></dialog>
 
 <dialog id="comboDlg" class="sheet full">
-<div class="dlg-head"><h2>搭配套餐</h2><button class="ghost" data-close>关闭</button></div>
+<div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#bd714f" d="M6 27l50-16 25 25-1 14-46 17L6 44Z"/><path fill="#fff7e3" d="M6 27l50-16 25 25-47 18Z"/><path d="M34 54v13M32 20l25 25M44 31l25-8"/><path fill="#98a678" d="M43 22q-6-10 4-10 6-12 11-1 13-4 8 8Z"/><path fill="#edbe60" d="M54 34q-1-12 13-8 13 7-3 13Z"/><path d="M15 30q0-8 9-7 9-10 12 1 12-1 9 10 2 7-8 8M25 28l2 1m5 3 2 1m-5 2 1 1M9 14L46 3M13 18L51 5"/></svg><h2>搭配套餐</h2><button class="ghost" data-close>关闭</button></div>
 <p class="hint">价格均为参考价，实际以餐厅为准。</p>
-<div id="comboFields"><label>从收藏中指定一道菜<select id="pin"><option value="">自由搭配</option></select></label>
+<div class="comboBox"><div class="comboSide"><div id="comboFields"><label>从收藏中指定一道菜<select id="pin"><option value="">自由搭配</option></select></label>
 <div class="row"><label>用餐人数<input type="number" id="people" min="1" max="8" value="4"></label>
 <label>总预算（元）<input type="number" id="total" min="1" step="1" value="200"></label>
 <label>菜品数<input type="number" id="count" min="1" max="8" value="4"></label></div>
 <input id="comboAvoid" placeholder="本次额外忌口，如花生、虾" aria-label="本次额外忌口">
 </div>
 <button id="generate" class="primary">生成套餐</button>
-<div id="sets" aria-live="polite"></div></dialog>
+</div><div id="sets" aria-live="polite"></div></div></dialog>
 
-<dialog id="prefDlg" class="sheet"><div class="dlg-head"><h2>偏好与忌口</h2><button class="ghost" data-close>关闭</button></div>
+<dialog id="prefDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg><h2>偏好与忌口</h2><button class="ghost" data-close>关闭</button></div>
 <p class="hint">口味、菜系、类别直接点选，可单选也可多选，再点一次取消；不选表示不限。</p>
 <div class="pref-group"><div class="pref-group-head"><span id="tasteLabel">口味</span><small>可多选</small></div><div id="tasteOptions" class="pref-options" role="group" aria-labelledby="tasteLabel"></div></div>
 <div class="pref-group"><div class="pref-group-head"><span id="cuisineLabel">菜系</span><small>可多选</small></div><div id="cuisineOptions" class="pref-options" role="group" aria-labelledby="cuisineLabel"></div></div>
@@ -116,13 +149,13 @@
 <div class="pref-group pref-target"><label for="target">自定义每日能量参考 kcal（选填）</label><input id="target" type="number" min="1" placeholder="留空使用默认参考"></div>
 <div class="pref-group"><label for="avoid">忌口（可选）</label><input id="avoid" placeholder="多项用逗号分开，如花生,虾"></div>
 <div class="limits"><div class="row"><b>单菜预算（元）</b><label><input type="checkbox" id="free">不限预算</label></div>
-<div class="row"><label>最低价<input type="number" id="minimum" min="0" step="1"></label><label>最高价<input type="number" id="budget" min="1" step="1"></label></div></div>
+<div class="row"><label>最低价<input type="number" id="minimum" min="0" step="0.01"></label><label>最高价<input type="number" id="budget" min="0.01" step="0.01"></label></div></div>
 <div class="row"><button id="save">保存为长期偏好</button><button class="primary" id="goSuggest">开始推荐</button></div></dialog>
 
-<dialog id="avoidDlg" class="sheet"><div class="dlg-head"><h2>随机来一道</h2><button class="ghost" data-close>关闭</button></div>
+<dialog id="avoidDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#e5b757" d="M21 53Q9 19 43 16Q74 17 68 51Q53 74 21 53Z"/><path d="M14 17L9 12M30 10L27 3M48 9L49 3M64 16L71 9M76 29L84 26M76 45L83 47M69 58L75 64M51 65L52 71M31 64L28 71M14 56L7 62M11 41H3M12 28L5 25M33 34l-1 4m19-5v4M34 46Q43 55 52 44"/></svg><h2>随机来一道</h2><button class="ghost" data-close>关闭</button></div>
 <input id="shuffleAvoid" placeholder="忌口，多项用逗号分开，如花生,虾">
 <div class="limits"><div class="row"><b>单菜预算（元）</b><label><input type="checkbox" id="wheelFree">不限预算</label></div>
-<div class="row"><label>最低价<input type="number" id="wheelMin" min="0" step="1"></label><label>最高价<input type="number" id="wheelMax" min="1" step="1"></label></div></div>
+<div class="row"><label>最低价<input type="number" id="wheelMin" min="0" step="0.01"></label><label>最高价<input type="number" id="wheelMax" min="0.01" step="0.01"></label></div></div>
 <div class="row"><button id="saveAvoid">保存为长期忌口</button><button class="primary" id="goShuffle">开始随机</button></div></dialog>
 
 <dialog id="wheelDlg" class="sheet"><div class="dlg-head"><h2 id="wheelTitle">今天随机吃…</h2><button class="ghost" data-close>关闭</button></div>
@@ -134,11 +167,11 @@
 <dialog id="resultDlg" class="sheet full"><div class="dlg-head"><h2 id="resultTitle">为你推荐</h2><button class="ghost" data-close>关闭</button></div>
 <button class="ghost" id="adjust" hidden>调整推荐条件</button><div id="resultAdvice" class="advice"></div><div id="resultList"></div></dialog>
 
-<dialog id="importDlg" class="sheet"><div class="dlg-head"><h2>记入我的饮食</h2><button class="ghost" data-close>关闭</button></div>
+<dialog id="importDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg><h2>记入我的饮食</h2><button class="ghost" data-close>关闭</button></div>
 <p class="hint">只勾选实际吃过的菜，填写你自己的份量。</p>
 <label>用餐日期<input type="date" id="importDay"></label><div id="importList"></div>
 <button class="primary wide" id="importSave">确认记入</button></dialog>
-<dialog id="recordDlg" class="sheet full"><div class="dlg-head"><h2 id="editTitle">记录今天吃了什么</h2><button class="ghost" data-close>关闭</button></div>
+<dialog id="recordDlg" class="sheet full"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg><h2 id="editTitle">记录今天吃了什么</h2><button class="ghost" data-close>关闭</button></div>
 <div class="tabs"><button class="tab active" data-tab="text">文字记录</button><button class="tab" data-tab="ocr">拍照记录</button></div>
 <div id="tab-text">
 <input id="meal" list="catalog" placeholder="菜名（可自由填写）"><datalist id="catalog"></datalist>
@@ -167,7 +200,7 @@
  <label for="profileNickname">昵称</label><input id="profileNickname" maxlength="24">
  <button id="saveNickname" class="primary wide">保存昵称</button>
  </dialog>
-<dialog id="bodyDlg" class="sheet"><div class="dlg-head"><h2>身体资料</h2><button data-close>关闭</button></div>
+<dialog id="bodyDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#e5b757" d="M21 53Q9 19 43 16Q74 17 68 51Q53 74 21 53Z"/><path d="M14 17L9 12M30 10L27 3M48 9L49 3M64 16L71 9M76 29L84 26M76 45L83 47M69 58L75 64M51 65L52 71M31 64L28 71M14 56L7 62M11 41H3M12 28L5 25M33 34l-1 4m19-5v4M34 46Q43 55 52 44"/></svg><h2>身体资料</h2><button data-close>关闭</button></div>
  <p id="bodyDialogSummary" class="hint"></p>
  <p class="hint">仅用于估算每日能量参考。</p>
  <div class="field-grid two"><label for="bodySex">性别<select id="bodySex"><option value="">未填写</option><option value="male">男</option><option value="female">女</option><option value="unspecified">暂不提供</option></select></label><label for="bodyAge">年龄（周岁）<input id="bodyAge" type="number" min="1" max="120"></label><label for="bodyWeight">体重（kg）<input id="bodyWeight" type="number" min="20" max="300" step="0.1"></label><label for="bodyHeight">身高（cm）<input id="bodyHeight" type="number" min="80" max="250" step="0.1"></label></div>
@@ -179,15 +212,15 @@
   <p id="securityStatus" class="hint"></p>
  <div class="me-dialog-actions"><button id="openPassword" class="wide">修改密码</button><button id="mySecurity" class="wide">设置 / 修改密保</button><button id="logoutEverywhere" class="ghost wide">退出所有设备</button><button id="logoutCurrent" class="ghost wide">退出当前账号</button></div>
 </dialog>
-<dialog id="roomStatsDlg" class="sheet"><div class="dlg-head"><h2>聚餐足迹</h2><button data-close>关闭</button></div>
+<dialog id="roomStatsDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff8df" d="M7 46Q10 22 23 22Q23 12 32 18Q39 12 41 22Q57 24 57 48Q34 62 7 46Z"/><path d="M23 22l5 5m3-9 1 8m9-4-5 6m-14 9v3m16-4v3m-11 4q4 5 7-1"/><path fill="#dbac67" d="M38 58Q42 36 54 34Q57 23 64 30Q75 25 74 39Q82 40 82 60Q61 71 38 58Z"/><path d="M54 34l5 5m5-9v7m10 2-6 2M52 51l5-1m12 1 4 1m-14 3q3 6 7 0"/><path fill="#c47154" d="M54 20Q38 7 50 5Q55 5 55 10Q64 1 66 9Q66 16 54 20Z"/></svg><h2>聚餐足迹</h2><button data-close>关闭</button></div>
  <p id="roomStatsSummary" class="hint"></p>
  <div id="roomStats" class="stats-grid"></div>
  </dialog>
 <dialog id="tableEditDlg" class="sheet"><div class="dlg-head"><h2 id="tableEditTitle">加一道菜</h2><button data-close>关闭</button></div><label>选择菜品<select id="tableDish"></select></label><div class="field-grid two"><label>数量<input id="tableQuantity" type="number" min="1" max="20" value="1"></label><label>单价（元）<input id="tablePrice" type="number" min="0.01" step="0.01"></label></div><label id="tableAssignLabel">给谁点的？<select id="tableAssigned"></select></label><label class="check-label"><input id="tableLocked" type="checkbox"> 锁定，智能补齐时保留</label><label>说明（可选）<input id="tableReason" maxlength="300" placeholder="如这道想少放辣椒，实际请向商家说明"></label><p id="tablePricePreview" class="hint"></p><button id="saveTableEdit" class="primary wide">确认</button></dialog>
 <dialog id="leaveRoomDlg" class="sheet"><div class="dlg-head"><h2>退出房间</h2><button data-close>取消</button></div><p id="leaveRoomText"></p><label id="leaveSuccessorLabel">交给谁当房主？<select id="leaveSuccessor"></select></label><button id="confirmLeaveRoom" class="primary wide">确认退出</button></dialog>
-<dialog id="roomManageDlg" class="sheet"><div class="dlg-head"><h2>房间管理</h2><button data-close>关闭</button></div><p id="manageExpiry" class="hint"></p><div id="roomManageActions"></div></dialog>
-<dialog id="customFoodDlg" class="sheet"><div class="dlg-head"><h2>录入本次餐厅菜单</h2><button data-close>关闭</button></div><label>餐厅名称<input id="customRestaurant" maxlength="60"></label><label>菜品名称<input id="customFoodName" maxlength="60"></label><div class="field-grid two"><label>单价（元）<input id="customPrice" type="number" min="0.01" step="0.01"></label><label>计价单位<input id="customUnit" value="份" maxlength="12"></label></div><label>向商家核对过的主要配料<input id="customIngredients" placeholder="多项用逗号分开；未知请留空"></label><button id="saveCustomFood" class="primary wide">保存到本次菜单</button></dialog>
-<dialog id="manualDlg" class="sheet full manual-dialog"><div class="dlg-head"><h2>使用说明与界面导览</h2><button data-close>关闭</button></div><div id="manualTopics" class="manual-topics"></div><div id="manualContent"></div><button id="startTour" class="primary wide">开始界面导览</button></dialog>
+<dialog id="roomManageDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#fff8df" d="M7 46Q10 22 23 22Q23 12 32 18Q39 12 41 22Q57 24 57 48Q34 62 7 46Z"/><path d="M23 22l5 5m3-9 1 8m9-4-5 6m-14 9v3m16-4v3m-11 4q4 5 7-1"/><path fill="#dbac67" d="M38 58Q42 36 54 34Q57 23 64 30Q75 25 74 39Q82 40 82 60Q61 71 38 58Z"/><path d="M54 34l5 5m5-9v7m10 2-6 2M52 51l5-1m12 1 4 1m-14 3q3 6 7 0"/><path fill="#c47154" d="M54 20Q38 7 50 5Q55 5 55 10Q64 1 66 9Q66 16 54 20Z"/></svg><h2>房间管理</h2><button data-close>关闭</button></div><p id="manageExpiry" class="hint"></p><div id="roomManageActions"></div></dialog>
+<dialog id="customFoodDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path fill="#bd714f" d="M6 27l50-16 25 25-1 14-46 17L6 44Z"/><path fill="#fff7e3" d="M6 27l50-16 25 25-47 18Z"/><path d="M34 54v13M32 20l25 25M44 31l25-8"/><path fill="#98a678" d="M43 22q-6-10 4-10 6-12 11-1 13-4 8 8Z"/><path fill="#edbe60" d="M54 34q-1-12 13-8 13 7-3 13Z"/><path d="M15 30q0-8 9-7 9-10 12 1 12-1 9 10 2 7-8 8M25 28l2 1m5 3 2 1m-5 2 1 1M9 14L46 3M13 18L51 5"/></svg><h2>录入本次餐厅菜单</h2><button data-close>关闭</button></div><label>餐厅名称<input id="customRestaurant" maxlength="60"></label><label>菜品名称<input id="customFoodName" maxlength="60"></label><div class="field-grid two"><label>单价（元）<input id="customPrice" type="number" min="0.01" step="0.01"></label><label>计价单位<input id="customUnit" value="份" maxlength="12"></label></div><label>向商家核对过的主要配料<input id="customIngredients" placeholder="多项用逗号分开；未知请留空"></label><button id="saveCustomFood" class="primary wide">保存到本次菜单</button></dialog>
+<dialog id="manualDlg" class="sheet full manual-dialog"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-7 44 37)"><path fill="#91a477" d="M7 17L40 22L77 15L80 60L44 66L7 58Z"/><path fill="#fffae6" d="M12 11Q33 9 44 18Q57 9 75 10V54Q57 52 44 61Q31 53 12 53ZM44 18V61"/><path d="M51 25l16-4M51 33l14-3M51 41l10-2M20 45l15 2"/><path fill="#db9459" d="M18 29Q28 31 37 30Q34 40 27 39Q20 39 18 29Z"/><path d="M25 25q-2-3 0-6m6 7q-2-3 0-5"/></g></svg><h2>使用说明与界面导览</h2><button data-close>关闭</button></div><div id="manualTopics" class="manual-topics"></div><div id="manualContent"></div><button id="startTour" class="primary wide">开始界面导览</button></dialog>
 <div id="tourOverlay" hidden>
  <div id="tourSpot" aria-hidden="true"></div>
  <div id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle" tabindex="-1">
@@ -198,4 +231,4 @@
   <div class="tour-actions"><button id="tourPrevious" class="ghost" type="button">上一步</button><button id="tourNext" class="primary" type="button">下一步</button></div>
  </div>
 </div>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=experience8"></script><script src="/ui/experience.js?v=9"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=12"></script><script src="/ui/experience.js?v=12"></script></html>

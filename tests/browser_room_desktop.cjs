@@ -20,11 +20,11 @@ fs.mkdirSync(OUT,{recursive:true});
   await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.fill('#question','测试密保问题');await p.fill('#answer','测试答案');await p.click('#finishRegister');await p.waitForSelector('#account:has-text("我的")');await p.evaluate(async()=>await health());return p;
  }
  const a=await createUser('owner'),b=await createUser('member',390,844);
- await layout(b,'mobile personal');await b.click('[data-page=health]');await b.waitForSelector('#analysis svg');await layout(b,'mobile health');await b.click('[data-page=personal]');await layout(a,'desktop personal');await screenshot(a,'desktop-personal');
- await a.click('#suggest');await a.click('#tasteOptions [data-value="清淡"]');await a.click('#goSuggest');await a.waitForSelector('#resultList article');await layout(a,'desktop recommendation dialog');await a.locator('#resultList article').first().getByRole('button',{name:'就选它了',exact:true}).click();await a.fill('#portion','150');await clickDone(a,'confirmPortion');await a.waitForSelector('#portionDlg',{state:'hidden'});result.checks.push('新版个人推荐及份量记录保持可用');
+ await layout(b,'mobile personal');await b.click('nav [data-page=health]');await b.waitForSelector('#trend .trend-plot');await layout(b,'mobile health');await b.click('nav [data-page=personal]');await layout(a,'desktop personal');await screenshot(a,'desktop-personal');
+ await a.click('#suggest');await a.waitForSelector('#board');await a.click('#details');await a.click('#tasteOptions [data-value="清淡"]');await a.click('#goSuggest');await a.waitForSelector('#recList .choice');await a.click('#recNotice button');await a.waitForSelector('#resultList article');await layout(a,'desktop recommendation dialog');await a.locator('#resultList article').first().getByRole('button',{name:'就选它了',exact:true}).click();await a.fill('#portion','150');await clickDone(a,'confirmPortion');await a.waitForSelector('#portionDlg',{state:'hidden'});result.checks.push('新版个人推荐及份量记录保持可用');
  await a.click('#shuffle');await a.click('#goShuffle');await a.waitForFunction(()=>document.querySelectorAll('#wheel path').length===8);await a.click('#spin');await a.waitForSelector('#wheelResult article');await a.evaluate(()=>closeDialogs());result.checks.push('转盘与候选结果保持可用');
- await a.click('[data-page=health]');await a.waitForSelector('#analysis svg');await layout(a,'desktop health');await screenshot(a,'desktop-health');
- await a.click('[data-page=group]');await b.click('[data-page=group]');await layout(b,'mobile lobby');await layout(a,'desktop lobby');await screenshot(a,'desktop-lobby');
+ await a.click('nav [data-page=health]');await a.waitForSelector('#trend .trend-plot');await layout(a,'desktop health');await screenshot(a,'desktop-health');
+ await a.click('nav [data-page=group]');await b.click('nav [data-page=group]');await layout(b,'mobile lobby');await layout(a,'desktop lobby');await screenshot(a,'desktop-lobby');
  await a.fill('#roomName','周末聚餐 · 一起选一桌');await clickDone(a,'create');await synced(a);assert.equal((await state(a)).phase,'已创建');await a.click('#voteWorkflowTab');
  await a.click('#openRoomSettings');await a.fill('#editCost','1');await clickDone(a,'change');
  await a.getByRole('button',{name:'预填最低预算'}).click();
@@ -46,7 +46,7 @@ fs.mkdirSync(OUT,{recursive:true});
  // An unrelated vote/feedback event must not overwrite a condition draft.
  await b.fill('#rtaste','正在编辑的草稿');
  await a.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>!roomBusy);await b.waitForFunction(()=>Object.keys(room.feedback).length>0);assert.equal(await b.inputValue('#rtaste'),'正在编辑的草稿');result.checks.push('无关广播保留未提交草稿');
- await b.reload();await b.click('[data-page=group]');await synced(b);await b.click('#voteWorkflowTab');assert.equal(await b.inputValue('#rtaste'),'偏辣');assert.equal(await b.inputValue('#ravoid'),'虾');assert.equal(await b.inputValue('#limit'),'50');result.checks.push('整页刷新回填本人服务端条件');
+ await b.reload();await b.click('nav [data-page=group]');await synced(b);await b.click('#voteWorkflowTab');assert.equal(await b.inputValue('#rtaste'),'偏辣');assert.equal(await b.inputValue('#ravoid'),'虾');assert.equal(await b.inputValue('#limit'),'50');result.checks.push('整页刷新回填本人服务端条件');
  // Fail an approval that cannot be included; audit and plan version must remain untouched.
  const impossible=await a.evaluate(()=>catalog.find(d=>d.price>room.limit||!d.ingredients.length||d.ingredients.includes('花生')||d.ingredients.includes('虾')).id);
  await b.selectOption('#reqDish',String(impossible));await clickDone(b,'reqAdd');await a.waitForFunction(()=>room.requests.length===1);await synced(a);

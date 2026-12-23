@@ -25,7 +25,10 @@ function referenceAmount(text){
  assert.equal(await guest.locator('#quickMenu button').count(),6);
  await guest.locator('#quickMenu button:has-text("汤羹")').click();
  assert.equal(await guest.inputValue('#category'),'汤羹');
- assert.equal(await guest.locator('#menuList article').count(),10);
+ assert.equal(await guest.locator('#menuList article').count(),8);
+ await guest.click('#menuPages button:last-child');
+ assert.equal(await guest.locator('#menuList article').count(),2);
+ assert.match(await guest.innerText('#matches'),/共 10 道菜/);
  await guest.click('#clearFilters');await guest.click('#menuDlg [data-close]');
  await guest.click('#browse');
  await guest.selectOption('#menuTaste','清淡');await guest.fill('#query','宫保');assert.equal(await guest.locator('#menuList article').count(),0);await guest.selectOption('#menuTaste','偏辣');await guest.fill('#ingredient','花生');
@@ -56,8 +59,8 @@ function referenceAmount(text){
  ),'查看方案时应能直接关闭弹窗');
  await a.click('#comboDlg [data-close]');
  await a.waitForSelector('#suggest');await a.waitForSelector('#shuffle');await a.waitForSelector('#openRecord');
- // 为我推荐：偏好弹窗 -> 结果弹窗 -> 填写份量 -> 记入当天
- await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
+ // 为我推荐：页内推荐 -> 偏好弹窗 -> 营养详情 -> 填写份量 -> 记入当天
+ await a.click('#suggest');await a.waitForSelector('#board');await a.click('#details');await a.waitForSelector('#prefDlg[open]');
  assert.deepEqual(await a.locator('#goalOptions .pref-option').evaluateAll(btns=>btns.map(b=>b.dataset.value)),['荤菜','素菜','主食','汤羹','凉菜','甜品','早餐','饭类','面食','西式','日式','轻食','火锅','烧烤','小吃','饮品','水果','烘焙']);
  await a.fill('#minimum','8');await a.fill('#budget','18');
  await a.click('#tasteOptions [data-value="偏辣"]');await a.click('#tasteOptions [data-value="清淡"]');
@@ -67,7 +70,7 @@ function referenceAmount(text){
  await a.click('#goalOptions [data-value="素菜"]');await a.click('#goalOptions [data-value="主食"]');
  assert.equal(await a.getAttribute('#goalOptions [data-value="主食"]','aria-pressed'),'true');
  await a.fill('#avoid','花生');await a.click('#save');await a.waitForSelector('#toast:has-text("偏好已保存")');
- await a.click('#goSuggest');await a.waitForSelector('#resultDlg[open] #resultList article');
+ await a.click('#goSuggest');await a.waitForSelector('#recList .choice');await a.click('#recNotice button');await a.waitForSelector('#resultDlg[open] #resultList article');
  const prices=await a.locator('#resultList .price').allTextContents();
  assert.ok(prices.length&&prices.every(x=>referenceAmount(x)>=8&&referenceAmount(x)<=18));
  assert.match(await a.locator('#resultList article').first().textContent(),/kcal/);
@@ -79,7 +82,7 @@ function referenceAmount(text){
  await a.click('#resultList article:first-child button.primary');await a.waitForSelector('#portionDlg[open]');
  await a.fill('#portion','150');await a.click('#confirmPortion');await a.waitForFunction(()=>!document.getElementById('portionDlg').open);
  await a.waitForSelector('#today:has-text("已记录")');
- await a.click('[data-page=health]');await a.waitForSelector('#records article');await a.waitForSelector('#analysis svg');await a.waitForSelector('#analysis .finding');
+ await a.click('nav [data-page=health]');await a.waitForSelector('#records article');await a.waitForSelector('#trend .trend-plot');await a.waitForSelector('#analysis .category-chart svg');await a.waitForSelector('#analysis .finding');
  await a.waitForSelector('#stars article button:has-text("取消收藏")');
  await a.screenshot({path:(process.env.EATTODAY_TEST_OUTPUT||'docs')+'/health.png',fullPage:true});
  await a.click('#weekly');await a.waitForSelector('#recordsTitle:has-text("七日")');
@@ -87,24 +90,30 @@ function referenceAmount(text){
  await a.locator('#stars button:has-text("搭配套餐")').first().click();await a.click('#generate');
  await a.waitForSelector('#sets article');await a.click('#comboDlg [data-close]');
  // 随机来一道：忌口弹窗 -> 转盘 -> 结果
- await a.click('[data-page=personal]');await a.click('#shuffle');await a.waitForSelector('#avoidDlg[open]');
+ await a.click('nav [data-page=personal]');await a.click('#shuffle');await a.waitForSelector('#avoidDlg[open]');
  assert.equal(await a.inputValue('#wheelMax'),'18');
- await a.fill('#wheelMin','22');await a.fill('#wheelMax','22');
+ await a.fill('#wheelMin','21.99');await a.fill('#wheelMax','22.01');
  await a.fill('#shuffleAvoid','花生');await a.click('#goShuffle');await a.waitForSelector('#wheelDlg[open]');
  await a.waitForSelector('#wheel path');await a.click('#spin');await a.waitForSelector('#wheelResult article',{timeout:12000});
  assert.equal(await a.locator('#wheelResult .price').textContent(),'参考价 ￥22.00');
  await a.screenshot({path:(process.env.EATTODAY_TEST_OUTPUT||'docs')+'/wheel.png'});
  await a.click('#wheelDlg .dlg-head [data-close]');
- await a.click('#suggest');await a.waitForSelector('#prefDlg[open]');
+ await a.click('#suggest');await a.waitForSelector('#board');
+ // 从快捷预算切回已保存的区间时，应恢复上下限。
+ await a.selectOption('#amount','25');await a.selectOption('#amount','8–18');
+ await a.click('#details');await a.waitForSelector('#prefDlg[open]');
+ assert.equal(await a.inputValue('#minimum'),'8');
  assert.equal(await a.inputValue('#budget'),'18');
  assert.equal(await a.getAttribute('#tasteOptions [data-value="偏辣"]','aria-pressed'),'true');
  assert.equal(await a.getAttribute('#tasteOptions [data-value="清淡"]','aria-pressed'),'false');
  assert.equal(await a.getAttribute('#cuisineOptions [data-value="川菜"]','aria-pressed'),'true');
  assert.equal(await a.getAttribute('#goalOptions [data-value="素菜"]','aria-pressed'),'true');
  assert.equal(await a.getAttribute('#goalOptions [data-value="主食"]','aria-pressed'),'true');
- await a.check('#free');await a.click('#goSuggest');
+ await a.fill('#minimum','0');await a.fill('#budget','0.01');await a.click('#goSuggest');
+ await a.waitForSelector('#recNotice p');assert.equal(await a.locator('#recList .choice').count(),0);
+ await a.click('#details');await a.check('#free');await a.click('#goSuggest');await a.waitForSelector('#recList .choice');await a.click('#recNotice button');
  await a.waitForSelector('#resultList .price:has-text("38.00")');
- await a.click('#resultDlg [data-close]');
+ await a.click('#resultDlg [data-close]');await a.click('#backHome');
  // 文字记录
  await a.click('#openRecord');await a.waitForSelector('#recordDlg[open]');await a.fill('#meal','米饭');await a.fill('#grams','200');await a.click('#record');
  await a.waitForFunction(()=>!document.getElementById('recordDlg').open);await a.waitForSelector('#toast:has-text("已记录")');
@@ -120,7 +129,7 @@ function referenceAmount(text){
  await a.waitForSelector('#resultAdvice .menu-line:has-text("手写新菜")');
  await a.click('#resultDlg .dlg-head [data-close]');await a.click('#recordDlg .dlg-head [data-close]');
  // 多人选餐
- for(const p of [a,b])await p.click('[data-page=group]');
+ for(const p of [a,b])await p.click('nav [data-page=group]');
  await a.click('#create');await a.waitForSelector('#sync:has-text("已同步")');await b.fill('#code',await a.inputValue('#code'));await b.click('#join');await b.waitForSelector('#sync:has-text("已同步")');
  await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
  await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
