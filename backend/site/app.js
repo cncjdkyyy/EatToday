@@ -58,6 +58,7 @@ async function api(path,body,method,extra={}){
   healthVersion++;closeDialogs();leaveRecommendations();page('personal');reset('trend');
   for(const id of ['records','analysis','summary','stars','room','roomHistory','roomRequests','info','today'])reset(id);
   $('roomWorkspace').hidden=true;$('roomLobby').hidden=false;roomFormRoom=null;
+  $('returnRoom').hidden=true;run(loadRoomList)();
   $('authMsg').textContent='登录已过期，请重新登录';
   if(ws){ws.onclose=null;ws.close();ws=null}
   room=null;stars=[];$('account').textContent='登录 / 注册';
@@ -826,7 +827,7 @@ click('join',async()=>{
 });
 click('switchRoom',()=>{
  roomDisplay='lobby';$('roomLobby').hidden=false;$('roomWorkspace').hidden=true;
- $('returnRoom').hidden=!room;note('可创建或加入另一间房；返回后仍可查看当前房间');
+ $('returnRoom').hidden=!room;run(loadRoomList)();note('可创建或加入另一间房；返回后仍可查看当前房间');
 });
 click('returnRoom',()=>{
  if(!room)return;roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;render(room);run(refresh)();
@@ -1189,6 +1190,77 @@ function render(r){
  renderRequests(r);renderHistory(r);roomAvailability();
 }
 
+// 菜名与价格取自菜库。点插画切换，点标价查看当前菜品。
+const mealGallery=(()=>{
+ const art=[
+  ['番茄鸡蛋面','tomato-noodles','再忙，也给自己留一碗面的时间。'],
+  ['小笼包','xiaolongbao','小笼包刚出笼，慢一点，别烫着。'],
+  ['玛格丽特披萨','margherita','披萨趁热吃，边边也酥脆。']
+ ];
+ const food=$('food'),pause=$('pause'),label=$('priceNote');
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let slides=[],index=0,timeout,paused=motion.matches,start=null,dragged=false;
+ function schedule(){
+  clearTimeout(timeout);
+  pause.textContent=paused?'继续轮播':'暂停轮播';
+  if(slides.length>1&&!paused&&!document.hidden&&start===null&&
+     !$('personal').hidden&&!$('intro').hidden&&!document.querySelector('dialog[open]')&&
+     !label.matches(':focus,:hover')){
+   timeout=setTimeout(()=>show(index+1),3000);
+  }
+ }
+ function show(next){
+  if(!slides.length)return;
+  index=(next+slides.length)%slides.length;
+  const {dish,line}=slides[index];
+  slides.forEach(({image},n)=>image.classList.toggle('on',n===index));
+  $('caption').textContent=dish.name+'　¥'+dish.price/100;
+  label.setAttribute('aria-label','查看'+dish.name+'详情，'+refPrice(dish.price));
+  food.setAttribute('aria-label',dish.name+(slides.length>1?'，点击换下一道':''));
+  $('intro').querySelector('p').textContent=line;
+  schedule();
+ }
+ function loadSlides(){
+  clearTimeout(timeout);
+  slides=[];
+  for(const [name,file,line] of art){
+   const dish=catalog.find(d=>d.name===name);
+   if(!dish)continue;
+   const image=new Image();image.alt='';image.draggable=false;
+   image.src='/ui/'+file+'.png';
+   slides.push({dish,image,line});
+  }
+  food.replaceChildren(...slides.map(s=>s.image));
+  $('gallery').hidden=!slides.length;
+  pause.hidden=food.disabled=slides.length<2;
+  label.disabled=!slides.length;
+  show(0);
+ }
+ label.onclick=()=>{const d=slides[index].dish;showResults(d.name,[d])};
+ pause.onclick=()=>{paused=!paused;schedule()};
+ food.onclick=e=>{if(!dragged||!e.detail)show(index+1);dragged=false};
+ food.onpointerdown=e=>{
+  if(!e.isPrimary)return;
+  start=e.clientX;dragged=false;food.setPointerCapture(e.pointerId);clearTimeout(timeout);
+ };
+ food.onpointerup=e=>{
+  if(!e.isPrimary||start===null)return;
+  const dx=e.clientX-start;start=null;
+  if(Math.abs(dx)>42){dragged=true;show(index-Math.sign(dx))}else schedule();
+ };
+ food.onpointercancel=()=>{start=null;schedule()};
+ food.onkeydown=e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1))}
+ };
+ motion.addEventListener('change',e=>{paused=e.matches;schedule()});
+ document.addEventListener('visibilitychange',schedule);
+ for(const event of ['focus','blur','pointerenter','pointerleave'])label.addEventListener(event,schedule);
+ const observer=new MutationObserver(schedule);
+ for(const node of [$('personal'),$('intro'),...document.querySelectorAll('dialog')])
+  observer.observe(node,{attributes:true,attributeFilter:['hidden','open']});
+ return loadSlides;
+})();
+
 // ---------- 启动 ----------
 async function load(){
  catalog=await api('dishes');reset('catalog');for(const d of catalog)el($('catalog'),'option').value=d.name;
@@ -1199,12 +1271,7 @@ async function load(){
  for(const category of new Set(catalog.map(d=>d.category)))$('category').add(new Option(category,category));
  if($('menuDlg').open)renderMenu();
  quickMenu();
- const noodle=catalog.find(d=>d.name==='番茄鸡蛋面');
- $('noodles').disabled=!noodle;
- if(noodle){
-  $('bowlLabel').textContent=noodle.name+'　¥'+(noodle.price/100);
-  click('noodles',()=>showResults(noodle.name,[noodle]));
- }
+ mealGallery();
  const sel=reset('reqDish');catalog.forEach(d=>sel.add(new Option(d.name,d.id)));
  if(user){
   el(reset('today'),'small','正在读取今日记录…');

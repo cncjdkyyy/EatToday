@@ -38,8 +38,19 @@ click('logoutEverywhere',async()=>{if(await confirmRoom('退出所有设备？',
 click('logoutCurrent',signOutLocal);
 click('myPreferences',async()=>{if(requireLogin()){fillPref(await api('users/me/preferences'));$('prefDlg').showModal()}});
 async function loadRoomList(){
- const seq=++roomListVersion,box=document.createElement('div');const publish=()=>{if(seq===roomListVersion)$('myRooms').replaceChildren(...box.childNodes)};if(!user){el(box,'p','登录后查看我的聚餐。','hint');publish();return}
- const list=await api('rooms');if(seq!==roomListVersion)return;if(!list.length){el(box,'p','还没有房间，可以创建一桌或输入邀请码加入。','hint');publish();return}
+ const seq=++roomListVersion,box=document.createElement('div');
+ const publish=()=>{
+  if(seq!==roomListVersion)return;
+  const empty=!box.childElementCount;
+  $('myRooms').replaceChildren(...box.childNodes);
+  $('myRooms').hidden=empty;
+  $('guide').hidden=!empty;
+  $('roomListTitle').textContent=empty?'怎样一起投票选菜？':'我的聚餐';
+  $('reloadRooms').textContent=empty?'刷新我的聚餐':'刷新列表';
+ };
+ if(!user){el(box,'p','登录后查看我的聚餐。','hint');publish();return}
+ const list=await api('rooms');
+ if(seq!==roomListVersion)return;
  for(const r of list){
   const card=el(box,'article','','room-list-item');card.dataset.roomId=r.id;const copy=el(card,'div');
   el(copy,'strong',r.name+(r.deleted?' · 已删除':r.closed?' · 已结束':''));el(copy,'small',r.members+' 人 · '+r.phase+' · '+dateTime(r.expires_at)+' 到期');

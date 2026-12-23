@@ -18,11 +18,23 @@ function referenceAmount(text){
   await p.waitForSelector('#account:has-text("我的")');return p
  }
  const guest=await browser.newPage({viewport:{width:360,height:800}});
+ await guest.emulateMedia({reducedMotion:'reduce'});
  await guest.goto(process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18765/');
  assert.ok(await guest.locator('#browse').isVisible(),'游客无法浏览菜品');
  assert.ok(await guest.evaluate(()=>document.body.scrollWidth<=innerWidth));
  await guest.waitForSelector('#quickMenu button');
  assert.equal(await guest.locator('#quickMenu button').count(),6);
+ // 轮播使用真实菜库，保留标价到菜品详情的入口。
+ assert.equal(await guest.textContent('#caption'),'番茄鸡蛋面　¥13');
+ await guest.click('#food');
+ assert.equal(await guest.textContent('#caption'),'小笼包　¥8');
+ await guest.click('#priceNote');
+ await guest.waitForSelector('#resultList article:has-text("小笼包")');
+ await guest.keyboard.press('Escape');
+ await guest.emulateMedia({reducedMotion:'no-preference'});
+ await guest.click('#food');
+ assert.match(await guest.textContent('#caption'),/玛格丽特披萨/);
+ await guest.waitForSelector('#caption:has-text("番茄鸡蛋面")',{timeout:5500});
  await guest.locator('#quickMenu button:has-text("汤羹")').click();
  assert.equal(await guest.inputValue('#category'),'汤羹');
  assert.equal(await guest.locator('#menuList article').count(),8);
@@ -130,6 +142,7 @@ function referenceAmount(text){
  await a.click('#resultDlg .dlg-head [data-close]');await a.click('#recordDlg .dlg-head [data-close]');
  // 多人选餐
  for(const p of [a,b])await p.click('nav [data-page=group]');
+ await a.waitForSelector('#guide');
  await a.click('#create');await a.waitForSelector('#sync:has-text("已同步")');await b.fill('#code',await a.inputValue('#code'));await b.click('#join');await b.waitForSelector('#sync:has-text("已同步")');
  await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room article');await a.fill('#limit','50');await a.click('#submit');await b.waitForSelector('#roomFacts:has-text("100.00")');
  await a.click('#voteWorkflowTab');await b.click('#voteWorkflowTab');await a.waitForSelector('#room [data-feedback=like]');await b.locator('#room [data-feedback=like]').first().click();await a.waitForFunction(()=>Object.keys(room.feedback).length>0);
@@ -141,6 +154,11 @@ function referenceAmount(text){
  await b.click('nav [data-page=health]');await b.waitForSelector('#records article:has-text("120 克")');
  assert.equal(await b.locator('#records article').count(),1);
  await b.click('nav [data-page=group]');
+ await b.click('#switchRoom');
+ await b.waitForSelector('#myRooms .room-list-item');
+ assert.equal(await b.isVisible('#guide'),false);
+ assert.equal(await b.locator('#myRooms button:has-text("删除")').count(),0);
+ await b.click('#returnRoom');
  await b.locator('#roomHistory button:has-text("记入饮食")').first().click();
  await b.locator('#importList input[type=checkbox]').first().check();
  await b.locator('#importList input[type=number]').first().fill('120');

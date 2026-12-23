@@ -87,10 +87,6 @@ body[data-page=personal]{--bg:#fbf9f2;background:var(--bg)}
 #personal#personal h1 img{width:100%;position:relative}
 .swash{position:absolute;left:12%;width:88%;bottom:10%;transform:rotate(-2deg)}
 #personal#personal .focus p{margin:14px 0 36px;font:21px/1.6 KaiTi,serif;color:#534f3f}
-#personal#personal #noodles{position:relative;grid-column:2;grid-row:1/5;display:block;width:100%;min-width:0}
-#personal#personal #noodles img{width:92%;display:block;filter:saturate(.72)}
-#noodles span{position:absolute;bottom:0;right:-2%;transform:rotate(-5deg);font:18px KaiTi,serif;color:#514a38}
-#noodles span svg{position:absolute;width:47px;bottom:125%;right:17%}
 #personal#personal .cmd{gap:30px;align-self:start}
 #personal#personal #suggest,#personal#personal #findDish{min-height:50px;background:#465a36;color:white;padding:0 25px;font-weight:700;gap:18px;border-radius:8px}
 #personal#personal #today{position:relative}
@@ -125,7 +121,6 @@ body[data-page=personal]{--bg:#fbf9f2;background:var(--bg)}
 #personal#personal #quickMenu button{display:grid;grid-template-columns:48px 1fr;gap:2px}
 #personal#personal #quickMenu svg{grid-row:span 2;width:46px;height:46px;margin:0}
 #personal#personal #board{grid-template-columns:36% 1fr;gap:4%}
-#noodles span{bottom:-9%;font-size:16px}
 }
 @media(max-width:767px){
 #personal#personal .focus{display:flex;flex-direction:column;align-items:center;min-height:0;padding:26px 0 29px}
@@ -133,10 +128,6 @@ body[data-page=personal]{--bg:#fbf9f2;background:var(--bg)}
 #personal#personal #hello strong{font-size:16px}
 #personal#personal h1{width:clamp(190px,56vw,270px)}
 #personal#personal .focus p{margin:6px 0 14px;font-size:16px}
-#personal#personal #noodles{width:min(100%,380px)}
-#personal#personal #noodles img{width:78%;margin-left:6%}
-#noodles span{font-size:14px;bottom:-5%;right:1%}
-#noodles span svg{width:30px}
 #personal#personal .cmd{width:min(100%,400px);margin-top:30px;align-self:center;gap:14px}
 #personal#personal .cmd #suggest,#personal#personal .cmd #shuffle{flex:1;gap:8px;min-height:46px;padding:0 5px;font-size:15px}
 #personal#personal .cmd #shuffle{border:1px solid #a39f8e;border-radius:8px}
@@ -171,7 +162,6 @@ body[data-page=personal] .main-nav .active{position:relative;border:0}
 body[data-page=personal] .main-nav .active:after{content:"";position:absolute;inset:auto 4% 0;height:5px;background:#879568;clip-path:polygon(0 40%,74% 0,100% 24%,93% 66%,4% 100%)}
 @media(min-width:768px){
 #personal#personal .focus{padding-block:38px 44px;min-height:390px}
-#personal#personal #noodles{width:90%;justify-self:center}
 #personal#personal h1{max-width:350px}
 #personal#personal #suggest{min-height:48px;padding:0 24px;font-size:16px}
 #personal#personal .focus p{margin-bottom:26px}
@@ -221,7 +211,6 @@ body[data-page=personal] .main-nav .active:after{content:"";position:absolute;in
 }
 @media(max-width:767px){
 #personal#personal .focus{padding:19px 0 22px}
-#personal#personal #noodles{max-width:330px}
 #personal#personal .cmd{margin-top:24px}
 #personal#personal .library{margin-top:21px;border:0;padding:0}
 #personal#personal .library h2{font-size:21px}
@@ -497,7 +486,6 @@ body[data-page] #wheel path:nth-of-type(4n){fill:#d3dfcb}
 body[data-page] #account{max-width:min(18vw,185px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-page] #globalHelp{white-space:nowrap}
 #personal#personal #welcome,#me #profileGreeting{overflow-wrap:anywhere}
-#personal#personal #noodles:disabled{opacity:1;cursor:default}
 #personal#personal #bowlLabel{font-weight:400}
 #personal#personal .summary{gap:12px}
 #personal#personal #today{min-width:0}
@@ -538,7 +526,7 @@ body[data-page] .main-nav .active{border-color:#819463}
 body[data-page] .main-nav button{white-space:nowrap}
 /* Shared room: one live roster, then the current task and its supporting controls. */
 body[data-page] #group{padding-top:22px;min-width:0}
-#group:has(#roomWorkspace:not([hidden])) :is(.group-heading,#myRoomsPanel){display:none}
+#group:has(#roomWorkspace:not([hidden])) #gatherTop{display:none}
 #group .room-topbar{padding:10px 0 16px;box-shadow:none;background:none;border:0;align-items:center;gap:18px}
 #group #activeRoomName,#group .group-heading h1{font:700 32px var(--serif);color:var(--text);overflow-wrap:anywhere}
 #group .group-heading{border:none}
@@ -655,3 +643,105 @@ body[data-page] #group{padding-top:22px;min-width:0}
  #personal#personal .line{gap:8px}
  #group #room .plan-title-row h3{font-size:18px}
 }
+
+/* 首页插画 */
+#personal#personal #gallery{position:relative;grid-area:1/2/5/3;width:100%;min-width:0;aspect-ratio:1.58}
+#personal#personal #food{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
+#personal#personal #food img{position:absolute;inset:0;width:84%;height:94%;object-fit:contain;opacity:0;transition:opacity .42s;user-select:none}
+#personal#personal #food img.on{opacity:1}
+#personal #gallery #priceNote{position:absolute;min-height:36px;bottom:3%;right:6%;transform:rotate(-5deg);font:18px KaiTi,serif;color:#514a38;}
+#priceNote svg{position:absolute;width:45px;bottom:103%;right:17%}
+#personal#personal #pause{position:absolute;right:0;top:0;min-height:32px;padding:0 7px;color:#535b40;font:13px var(--sans);opacity:0;pointer-events:none}
+#personal#personal #gallery:has(:focus-visible) #pause{opacity:1;pointer-events:auto}
+@media(max-width:1000px){
+#personal #gallery #priceNote{font-size:16px;bottom:-6%}
+#priceNote svg{width:32px}
+#personal#personal #intro p{font-size:17px}
+}
+@media(max-width:767px){
+#personal#personal #gallery{width:min(100%,380px);aspect-ratio:1.94}
+#personal#personal #food img{width:79%;left:3%;height:97%}
+#personal #gallery #priceNote{font-size:14px;bottom:-3%;right:1%}
+#priceNote svg{width:28px;bottom:103%;right:12%}
+#personal#personal #intro p{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#personal#personal #food img{transition:none}}
+
+@media(hover:hover) and (pointer:fine){#personal#personal #gallery:hover #pause{opacity:1;pointer-events:auto}} @media(min-width:768px) and (max-width:1000px){body[data-page] #account{max-width:116px}body[data-page] .app-header{gap:12px}}
+
+/* 聚餐大厅。空房间展示投票流程，有房间时保留每桌独立操作。 */
+#group:has(#roomLobby:not([hidden])){padding-top:0}
+#group #gatherTop{margin:0 0 9px}
+#group #meet{display:flex;align-items:center;padding:13px 0 10px;gap:clamp(32px,4vw,68px)}
+#group #meet h1{font:700 33px/1.4 var(--serif);margin:0;color:var(--text)}
+#group #meet p{margin:5px 0 0;font-size:14px;text-wrap:balance}
+#group #meet img{width:clamp(163px,14vw,208px);height:auto}
+#group #returnRoom{margin-left:auto}
+#group #myRoomsPanel{display:flex;align-items:center;gap:clamp(16px,2.5vw,40px);padding:7px 0;min-height:63px;border-top:1px solid var(--stroke)}
+#group .mineTitle{display:contents}
+#group #roomListTitle{font:700 17px var(--serif);margin:0;white-space:nowrap}
+#group #reloadRooms{order:3;margin-left:auto;white-space:nowrap;font-size:14px;border:0;padding:0;min-height:36px}
+#group #guide:not([hidden]){display:flex;align-items:center;gap:clamp(10px,1.3vw,20px);color:#524936;font-size:14px}
+#guide span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#guide span svg{width:30px}
+#guide .curve{width:clamp(30px,3vw,46px)}
+#myRooms{flex:1;min-width:0}
+@media(min-width:768px){
+ #group #myRoomsPanel:has(.room-list-item + .room-list-item){align-items:flex-start}
+ #group #myRoomsPanel:has(.room-list-item + .room-list-item) #roomListTitle{line-height:36px}
+}
+#group .room-list-item{padding:3px 0;flex-wrap:wrap;border:none;background:none;box-shadow:none;border-radius:0}
+#group .room-list-item+.room-list-item{border-top:1px solid var(--stroke)}
+#group .room-list-item>div:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
+#group .room-list-item strong{font:600 16px var(--sans)}
+#group .room-list-item small{font-size:14px;margin:0}
+#group .room-list-actions button{border:none;font-size:14px;padding:0 6px;min-height:40px}
+#group .room-list-actions button:first-child{font-weight:bold}
+#group .room-list-actions button:hover{text-decoration:underline;text-underline-offset:4px}
+#group #roomLobby:not([hidden]){display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:stretch;margin:0}
+#group #roomLobby article{padding:22px}
+#group #roomLobby .methods{border-top:1px dashed #babb9c;margin:26px 0 0;padding-top:20px}
+#group #roomLobby .methods h3{font:700 17px var(--serif);margin:0 0 12px}
+#group #roomLobby .methods p{font-size:14px;margin:8px 0}
+#group .methods p b{color:var(--pine);font-size:15px}
+@media(max-width:1020px){
+ #group #meet h1{font-size:27px}
+ #group #roomLobby article{padding:18px}
+ #group #roomLobby article .field-grid{grid-template-columns:1fr 1.5fr 1fr;gap:8px}
+ #group #roomLobby article label{font-size:13px}
+}
+@media(max-width:767px){
+ #group #roomLobby:not([hidden]){display:flex;flex-direction:column;gap:16px}
+ #group #gatherTop{margin:0;padding:12px 0}
+ #group #meet{display:grid;grid-template-columns:1fr 42%;gap:7px;padding:0 0 7px}
+ #group #returnRoom{grid-column:1/-1;margin:0;width:100%}
+ #group #meet img{width:100%;max-width:227px}
+ #group #meet h1{font-size:25px}
+ #group #meet p{font-size:13px}
+ #group #myRoomsPanel{display:block;padding:3px 0 0;min-height:0}
+ #group #myRoomsPanel:has(#guide:not([hidden])){border:0}
+ #group .mineTitle{display:flex;align-items:center;justify-content:space-between}
+ #group #roomListTitle{font-size:15px}
+ #group #reloadRooms{min-height:30px;font-size:13px}
+ #group #guide:not([hidden]){margin:4px 0;justify-content:space-between;gap:4px;font-size:13px}
+ #guide span{gap:4px}
+ #guide span svg{width:27px}
+ #guide .curve{width:9%}
+ #group .room-list-item{gap:2px}
+ #group .room-list-item small{font-size:13px}
+ #group .room-list-actions{justify-content:flex-start}
+ #group #roomLobby article{padding:13px 0 17px}
+ #group #roomLobby .join-card{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 15px}
+ #group #roomLobby .join-card>:is(.card-kicker,p,label,.methods){display:none}
+ #group #roomLobby .join-card h2{grid-column:1/-1;font-size:18px;margin:0}
+ #group #roomLobby .join-card :is(input,button){width:auto;min-width:0;margin:0}
+ #group #roomLobby article:not(.join-card) .card-kicker{display:none}
+ #group #roomLobby article:not(.join-card) h2{margin:0;font-size:20px}
+ #group #roomLobby article:not(.join-card) p{margin:6px 0 0}
+ #group #roomLobby article:not(.join-card) .field-grid{margin:0}
+ #group #roomLobby article:not(.join-card) label{margin-top:7px}
+ #group #roomLobby article:not(.join-card) :is(input,select){margin-top:3px}
+ #group #roomLobby #create{margin-top:10px}
+ #group #roomLobby #code:placeholder-shown{letter-spacing:normal}
+}
+@media(max-width:360px){#group #guide span svg{width:23px}#group #guide span{font-size:12px}}
