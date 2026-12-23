@@ -58,7 +58,7 @@ async function api(path,body,method,extra={}){
   healthVersion++;closeDialogs();leaveRecommendations();page('personal');reset('trend');
   for(const id of ['records','analysis','summary','stars','room','roomHistory','roomRequests','info','today'])reset(id);
   $('roomWorkspace').hidden=true;$('roomLobby').hidden=false;roomFormRoom=null;
-  $('returnRoom').hidden=true;run(loadRoomList)();
+  run(loadRoomList)();
   $('authMsg').textContent='登录已过期，请重新登录';
   if(ws){ws.onclose=null;ws.close();ws=null}
   room=null;stars=[];$('account').textContent='登录 / 注册';
@@ -827,11 +827,11 @@ click('join',async()=>{
 });
 click('switchRoom',()=>{
  roomDisplay='lobby';$('roomLobby').hidden=false;$('roomWorkspace').hidden=true;
- $('returnRoom').hidden=!room;run(loadRoomList)();note('可创建或加入另一间房；返回后仍可查看当前房间');
+ return loadRoomList();
 });
-click('returnRoom',()=>{
- if(!room)return;roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;render(room);run(refresh)();
-});
+function returnToRoom(){
+ if(!room)return;roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;render(room);return refresh();
+}
 click('copyInvite',async()=>{
  if(!room)return;
  try{
@@ -928,7 +928,7 @@ async function refresh(){
  if(room?.id===id){render(r);if(ws?.readyState===1)setRoomOnline(true)}
 }
 function enter(r){
- roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;$('returnRoom').hidden=true;
+ roomDisplay='workspace';$('roomLobby').hidden=true;$('roomWorkspace').hidden=false;
  roomFormRoom=room?.id===r.id?roomFormRoom:null;
  room=r;sessionStorage.setItem('room',r.id);$('code').value=r.invite_code;
  setRoomOnline(false);render(r);connect();

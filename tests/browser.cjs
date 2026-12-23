@@ -158,6 +158,8 @@ function referenceAmount(text){
  await b.waitForSelector('#myRooms .room-list-item');
  assert.equal(await b.isVisible('#guide'),false);
  assert.equal(await b.locator('#myRooms button:has-text("删除")').count(),0);
+ assert.equal(await b.locator('#meet #returnRoom').count(),0);
+ assert.equal(await b.locator('#myRooms #returnRoom').innerText(),'返回房间');
  await b.click('#returnRoom');
  await b.locator('#roomHistory button:has-text("记入饮食")').first().click();
  await b.locator('#importList input[type=checkbox]').first().check();

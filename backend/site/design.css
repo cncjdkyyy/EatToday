@@ -676,7 +676,6 @@ body[data-page] #group{padding-top:22px;min-width:0}
 #group #meet h1{font:700 33px/1.4 var(--serif);margin:0;color:var(--text)}
 #group #meet p{margin:5px 0 0;font-size:14px;text-wrap:balance}
 #group #meet img{width:clamp(163px,14vw,208px);height:auto}
-#group #returnRoom{margin-left:auto}
 #group #myRoomsPanel{display:flex;align-items:center;gap:clamp(16px,2.5vw,40px);padding:7px 0;min-height:63px;border-top:1px solid var(--stroke)}
 #group .mineTitle{display:contents}
 #group #roomListTitle{font:700 17px var(--serif);margin:0;white-space:nowrap}
@@ -711,37 +710,42 @@ body[data-page] #group{padding-top:22px;min-width:0}
  #group #roomLobby article label{font-size:13px}
 }
 @media(max-width:767px){
- #group #roomLobby:not([hidden]){display:flex;flex-direction:column;gap:16px}
- #group #gatherTop{margin:0;padding:12px 0}
- #group #meet{display:grid;grid-template-columns:1fr 42%;gap:7px;padding:0 0 7px}
- #group #returnRoom{grid-column:1/-1;margin:0;width:100%}
- #group #meet img{width:100%;max-width:227px}
- #group #meet h1{font-size:25px}
- #group #meet p{font-size:13px}
- #group #myRoomsPanel{display:block;padding:3px 0 0;min-height:0}
- #group #myRoomsPanel:has(#guide:not([hidden])){border:0}
+ #group #roomLobby:not([hidden]){display:flex;flex-direction:column;gap:24px}
+ #group #gatherTop{margin:0;padding:26px 0 14px}
+ #group #meet{display:grid;grid-template-columns:minmax(0,1fr) 49%;gap:14px 4px;padding:0 0 23px}
+ #group #meet img{width:100%;max-width:227px;justify-self:end}
+ #group #meet h1{font-size:clamp(27px,7.7vw,32px);line-height:1.25;white-space:nowrap}
+ #group #meet p{margin:9px 0 0;font-size:14px;line-height:1.6}
+ #group #myRoomsPanel{display:block;padding:13px 0 0;min-height:0;margin-bottom:0}
  #group .mineTitle{display:flex;align-items:center;justify-content:space-between}
- #group #roomListTitle{font-size:15px}
- #group #reloadRooms{min-height:30px;font-size:13px}
- #group #guide:not([hidden]){margin:4px 0;justify-content:space-between;gap:4px;font-size:13px}
+ #group #roomListTitle{font-size:18px}
+ #group #reloadRooms{min-height:36px;font-size:13px}
+ #group #guide:not([hidden]){margin:12px 0 7px;justify-content:space-between;gap:4px;font-size:13px}
  #guide span{gap:4px}
  #guide span svg{width:27px}
  #guide .curve{width:9%}
- #group .room-list-item{gap:2px}
+ #group .room-list-item{padding:9px 0 0;gap:6px}
+ #group .room-list-item>div:first-child{gap:5px 14px}
  #group .room-list-item small{font-size:13px}
- #group .room-list-actions{justify-content:flex-start}
- #group #roomLobby article{padding:13px 0 17px}
- #group #roomLobby .join-card{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 15px}
+ #group .room-list-actions{justify-content:flex-start;gap:13px}
+ #group .room-list-actions button{min-height:42px}
+ #group #roomLobby article{padding:22px 0 30px}
+ #group #roomLobby .join-card{order:-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:15px 10px;padding:19px 18px 20px}
  #group #roomLobby .join-card>:is(.card-kicker,p,label,.methods){display:none}
- #group #roomLobby .join-card h2{grid-column:1/-1;font-size:18px;margin:0}
+ #group #roomLobby .join-card h2{grid-column:1/-1;font-size:20px;margin:0}
  #group #roomLobby .join-card :is(input,button){width:auto;min-width:0;margin:0}
  #group #roomLobby article:not(.join-card) .card-kicker{display:none}
- #group #roomLobby article:not(.join-card) h2{margin:0;font-size:20px}
- #group #roomLobby article:not(.join-card) p{margin:6px 0 0}
+ #group #roomLobby article:not(.join-card) h2{margin:0;font-size:22px}
+ #group #roomLobby article:not(.join-card) p{margin:8px 0 3px;font-size:14px}
  #group #roomLobby article:not(.join-card) .field-grid{margin:0}
- #group #roomLobby article:not(.join-card) label{margin-top:7px}
- #group #roomLobby article:not(.join-card) :is(input,select){margin-top:3px}
- #group #roomLobby #create{margin-top:10px}
+ #group #roomLobby article:not(.join-card) label{margin-top:16px;font-size:14px}
+ #group #roomLobby article:not(.join-card) :is(input,select){margin-top:6px;min-height:46px}
+ #group #roomLobby #create{margin-top:20px;min-height:48px}
  #group #roomLobby #code:placeholder-shown{letter-spacing:normal}
 }
 @media(max-width:360px){#group #guide span svg{width:23px}#group #guide span{font-size:12px}}
+@media(max-width:374px){
+ #group #meet{grid-template-columns:minmax(0,1fr) 46%}
+ #group #meet p{font-size:13px}
+ #group #roomLobby article:not(.join-card) .field-grid label{font-size:13px}
+}

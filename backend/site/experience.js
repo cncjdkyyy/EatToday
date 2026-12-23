@@ -54,7 +54,14 @@ async function loadRoomList(){
  for(const r of list){
   const card=el(box,'article','','room-list-item');card.dataset.roomId=r.id;const copy=el(card,'div');
   el(copy,'strong',r.name+(r.deleted?' · 已删除':r.closed?' · 已结束':''));el(copy,'small',r.members+' 人 · '+r.phase+' · '+dateTime(r.expires_at)+' 到期');
-  const actions=el(card,'div','','room-list-actions');button(actions,r.deleted?'查看 / 恢复':'进入房间',async()=>{enter(await api('rooms/'+r.id+'/snapshot'));page('group')},'ghost');
+  const actions=el(card,'div','','room-list-actions');
+  if(!r.deleted&&room?.id===r.id){
+   button(actions,'返回房间',returnToRoom,'ghost').id='returnRoom';
+  }else{
+   button(actions,r.deleted?'查看 / 恢复':'进入房间',async()=>{
+    enter(await api('rooms/'+r.id+'/snapshot'));page('group')
+   },'ghost');
+  }
   if(r.owner_id===user.id&&!r.deleted)button(actions,'删除',()=>deleteRoomById(r.id),'ghost danger-action');
   button(actions,'退出',()=>openLeaveRoom(r.id),'ghost');
  }
@@ -271,7 +278,7 @@ const previousEnter=enter;
 enter=function(r){previousEnter(r);workflowMode=(r.phase==='投票中'||r.phase==='已确认')?'vote':'table';showWorkflow(workflowMode);run(loadRoomList)()};
 
 const roomListBusy=new Set();let leaveTarget=null;
-function detachRoom(id){roomListVersion++;document.querySelector('.room-list-item[data-room-id="'+id+'"]')?.remove();if(room?.id!==id)return;if(ws){ws.onclose=null;ws.close();ws=null}room=null;roomOnline=false;roomDisplay='lobby';sessionStorage.removeItem('room');$('roomWorkspace').hidden=true;$('roomLobby').hidden=false;$('returnRoom').hidden=true}
+function detachRoom(id){roomListVersion++;document.querySelector('.room-list-item[data-room-id="'+id+'"]')?.remove();if(room?.id!==id)return;if(ws){ws.onclose=null;ws.close();ws=null}room=null;roomOnline=false;roomDisplay='lobby';sessionStorage.removeItem('room');$('roomWorkspace').hidden=true;$('roomLobby').hidden=false;}
 async function listManage(snapshot,data){
  const id=snapshot.id;if(roomListBusy.has(id))throw Error('这间房间正在更新，请稍候');roomListBusy.add(id);
  try{const result=await api('rooms/'+id+'/manage',{snapshot_version:snapshot.snapshot_version,...data});if(result.left||data.type==='delete')detachRoom(id);else if(room?.id===id)render(result);return result}
