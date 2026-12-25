@@ -7,7 +7,7 @@ os.environ.setdefault(
     "DATABASE_URL", "sqlite:///" + __import__("tempfile").mkdtemp() + "/test.db"
 )
 from backend.main import app
-from backend.store import engine
+from backend.store import engine, init, Session, Record
 from backend.rules import eligible, seed
 
 
@@ -122,6 +122,57 @@ def test_ocr_menu_names_prices_and_conflicts(client):
     assert out["items"][0]["conflicts"] == ["花生"]
     out = call(client, "ocr/results/confirm", dict(text="落花生、牛乳", kind="ingredients"), h)
     assert out["hits"] == [dict(raw="落花生", canonical="花生")]
+
+
+def test_nutrition_label_parser_and_record(client):
+    from backend.nutrition_label import parse_label
+
+    serving = parse_label("每份（30克）\n能量 500千焦\n蛋白质 4克\n脂肪 2克\n碳水化合物 12克")
+    assert serving["basis"] == "serving" and serving["serving_g"] == 30.0
+    assert serving["values"]["energy_kcal"] == 119.5
+    assert serving["found"] == ["energy_kcal", "protein_g", "fat_g", "carbs_g"]
+    direct = parse_label("每100g 能量 430kcal 蛋白质 6g 脂肪 2g 碳水 21g")
+    assert not direct["energy_from_kj"] and direct["values"]["energy_kcal"] == 430.0
+    partial = parse_label("蛋白质 6克 脂肪 3克 碳水 20克")
+    assert partial["missing"] == ["energy_kcal"] and partial["basis_inferred"]
+
+    h = signup(client)
+    text = (
+        "营养成分表\n项目 每100克 NRV%\n能量 1800千焦 21%\n蛋白质 6.4克 11%\n"
+        "脂肪 3.2g 5%\n碳水化合物 21.0克 7%\n钠 120毫克 6%"
+    )
+    out = call(client, "ocr/results/confirm", dict(text=text, kind="nutrition"), h)
+    assert out["kind"] == "nutrition" and out["items"] == [] and out["entries"] == []
+    assert out["nutrition"]["basis"] == "100g" and out["nutrition"]["energy_from_kj"]
+    assert out["nutrition"]["values"] == dict(
+        energy_kcal=430.2, protein_g=6.4, fat_g=3.2, carbs_g=21.0
+    )
+    day = str(date.today())
+    base = dict(record_date=day, dish_name="原味酸奶", category="包装食品", portion=150)
+    nutrition = dict(energy_kcal=430.2, protein_g=6.4, fat_g=3.2, carbs_g=21.0)
+    row = call(client, "records", base | dict(nutrition=nutrition), h)
+    assert row["estimated_kcal"] == 645.3 and row["protein_g"] == 9.6
+    assert row["fat_g"] == 4.8 and row["carbs_g"] == 31.5
+    assert row["source"] == "包装营养成分表（人工核对）"
+    assert row["custom_nutrition"] == nutrition
+    assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 645.3
+    analysis = call(client, "records/analysis?day=" + day, h=h)
+    assert analysis["complete_count"] == 1 and analysis["totals"]["energy_kcal"] == 645.3
+    edited = call(
+        client,
+        "records/" + str(row["id"]),
+        base | dict(portion=200),
+        h,
+        "PUT",
+    )
+    assert edited["estimated_kcal"] == 860.4 and edited["custom_nutrition"]["protein_g"] == 6.4
+    call(
+        client,
+        "records",
+        base | dict(nutrition=nutrition | dict(protein_g=120)),
+        h,
+        status=422,
+    )
 
 
 def test_no_unknown_spin_or_unexplained_failure(client):
@@ -343,7 +394,7 @@ def test_room_composition_hard_rules_and_oppose(client):
         r = call(client, "rooms", dict(budget=300, max_members=2, count=count), owner)
         s = call(client, "rooms/join", dict(invite_code=r["invite_code"]), guest)
         path = "rooms/%d/" % r["id"]
-        assert s["phase"] == "反馈中" and 24 < len(s["candidates"]) <= 48
+        assert s["phase"] == "反馈中" and 24 < len(s["candidates"]) <= 312
         s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
         assert s["phase"] == "投票中" and s["plans"], (count, s["message"])
         limits = meal_composition(count)
@@ -461,13 +512,10 @@ def test_nutrition_data_all_dishes(client):
 
     rows = table()
     dishes = call(client, "dishes")
-    assert len(dishes) == 312
+    assert len(dishes) == 312 and len(rows) == 312
     for d in dishes:
         n = d["nutrition"]
-        if d["id"]>100:
-            assert n is None
-            continue
-        assert n and n["source"]
+        assert n and n["source"], d["name"]
         for k in ("energy_kcal", "protein_g", "fat_g", "carbs_g"):
             assert n[k] is not None and n[k] >= 0
     assert rows["米饭"]["source"] == RICE_SOURCE
@@ -525,6 +573,23 @@ def test_record_stores_nutrition(client):
     assert row["estimated_kcal"] == 372.0 and row["protein_g"] == 30.0
     assert row["fat_g"] == 23.0 and row["carbs_g"] == 9.0 and row["source"]
     assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 372.0
+
+
+def test_legacy_dish_record_nutrition_backfilled(client):
+    h = signup(client)
+    day = str(date.today())
+    row = call(client, "records", dict(record_date=day, dish_id=157, portion=100), h)
+    with Session.begin() as db:
+        record = db.get(Record, row["id"])
+        details = dict(record.details)
+        for key in ("estimated_kcal", "protein_g", "fat_g", "carbs_g", "source"):
+            details[key] = None
+        record.details = details
+    init()
+    fixed = call(client, "records?day=" + day, h=h)[0]
+    assert fixed["estimated_kcal"] == 135.0 and fixed["protein_g"] == 5.5
+    assert fixed["fat_g"] == 4.0 and fixed["carbs_g"] == 19.0 and fixed["source"]
+    assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 135.0
 
 
 def test_ocr_image(client, a):
@@ -619,3 +684,122 @@ def test_room_more_plans_are_personal(client):
     assert after["plans"] == s["plans"]
     other = call(client, "rooms/%d/plans/more" % s["id"], dict(seen=[]), owner)
     assert keys(other["plans"]) == keys(first["plans"])
+
+
+# Personal meal and account regression coverage.
+import secrets
+from datetime import date
+import pytest
+from fastapi.testclient import TestClient
+from backend.main import app
+from backend.store import Session, Record, PersonalMeal
+from sqlalchemy import select
+
+@pytest.fixture(scope='module')
+def pm_client():
+    with TestClient(app) as client:
+        yield client
+
+def pm_req(pm_client, path, h, body=None, method=None, status=200):
+    r = pm_client.request(method or ('POST' if body is not None else 'GET'), '/api/v1/' + path, headers=h, json=body)
+    assert r.status_code == status, r.text
+    return r.json().get('data')
+
+def pm_account(pm_client):
+    r = pm_req(pm_client, 'auth/register', {}, dict(username=secrets.token_hex(8), password='test12345', question='我最喜欢什么', answer='中文答案'))
+    return {'Authorization': 'Bearer ' + r['token']}
+
+def pm_selection(pm_client, h):
+    plan = pm_req(pm_client, 'meal-plans', h, dict(budget=200, count=2, people=1))['plans'][0]
+    return dict(entries=[dict(dish_id=d['id'], quantity=1) for d in plan['items']], budget=200, people=1, request_id=secrets.token_hex(12))
+
+def test_save_is_not_intake_and_retry_is_stable(pm_client):
+    h = pm_account(pm_client)
+    b = pm_selection(pm_client, h)
+    first = pm_req(pm_client, 'personal-meals', h, b)
+    assert pm_req(pm_client, 'records', h) == []
+    assert pm_req(pm_client, 'personal-meals', h, b)['id'] == first['id']
+    assert len(pm_req(pm_client, 'personal-meals', h)) == 1
+    assert pm_req(pm_client, 'personal-meals/' + str(first['id']), h)['entries'] == first['entries']
+
+def test_consume_atomic_and_idempotent_even_after_record_deleted(pm_client):
+    h = pm_account(pm_client)
+    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
+    ids = [e['dish_id'] for e in r['entries']]
+    path = f"personal-meals/{r['id']}/consume"
+    pm_req(pm_client, path, h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=ids[0], grams=100), dict(dish_id=999999, grams=100)]), status=400)
+    assert pm_req(pm_client, 'records', h) == []
+    body = dict(record_date=date.today().isoformat(), entries=[dict(dish_id=i, grams=150) for i in ids])
+    saved = pm_req(pm_client, path, h, body)
+    assert len(saved['records']) == 2
+    assert len(pm_req(pm_client, 'records', h)) == 2
+    assert pm_req(pm_client, path, h, body)['records'] == []
+    rid = saved['records'][0]['id']
+    pm_req(pm_client, f'records/{rid}', h, method='DELETE')
+    assert pm_req(pm_client, path, h, body)['records'] == []
+    assert len(pm_req(pm_client, 'records', h)) == 1
+    pm_req(pm_client, f"personal-meals/{r['id']}", h, method='DELETE')
+    assert len(pm_req(pm_client, 'records', h)) == 1
+
+def test_batch_rolls_back_if_later_dish_disappears(pm_client):
+    from backend.store import Dish
+    h = pm_account(pm_client)
+    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
+    ids = [e['dish_id'] for e in r['entries']]
+    with Session() as db:
+        original = db.get(Dish, ids[1])
+        original_values = {x.name: getattr(original, x.name) for x in Dish.__table__.columns}
+        db.delete(original)
+        db.commit()
+    try:
+        pm_req(pm_client, f"personal-meals/{r['id']}/consume", h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=i, grams=100) for i in ids]), status=400)
+        assert pm_req(pm_client, 'records', h) == []
+    finally:
+        with Session() as db:
+            db.add(Dish(**original_values))
+            db.commit()
+
+def test_ownership_budget_quantity_and_duplicate_validation(pm_client):
+    h = pm_account(pm_client)
+    other = pm_account(pm_client)
+    b = pm_selection(pm_client, h)
+    r = pm_req(pm_client, 'personal-meals', h, b)
+    path = f"personal-meals/{r['id']}"
+    pm_req(pm_client, path, other, status=404)
+    pm_req(pm_client, path, other, method='DELETE', status=404)
+    pm_req(pm_client, path + '/consume', other, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=b['entries'][0]['dish_id'], grams=100)]), status=404)
+    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new1', budget=0.01), status=400)
+    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new2', entries=[b['entries'][0]] * 2), status=400)
+    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new3', entries=[dict(dish_id=b['entries'][0]['dish_id'], quantity=21)]), status=422)
+    assert len(pm_req(pm_client, 'personal-meals', h)) == 1
+
+def test_current_restrictions_checked_and_locks_preserved(pm_client):
+    h = pm_account(pm_client)
+    b = pm_selection(pm_client, h)
+    b['entries'][0].update(locked=True, quantity=2)
+    refilled = pm_req(pm_client, 'personal-meals/refill', h, {k: v for k, v in b.items() if k != 'request_id'} | dict(count=3))
+    locked = next((e for e in refilled['entries'] if e['dish_id'] == b['entries'][0]['dish_id']))
+    assert locked['locked'] and locked['quantity'] == 2
+    dishes = pm_req(pm_client, 'dishes', h)
+    dish = next((d for d in dishes if d['id'] == locked['dish_id']))
+    pm_req(pm_client, 'users/me/restrictions?ingredient=' + dish['ingredients'][0], h, {}, method='POST')
+    pm_req(pm_client, 'personal-meals', h, b, status=400)
+
+def test_partial_actual_intake_keeps_unselected_pending(pm_client):
+    h = pm_account(pm_client)
+    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
+    ids = [e['dish_id'] for e in r['entries']]
+    saved = pm_req(pm_client, f"personal-meals/{r['id']}/consume", h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=ids[0], grams=75)]))
+    assert len(saved['meal']['consumed']) == 1
+    rec = pm_req(pm_client, 'records', h)[0]
+    assert rec['portion'] == 75
+    assert rec['estimated_kcal'] is not None
+
+def test_chinese_recovery_required_and_duplicate_named(pm_client):
+    username = secrets.token_hex(8)
+    b = dict(username=username, password='test12345', confirm='test12345', question='我的家乡', answer='上海')
+    pm_req(pm_client, 'auth/register', {}, b | dict(answer='  '), status=400)
+    pm_req(pm_client, 'auth/register', {}, b)
+    r = pm_client.post('/api/v1/auth/register', json=b)
+    assert r.status_code == 409 and '用户名' in r.json()['message']
+    pm_req(pm_client, 'auth/recover/reset', {}, dict(username=username, answer='上海', password='newpass123', confirm='newpass123'))

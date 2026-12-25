@@ -53,9 +53,9 @@ def test_room_feedback_bias_and_rank():
     assert by_id[top["id"]]["score"]<top["score"] and "成员反对" in by_id[top["id"]]["reason"]
 
 
-def request_one(c,a,b):
+def request_one(c,a,b,*,with_ingredients=False):
     path,s=room(c,a,b)
-    dish=s["candidates"][0]["id"]
+    dish=next(d["id"] for d in s["candidates"] if not with_ingredients or d["ingredients"])
     s=call(c,path+"add-requests",dict(plan_version=s["plan_version"],dish_id=dish),b)
     return path,s,dish
 
@@ -140,8 +140,8 @@ def test_revoke_and_clear_feedback(client,a,b):
 
 
 def test_revalidate_required(client,a,b):
-    path,s,dish=request_one(client,a,b)
-    ban=s["candidates"][0]["ingredients"][0]
+    path,s,dish=request_one(client,a,b,with_ingredients=True)
+    ban=next(d for d in s["candidates"] if d["id"]==dish)["ingredients"][0]
     s=call(client,path+"add-requests/1",dict(plan_version=s["plan_version"],type="approve"),a,"PUT")
     s=call(client,path+"conditions",dict(taste=["偏辣"]),b,"PUT")
     assert s["required"]==[dish]
@@ -191,19 +191,23 @@ def test_set_recovery_and_retry_limit(client):
         call(client,"auth/recover/reset",dict(username=name,answer="错误",password="another123"),status=code)
 
 
-def test_expand_preserves_feedback(client,a,b):
+def test_all_candidates_available_without_expand(client,a,b):
     path,s=room(client,a,b)
+    assert len(s["candidates"])>48
     v=dict(plan_version=s["plan_version"])
-    dish=s["candidates"][0]["id"]
+    dish=s["candidates"][-1]["id"]
     s=call(client,path+"feedback",dict(**v,dish_id=dish,type="like"),b,"PUT")
-    call(client,path+"expand",v,b,status=403)
-    expanded=call(client,path+"expand",v,a)
-    assert expanded["feedback"]==s["feedback"] and len(expanded["candidates"])>48
+    call(client,path+"expand",v,a,status=404)
+    s=call(client,path+"conditions",dict(taste=[],avoid=[],per_person_budget=None),a,"PUT")
+    assert dish in [d["id"] for d in s["candidates"]]
+    assert any(k.endswith(f":{dish}") and val=="like" for k,val in s["feedback"].items())
 
 def test_balanced_slots_and_approval(client,a,b):
     path,s=room(client,a,b)
     s=call(client,path[:-1],dict(count=3),a,"PATCH")
-    assert {d["category"] for d in s["candidates"]}=={"荤菜","素菜","汤羹"}
+    # Browsing now includes every eligible category; approval and generated
+    # plans still enforce the selected balanced composition.
+    assert {"荤菜","素菜","汤羹","饭类","西式"} <= {d["category"] for d in s["candidates"]}
     staple=next(d["id"] for d in call(client,"dishes") if d["category"]=="主食")
     v=dict(plan_version=s["plan_version"])
     call(client,path+"add-requests",dict(**v,dish_id=staple),b)
@@ -251,3 +255,161 @@ def test_budget_hint_respects_members(client,a,b):
     assert s["candidates"] and not s["suggested_budget"]
     s=call(client,path+"conditions",dict(per_person_budget=1),b,"PUT")
     assert not s["suggested_budget"] and "人均上限" in s["message"]
+
+
+# Quick decision, ballot refresh and full catalogue coverage.
+import secrets
+from copy import deepcopy
+import pytest
+from fastapi.testclient import TestClient
+from backend.main import app
+from backend.store import Session, Room
+from backend.rules import candidates, generate, eligible
+from backend.rooms import constraints
+
+@pytest.fixture(scope='module')
+def rc_client():
+    with TestClient(app) as client:
+        yield client
+
+def rc_req(rc_client, path, h, body=None, method=None, status=200):
+    r = rc_client.request(method or ('POST' if body is not None else 'GET'), '/api/v1/' + path, headers=h, json=body)
+    assert r.status_code == status, r.text
+    return r.json().get('data')
+
+def rc_user(rc_client):
+    a = rc_req(rc_client, 'auth/register', {}, dict(username=secrets.token_hex(6), password='test123456', question='哪里', answer='上海'))
+    return {'Authorization': 'Bearer ' + a['token']}
+
+def rc_setup(rc_client, count=3, balanced=True):
+    a, b = (rc_user(rc_client), rc_user(rc_client))
+    s = rc_req(rc_client, 'rooms', a, dict(budget=200, count=count, max_members=2, balanced=balanced))
+    s = rc_req(rc_client, 'rooms/join', b, dict(invite_code=s['invite_code']))
+    return (a, b, s, 'rooms/' + str(s['id']) + '/')
+
+def rc_action(s, **extra):
+    return dict(snapshot_version=s['snapshot_version'], plan_version=s['plan_version'], key=secrets.token_hex(8), **extra)
+
+def rc_sets(s):
+    return {tuple(sorted((d['id'] for d in p['items']))) for p in s['plans']}
+
+def test_full_catalogue_and_rotated_candidate_front(rc_client):
+    a, b, s, path = rc_setup(rc_client)
+    dishes = rc_req(rc_client, 'dishes', a)
+    assert {d['id'] for d in s['candidates']} == {d['id'] for d in dishes if d['price'] <= s['limit']}
+    assert any((d['id'] > 220 for d in s['candidates']))
+    fronts = []
+    for _ in range(3):
+        s = rc_req(rc_client, path + 'conditions', a, dict(snapshot_version=s['snapshot_version'], avoid=['花生']), 'PUT')
+        fronts.append(tuple((d['id'] for d in s['candidates'][:6])))
+        assert all((eligible(d, ['花生']) for d in s['candidates']))
+    assert len(set(fronts)) > 1
+
+def test_refresh_replaces_shared_ballot_preserves_preferences_and_rejects_stale(rc_client):
+    a, b, s, path = rc_setup(rc_client)
+    target = s['candidates'][0]['id']
+    s = rc_req(rc_client, path + 'feedback', b, dict(plan_version=s['plan_version'], dish_id=target, type='oppose'), 'PUT')
+    s = rc_req(rc_client, path + 'vote-rounds', a, dict(plan_version=s['plan_version']))
+    s = rc_req(rc_client, path + 'votes/me', b, dict(plan_version=s['plan_version'], round_id=s['round_id'], plan_id=s['plans'][0]['id']), 'PUT')
+    before = deepcopy(s)
+    body = rc_action(s)
+    rc_req(rc_client, path + 'plans/refresh', b, body, status=403)
+    after = rc_req(rc_client, path + 'plans/refresh', a, body)
+    assert not rc_sets(before).intersection(rc_sets(after))
+    assert not after['votes'] and after['phase'] == '投票中' and (after['round_id'] > before['round_id'])
+    assert after['feedback'] == before['feedback'] and after['required'] == before['required']
+    assert all((d['id'] != target for p in after['plans'] for d in p['items']))
+    assert rc_req(rc_client, path + 'plans/refresh', a, body)['round_id'] == after['round_id']
+    rc_req(rc_client, path + 'votes/me', b, dict(plan_version=before['plan_version'], round_id=before['round_id'], plan_id=1), 'PUT', 409)
+    assert rc_sets(rc_req(rc_client, path + 'snapshot', b)) == rc_sets(after)
+
+def test_exhausted_refresh_leaves_ballot_unchanged(rc_client):
+    a, b, s, path = rc_setup(rc_client, count=1, balanced=False)
+    with Session.begin() as db:
+        row = db.get(Room, s['id'])
+        state = deepcopy(row.state)
+        state['candidates'] = state['candidates'][:1]
+        row.state = state
+    s = rc_req(rc_client, path + 'snapshot', a)
+    s = rc_req(rc_client, path + 'vote-rounds', a, dict(plan_version=s['plan_version']))
+    with Session.begin() as db:
+        row = db.get(Room, s['id'])
+        state = deepcopy(row.state)
+        state['plan_seen'] = [[d['id']] for d in rc_req(rc_client, 'dishes', a)]
+        row.state = state
+    s = rc_req(rc_client, path + 'snapshot', a)
+    before = deepcopy(s)
+    rc_req(rc_client, path + 'plans/refresh', a, rc_action(s), status=409)
+    after = rc_req(rc_client, path + 'snapshot', a)
+    assert after['snapshot_version'] == before['snapshot_version'] and after['plans'] == before['plans']
+
+def test_quick_preview_then_confirm_is_persistent_and_idempotent(rc_client):
+    a, b, s, path = rc_setup(rc_client)
+    body = rc_action(s)
+    rc_req(rc_client, path + 'quick-plan', b, body, status=403)
+    s = rc_req(rc_client, path + 'quick-plan', a, body)
+    assert s['phase'] == '反馈中' and (not s['history'])
+    key = s['quick_preview']['key']
+    assert rc_req(rc_client, path + 'quick-plan', a, body)['snapshot_version'] == s['snapshot_version']
+    saved = rc_req(rc_client, path + 'quick-confirm', a, dict(rc_action(s), key=key))
+    assert saved['phase'] == '已保存' and len(saved['history']) == 1 and saved['history'][0]['quick']
+    assert rc_req(rc_client, path + 'quick-confirm', a, dict(rc_action(saved), key=key))['snapshot_version'] == saved['snapshot_version']
+    assert rc_req(rc_client, 'records', a) == []
+    assert len(rc_req(rc_client, path + 'snapshot', b)['history']) == 1
+
+def test_quick_obeys_budget_bans_oppose_and_pending_requests(rc_client):
+    a, b, s, path = rc_setup(rc_client)
+    s = rc_req(rc_client, path + 'conditions', b, dict(avoid=['花生'], per_person_budget=50), 'PUT')
+    target = s['candidates'][0]['id']
+    s = rc_req(rc_client, path + 'feedback', b, dict(plan_version=s['plan_version'], dish_id=target, type='oppose'), 'PUT')
+    s = rc_req(rc_client, path + 'quick-plan', a, rc_action(s))
+    preview = s['quick_preview']['plan']
+    assert preview['total'] <= 10000 and all((eligible(d, ['花生']) and d['id'] != target for d in preview['items']))
+    key = s['quick_preview']['key']
+    blocked = preview['items'][0]['id']
+    s = rc_req(rc_client, path + 'feedback', b, dict(plan_version=s['plan_version'], dish_id=blocked, type='oppose'), 'PUT')
+    rc_req(rc_client, path + 'quick-confirm', a, dict(rc_action(s), key=key), status=409)
+    s = rc_req(rc_client, path + 'add-requests', b, dict(plan_version=s['plan_version'], dish_id=s['candidates'][-1]['id']))
+    rc_req(rc_client, path + 'quick-plan', a, rc_action(s), status=409)
+
+def test_quick_stale_preview_and_manual_menu_are_not_overwritten(rc_client):
+    a, b, s, path = rc_setup(rc_client)
+    s = rc_req(rc_client, path + 'quick-plan', a, rc_action(s))
+    key = s['quick_preview']['key']
+    old = rc_action(s)
+    s = rc_req(rc_client, path + 'conditions', b, dict(avoid=['虾']), 'PUT')
+    rc_req(rc_client, path + 'quick-confirm', a, dict(old, key=key), status=409)
+    rc_req(rc_client, path + 'quick-confirm', a, dict(rc_action(s), key=key), status=409)
+    s = rc_req(rc_client, path + 'table', a, dict(operation='add', snapshot_version=s['snapshot_version'], key=secrets.token_hex(8), dish_id=s['candidates'][0]['id']))
+    rc_req(rc_client, path + 'quick-plan', a, rc_action(s), status=409)
+    assert rc_req(rc_client, path + 'snapshot', a)['table']['items'] == s['table']['items']
+
+def test_exploration_visits_later_equal_ranked_catalogue_ids():
+    dishes = [dict(id=i, name=str(i), price=1000, category='素菜', taste='清淡', cuisine='家常', ingredients=['青菜']) for i in range(1, 81)]
+    visited = set()
+    for seed in range(8):
+        result = generate(dishes, dict(budget=3000, exploration_seed=seed), 3)
+        visited.update((d['id'] for p in result['plans'] for d in p['items']))
+    assert max(visited) > 10 and len(visited) > 10
+
+def test_upgrade_expands_legacy_candidates_but_preserves_live_ballot(rc_client):
+    from backend.rooms import upgrade_rooms
+    a, b, feedback, path = rc_setup(rc_client)
+    vote_owner, _, ballot, ballot_path = rc_setup(rc_client)
+    ballot = rc_req(rc_client, ballot_path + 'vote-rounds', vote_owner, dict(plan_version=ballot['plan_version']))
+    with Session.begin() as db:
+        row = db.get(Room, feedback['id'])
+        state = deepcopy(row.state)
+        state.pop('candidate_pool_version', None)
+        state['candidates'] = state['candidates'][:6]
+        row.state = state
+        row = db.get(Room, ballot['id'])
+        state = deepcopy(row.state)
+        state.pop('candidate_pool_version', None)
+        row.state = state
+    before = rc_req(rc_client, ballot_path + 'snapshot', vote_owner)
+    upgrade_rooms()
+    upgraded = rc_req(rc_client, path + 'snapshot', a)
+    assert len(upgraded['candidates']) == 312 and upgraded['candidate_pool_version'] == 2
+    after = rc_req(rc_client, ballot_path + 'snapshot', vote_owner)
+    assert before['snapshot_version'] == after['snapshot_version'] and before['plans'] == after['plans']

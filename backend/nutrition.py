@@ -5,6 +5,7 @@ from pathlib import Path
 
 RICE_SOURCE = "北京市卫健委《喝粥有营养吗？》2024-11-21"
 EST_SOURCE = "常见中式菜肴每 100 克参考值"
+LABEL_SOURCE = "包装营养成分表（人工核对）"
 
 GENERAL_ENERGY = 2000
 PROTEIN_RANGE = (0.10, 0.15)

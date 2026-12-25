@@ -196,7 +196,7 @@ def minimum_cost(menu, p, count, required=()):
 
 
 def candidates(menu, p, count, required=(), limit=None):
-    """Eligible dishes that can participate in a balanced, on-budget plan."""
+    """Browse the eligible catalogue after checking required-dish feasibility."""
     pool = rank(menu, dict(p, min=0))
     required = set(required)
     fixed = [d for d in pool if d["id"] in required]
@@ -207,12 +207,10 @@ def candidates(menu, p, count, required=(), limit=None):
     price_key = lambda d: (d["price"], d["id"])
     if _complete_group(fixed, rest, count, limits, price_key, p["budget"]) is None:
         return []
-    feasible = []
-    for d in rest:
-        remaining = [x for x in rest if x["id"] != d["id"]]
-        if _complete_group(fixed + [d], remaining, count, limits, price_key, p["budget"]) is not None:
-            feasible.append(d)
-    picked = fixed + feasible
+    # The candidate browser should expose every eligible dish in the catalogue.
+    # Valid-combination checks remain in generate()/room_plans; hiding dishes here
+    # made the same old 80-item subset appear after every conditions update.
+    picked = fixed + rest
     if len(picked) < count:
         return []
     if not limit or len(picked) <= limit:
@@ -221,7 +219,7 @@ def candidates(menu, p, count, required=(), limit=None):
     # Keep a category-diverse pool so every candidate page can support balanced plans.
     chosen = list(fixed)
     buckets = {}
-    for d in sorted(feasible, key=lambda d: (-d["score"], d["price"], d["id"])):
+    for d in sorted(rest, key=lambda d: (-d["score"], d["price"], d["id"])):
         buckets.setdefault(d["category"], []).append(d)
     order = [c for c in CATEGORY_ORDER if c in buckets] + [c for c in buckets if c not in CATEGORY_ORDER]
     while len(chosen) < limit:
@@ -297,6 +295,22 @@ def generate(menu, p, count, required=(), exclude=()):
     groups = {}
     for d in rest:
         groups.setdefault(d["category"], []).append(d)
+    exploration = p.get("exploration_seed")
+    rng = random.Random(exploration) if exploration is not None else None
+    if rng:
+        # Keep every eligible dish in the search, including later catalogue IDs.
+        for bucket in groups.values():
+            rng.shuffle(bucket)
+            bucket.sort(key=lambda d: -d["score"])
+        if k and len(rest) >= k:
+            for _ in range(min(limit, 1500)):
+                consider(rng.sample(rest, k))
+        if limits:
+            for _ in range(60):
+                priorities = {d["id"]: rng.random() for d in rest}
+                group = _complete_group(fixed, rest, count, limits, lambda d: priorities[d["id"]], p["budget"])
+                if group is not None:
+                    consider(group)
     ordered = [g[i] for i in range(len(rest)) for g in groups.values() if i < len(g)]
     truncated = False
     for i, group in enumerate(islice(combinations(ordered, k), limit + 1)):
@@ -305,6 +319,8 @@ def generate(menu, p, count, required=(), exclude=()):
             break
         consider(group)
     candidates = [(score, items) for key, (score, items) in found.items() if key not in exclude]
+    if rng:
+        rng.shuffle(candidates)  # Break exact score ties without changing score weights.
     best = sorted(candidates, key=lambda x: -x[0])[:3]
     return dict(
         plans=[

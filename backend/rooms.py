@@ -1,15 +1,14 @@
 from copy import deepcopy
-import secrets, asyncio, time
+import secrets, asyncio, time, random
 from collections import defaultdict, Counter
 from fastapi import WebSocket, WebSocketDisconnect, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from .main import api, DB, Me, identity, ok
 from .store import Room, Session, User, menu
-from .rules import money, generate, check, eligible, candidates, minimum_cost
+from .rules import money, generate, check, eligible, candidates, minimum_cost, plan, _within_composition, meal_composition
 
 connections = defaultdict(dict)
-CANDIDATE_LIMIT = 48
 
 
 class Create(BaseModel):
@@ -152,10 +151,10 @@ def explain_shortage(s, dishes, p, required):
         if p["composition"] and minimum_cost(dishes, dict(p, composition=False), count, required) is not None:
             return "当前菜品无法满足荤素或汤羹数量要求。可改用自由搭配，仍会遵守忌口和预算。", None
         available = sum(eligible(d, p["avoid"]) for d in dishes)
-        return f"按当前条件只有 {available} 道可用菜，无法凑齐 {count} 道。请减少菜品数或扩大可选范围。", None
+        return f"按当前条件只有 {available} 道可用菜，无法凑齐 {count} 道。请减少菜品数或放宽口味与忌口条件。", None
     gap = minimum - p["budget"]
     if gap <= 0:
-        return "当前候选不足，请扩大范围或重新核对反馈。", None
+        return "当前候选不足，请重新核对条件或反馈。", None
     msg = f"{count} 道菜最低需 ￥{minimum/100:.2f}，比当前上限多 ￥{gap/100:.2f}。"
     n = len(s["members"])
     if any(m.get("cap") and m["cap"] * n < minimum for m in s["members"].values()):
@@ -166,6 +165,9 @@ def explain_shortage(s, dishes, p, required):
 
 def room_plans(s, db, exclude=()):
     p = constraints(s)
+    for bans in latest_limits(db, s).values():
+        p["avoid"].extend(bans)
+    p["exploration_seed"] = s.get("choice_seed", 0)
     p["feedback"] = feedback_bias(s)
     p["composition"] = s.get("balanced", True)
     opposed = opposed_ids(s)
@@ -181,10 +183,6 @@ def room_plans(s, db, exclude=()):
             return result
     if exclude:
         return generate(dishes, p, s["count"], s["required"], exclude=exclude)
-    if len(allowed) >= CANDIDATE_LIMIT and not s.get("expanded"):
-        full_cost = minimum_cost(dishes, p, s["count"], s["required"])
-        if full_cost is not None and full_cost <= p["budget"]:
-            raise HTTPException(400, "本批菜品无法组成套餐，请扩大范围后再收集反馈。")
     message, _ = explain_shortage(s, dishes, p, s["required"])
     raise HTTPException(400, ("排除被反对的菜后，" if opposed else "") + message)
 
@@ -196,10 +194,9 @@ def refresh(s, db, preserve_requests=False, *, approving=False, new_round=False)
     dishes = menu(db)
     previous = [] if new_round else s["required"]
     feedback = {} if new_round else s["feedback"]
-    limit = None if s.get("expanded") else CANDIDATE_LIMIT
 
     def available(required):
-        return candidates(dishes, p, s["count"], required, limit)
+        return candidates(dishes, p, s["count"], required)
 
     # Revalidate approved dishes in approval order. A failed new approval must
     # never displace an earlier one or silently succeed.
@@ -220,18 +217,22 @@ def refresh(s, db, preserve_requests=False, *, approving=False, new_round=False)
             item.update(status="已失效", reason="已开启下一轮" if new_round else "当前条件已变化")
         if not preserve_requests and item["status"] == "待处理":
             item.update(status="已失效", reason="房间条件或方案已变更")
-    # Keep dishes with feedback within the visible pool after reranking.
-    preferred = {int(k.split(":")[1]) for k in feedback}
-    if limit and preferred - {d["id"] for d in options}:
-        all_options = candidates(dishes, p, s["count"], required)
-        keep = [d for d in all_options if d["id"] in preferred or d["id"] in required]
-        ids = {d["id"] for d in keep}
-        if len(keep) > limit:
-            # An approval can add a 49th dish when all 48 have feedback.
-            s["expanded"] = True
-            options = all_options
-        else:
-            options = (keep + [d for d in options if d["id"] not in ids])[:limit]
+    # Rotate equal-ranked dishes so a conditions update does not always show
+    # the same first six items. The full eligible pool is retained.
+    s["choice_seed"] = secrets.randbits(48)
+    rng = random.Random(s["choice_seed"])
+    rng.shuffle(options)
+    # Keep score ordering, but randomize ties so the same six dishes do not
+    # occupy the first page after every conditions update.
+    tie = {d["id"]: rng.random() for d in options}
+    options.sort(key=lambda d: (d["id"] not in required, -d["score"], tie[d["id"]]))
+    groups = {}
+    for dish in options:
+        groups.setdefault(dish["category"], []).append(dish)
+    options = [bucket[i] for i in range(len(options)) for bucket in groups.values() if i < len(bucket)]
+    s.pop("quick_preview", None)
+    if new_round:
+        s["plan_seen"] = []
     visible = {d["id"] for d in options}
     feedback = {k:v for k,v in feedback.items() if int(k.split(":")[1]) in visible}
     for member_state in s["members"].values():
@@ -239,17 +240,18 @@ def refresh(s, db, preserve_requests=False, *, approving=False, new_round=False)
     message, suggested = ("", None) if options else explain_shortage(s, dishes, p, required)
     s.update(limit=p["budget"], plan_version=s["plan_version"] + 1,
              votes={}, voted_at={}, winners=[], plans=[], truncated=False,
-             required=required, candidates=options, feedback=feedback,
+             required=required, candidates=options, candidate_pool_version=2, feedback=feedback,
              feedback_at={k:v for k,v in s.get("feedback_at", {}).items() if k in feedback},
              phase="反馈中" if options else "收集中",
              message=message, suggested_budget=suggested)
 
 
 def upgrade_rooms():
-    """Only rebuild older feedback rounds. Leave ballots and saved lists intact."""
+    """Upgrade legacy candidate browsing; leave ballots and saved lists intact."""
     with Session.begin() as db:
         for row in db.scalars(select(Room)):
-            if row.state["phase"] == "反馈中" and "candidates" not in row.state:
+            if (row.state["phase"] == "反馈中" and (row.state.get("candidate_pool_version", 0) < 2 or "candidates" not in row.state)
+                    and not row.state.get("closed_at") and not row.state.get("deleted_at")):
                 state = deepcopy(row.state)
                 refresh(state, db, preserve_requests=True)
                 row.state = state
@@ -362,7 +364,6 @@ def more_plans(i: int, b: MorePlans, u=Me, db=DB):
 @api.put("/rooms/{i}/conditions")
 @api.post("/rooms/{i}/plans/generate")
 @api.put("/rooms/{i}/ready")
-@api.post("/rooms/{i}/expand")
 @api.put("/rooms/{i}/feedback")
 @api.post("/rooms/{i}/add-requests")
 @api.put("/rooms/{i}/add-requests/{request_id}")
@@ -417,8 +418,6 @@ async def change(
             for member_id, bans in latest_limits(db, s).items():
                 m = s["members"][str(member_id)]
                 m["avoid"] = sorted(set(bans + m.get("extra_avoid", m["avoid"])))
-        if phase == "已保存":
-            s["expanded"] = False
         refresh(s, db, new_round=phase == "已保存")
     elif op == "votes/me":
         check(
@@ -471,9 +470,6 @@ async def change(
         if op == "ready":
             check(b.ready is not None)
             s["members"][uid]["ready"] = b.ready
-        elif op == "expand":
-            s["expanded"] = True
-            refresh(s, db, preserve_requests=True)
         elif op == "vote-rounds":
             check(not any(x["status"] == "待处理" for x in s["requests"]),
                   "还有待处理的加菜申请，请先审批", 409)
@@ -565,3 +561,90 @@ async def socket(ws: WebSocket, i: int):
         if ws in connections.get(i, {}):
             connections[i].pop(ws)
             await notify(i, 0, "member.offline")
+
+
+# Owner quick decisions and shared ballot refresh.
+"""Owner shortcuts with room-version checks and atomic shared changes."""
+
+class RoomChoiceAction(BaseModel):
+    snapshot_version: int
+    plan_version: int
+    key: str = Field(min_length=1, max_length=64)
+
+def choice_editable(i, b, u, db):
+    r = access(db, i, u.id, True)
+    check(r.owner_id == u.id, '仅房主可操作', 403)
+    s = deepcopy(r.state)
+    check(not s.get('closed_at') and (not s.get('deleted_at')), '房间已结束或删除', 409)
+    return (r, s)
+
+def choice_versions(r, s, b):
+    check(r.snapshot_version == b.snapshot_version and s['plan_version'] == b.plan_version, '房间已变化，请核对最新条件后重试', 409)
+
+def choice_ready(s):
+    check(not any((x['status'] == '待处理' for x in s['requests'])), '请先处理加菜申请', 409)
+    check(not s.get('table', {}).get('items'), '本桌已有手动菜单，请先处理菜单再生成快捷方案', 409)
+
+@api.post('/rooms/{i}/plans/refresh')
+async def refresh_ballot(i: int, b: RoomChoiceAction, u=Me, db=DB):
+    r, s = choice_editable(i, b, u, db)
+    if s.get('last_ballot_refresh') == b.key:
+        return ok(snapshot(r, u.id))
+    choice_versions(r, s, b)
+    check(s['phase'] in ('投票中', '已确认'), '当前不在方案投票阶段', 409)
+    choice_ready(s)
+    previous = [sorted((d['id'] for d in p['items'])) for p in s['plans']]
+    seen = s.get('plan_seen', []) + previous
+    s['choice_seed'] = secrets.randbits(48)
+    result = room_plans(s, db, exclude={tuple(ids) for ids in seen})
+    check(result['plans'], '没有更多符合当前条件的新方案，原方案与投票已保留', 409)
+    s.update(plans=result['plans'], truncated=result['truncated'], message=result['message'], plan_version=s['plan_version'] + 1, round_id=s['round_id'] + 1, votes={}, voted_at={}, winners=[], phase='投票中', plan_seen=seen[-100:], last_ballot_refresh=b.key)
+    s.pop('quick_preview', None)
+    return await commit(db, r, u, s)
+
+@api.post('/rooms/{i}/quick-plan')
+async def quick_plan(i: int, b: RoomChoiceAction, u=Me, db=DB):
+    r, s = choice_editable(i, b, u, db)
+    if s.get('quick_preview', {}).get('key') == b.key:
+        return ok(snapshot(r, u.id))
+    choice_versions(r, s, b)
+    check(s['phase'] in ('已创建', '收集中', '反馈中'), '投票已开始，请先完成本轮投票', 409)
+    choice_ready(s)
+    old = s.get('quick_preview', {}).get('plan')
+    if s['phase'] != '反馈中':
+        refresh(s, db, preserve_requests=True)
+    else:
+        s['choice_seed'] = secrets.randbits(48)
+    excluded = {tuple(sorted((d['id'] for d in old['items'])))} if old else ()
+    result = room_plans(s, db, exclude=excluded)
+    check(result['plans'], '没有其他可行搭配，请调整条件', 409)
+    chosen = result['plans'][0]
+    s['quick_preview'] = dict(key=b.key, plan=chosen)
+    return await commit(db, r, u, s)
+
+@api.post('/rooms/{i}/quick-confirm')
+async def quick_confirm(i: int, b: RoomChoiceAction, u=Me, db=DB):
+    r, s = choice_editable(i, b, u, db)
+    if any((p.get('quick_key') == b.key for p in s['history'])):
+        return ok(snapshot(r, u.id))
+    choice_versions(r, s, b)
+    check(s['phase'] == '反馈中', '本轮已变化，请重新生成快捷搭配', 409)
+    choice_ready(s)
+    preview = s.get('quick_preview', {})
+    check(preview.get('key') == b.key, '快捷搭配已过期，请重新生成', 409)
+    check(len(s['history']) < 100, '历史已达100轮，请新建聚餐', 409)
+    chosen = preview['plan']
+    p = constraints(s)
+    for bans in latest_limits(db, s).values():
+        p['avoid'].extend(bans)
+    by_id = {d['id']: d for d in menu(db)}
+    ids = [d['id'] for d in chosen['items']]
+    check(len(set(ids)) == len(ids) == s['count'] and set(s['required']) <= set(ids), '搭配已变化', 409)
+    check(not opposed_ids(s).intersection(ids), '有成员反对该搭配，请重新选择', 409)
+    check(all((d['id'] in by_id and by_id[d['id']]['price'] == d['price'] and eligible(by_id[d['id']], p['avoid']) for d in chosen['items'])), '菜价或忌口已变化，请重新生成', 409)
+    check(not s.get('balanced', True) or _within_composition(chosen['items'], meal_composition(s['count'])), '搭配不符合荤素要求', 409)
+    chosen = dict(plan(chosen['items'], p['budget']), id=1)
+    s.update(phase='已保存', plan_version=s['plan_version'] + 1, round_id=s['round_id'] + 1, plans=[chosen], winners=[], votes={}, voted_at={})
+    s['history'].append(dict(chosen, version=s['plan_version'], round_id=s['round_id'], quick=True, quick_key=b.key))
+    s.pop('quick_preview', None)
+    return await commit(db, r, u, s)

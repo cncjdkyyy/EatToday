@@ -23,7 +23,10 @@ def test_extended_foods(c):
     dishes=call(c,"dishes");assert len(dishes)==312
     assert len({d['name'] for d in dishes})==312
     assert {"早餐","面食","饭类","西式","轻食","火锅","烧烤","水果","饮品"}<={d['category'] for d in dishes}
-    assert all(d['nutrition'] is None and d['unit'] and d['source'] for d in dishes if d['id']>100)
+    assert all(
+        d['nutrition'] and all(d['nutrition'].get(k) is not None for k in ('energy_kcal','protein_g','fat_g','carbs_g','source'))
+        and d['unit'] and d['source'] for d in dishes if d['id']>100
+    )
 
 def test_table_edit_idempotent_and_versions(c):
     a,b,r=setup_room(c)

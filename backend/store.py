@@ -67,6 +67,17 @@ class Record(Base):
     __table_args__ = (UniqueConstraint("user_id", "request_id"),)
 
 
+class PersonalMeal(Base):
+    __tablename__ = "personal_meals"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("users.id"), nullable=False, index=True)
+    request_id = Column(String(64), nullable=False)
+    snapshot = Column(JSON, nullable=False)
+    version = Column(Integer, nullable=False, default=1)
+    __table_args__ = (UniqueConstraint("user_id", "request_id"),)
+    __mapper_args__ = {"version_id_col": version}
+
+
 class Room(Base):
     __tablename__ = "rooms"
     id = Column(Integer, primary_key=True)
@@ -110,11 +121,35 @@ def init():
                 db.add(Dish(**{k:row[k] for k in ("name","price","category","cuisine","taste","ingredients","nutrition")}))
         db.flush()
         table = nutrition_table()
+        dishes = {}
         for dish in db.scalars(select(Dish)):
             current = dish.nutrition or {}
             target = table.get(dish.name)
             if target and any(current.get(k) is None for k in ("source", "protein_g", "fat_g", "carbs_g")):
                 dish.nutrition = target
+            dishes[dish.id] = dish
+        for record in db.scalars(select(Record)):
+            details = dict(record.details or {})
+            dish = dishes.get(details.get("dish_id"))
+            n = (dish.nutrition or {}) if dish else {}
+            if not n.get("source"):
+                continue
+            portion = details.get("portion") or 0
+            changed = False
+            for source_key, record_key in (
+                ("energy_kcal", "estimated_kcal"),
+                ("protein_g", "protein_g"),
+                ("fat_g", "fat_g"),
+                ("carbs_g", "carbs_g"),
+            ):
+                if details.get(record_key) is None and n.get(source_key) is not None:
+                    details[record_key] = round(n[source_key] * portion / 100, 1)
+                    changed = True
+            if details.get("source") is None:
+                details["source"] = n["source"]
+                changed = True
+            if changed:
+                record.details = details
 
 
 def menu(db):
