@@ -10,8 +10,8 @@ from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
-from .store import init, User, Token, Recovery, Dish, Record, Favorite, session, owned, menu
-from .rules import check, money, rank, generate, random_one, plan, canonical
+from .store import init, User, Token, Recovery, Dish, Record, Favorite, session, owned, menu, PersonalMeal
+from .rules import check, money, rank, generate, random_one, plan, canonical, eligible
 from . import nutrition
 
 
@@ -129,6 +129,7 @@ def register(a: Registration, db=DB):
     check(a.confirm is None or a.confirm == a.password, "两次密码不一致，请重新确认")
     question, answer = a.question.strip(), a.answer.strip()
     check(question and answer, "注册必须填写密保问题和答案")
+    check(not db.scalar(select(User.id).filter_by(username=a.username)), "用户名已被使用，请换一个", 409)
     salt = secrets.token_hex(16)
     u = User(username=a.username, preferences={"nickname": a.nickname.strip()}, password_hash=salt + ":" + password(a.password, salt))
     db.add(u)
@@ -471,7 +472,7 @@ def record_data(r):
     return dict(id=r.id, record_date=r.record_date, **r.details)
 
 
-def fill(db, r, b):
+def fill(db, r, b, commit=True):
     d = db.get(Dish, b.dish_id) if b.dish_id else None
     check(d if b.dish_id is not None else b.dish_name.strip(), "请选择菜品或填写菜名")
     r.record_date = b.record_date.isoformat()
@@ -510,7 +511,8 @@ def fill(db, r, b):
     if custom:
         r.details["custom_nutrition"] = custom
     db.add(r)
-    db.commit()
+    if commit:
+        db.commit()
     return ok(record_data(r))
 
 
@@ -583,6 +585,113 @@ def record_analysis(day: date, u=Me, db=DB):
     result["day"] = day.isoformat()
     return ok(result)
 
+
+# Saved personal ordering plans; actual intake is recorded separately.
+"""Persistent personal ordering plans, separate from actual dietary intake."""
+
+class PersonalEntry(BaseModel):
+    dish_id: int
+    quantity: int = Field(1, ge=1, le=20)
+    locked: bool = False
+
+class PersonalSelection(BaseModel):
+    entries: list[PersonalEntry] = Field(min_length=1, max_length=8)
+    budget: float = Field(gt=0)
+    people: int = Field(1, ge=1, le=8)
+    avoid: list[str] = Field(default_factory=list, max_length=40)
+
+class PersonalSaveSelection(PersonalSelection):
+    request_id: str = Field(min_length=1, max_length=64)
+
+class PersonalRefill(PersonalSelection):
+    count: int = Field(ge=1, le=8)
+
+def personal_snapshot(b, u, db):
+    budget = money(b.budget)
+    ids = [e.dish_id for e in b.entries]
+    check(len(set(ids)) == len(ids), '同一道菜请调整数量，不要重复添加')
+    dishes = {d['id']: d for d in menu(db)}
+    entries = []
+    for e in b.entries:
+        d = dishes.get(e.dish_id)
+        check(d, '菜品已不存在，请重新选择')
+        check(eligible(d, (u.restrictions or []) + b.avoid), '菜品与当前忌口冲突，请移除或换菜')
+        entries.append(dict(dish_id=d['id'], name=d['name'], category=d['category'], price=d['price'], unit=d.get('unit', '份'), quantity=e.quantity, locked=e.locked))
+    total = sum((e['price'] * e['quantity'] for e in entries))
+    check(total <= budget, '组合超出总预算，请减少数量、换菜或提高预算')
+    return dict(entries=entries, total=total, budget=budget, people=b.people, avoid=b.avoid, created_at=int(time.time()), consumed={})
+
+def personal_data(row):
+    return dict(id=row.id, **row.snapshot)
+
+@api.post('/personal-meals/refill')
+def personal_refill(b: PersonalRefill, u=Me, db=DB):
+    personal_snapshot(b, u, db)
+    locked = {e.dish_id: e for e in b.entries if e.locked}
+    check(len(locked) <= b.count, '锁定菜品多于目标菜品数')
+    p = params(u, Combo(budget=b.budget, count=b.count, people=b.people, avoid=b.avoid), meal=True)
+    dishes = [dict(d, price=d['price'] * (locked[d['id']].quantity if d['id'] in locked else 1)) for d in menu(db)]
+    result = generate(dishes, p, b.count, list(locked))
+    check(result['plans'], '预算或忌口下无法补齐，请减少菜品数或调整预算')
+    previous = {e.dish_id for e in b.entries}
+    selected = next((p for p in result['plans'] if {d['id'] for d in p['items']} != previous), result['plans'][0])
+    entries = [locked[d['id']] if d['id'] in locked else PersonalEntry(dish_id=d['id']) for d in selected['items']]
+    return ok(personal_snapshot(PersonalSelection(entries=entries, budget=b.budget, people=b.people, avoid=b.avoid), u, db))
+
+@api.post('/personal-meals')
+def personal_save(b: PersonalSaveSelection, u=Me, db=DB):
+    existing = db.scalar(select(PersonalMeal).filter_by(user_id=u.id, request_id=b.request_id))
+    if existing:
+        return ok(personal_data(existing))
+    row = PersonalMeal(user_id=u.id, request_id=b.request_id, snapshot=personal_snapshot(b, u, db))
+    db.add(row)
+    db.commit()
+    return ok(personal_data(row))
+
+@api.get('/personal-meals')
+def personal_listing(u=Me, db=DB):
+    return ok([personal_data(r) for r in db.scalars(select(PersonalMeal).filter_by(user_id=u.id).order_by(PersonalMeal.id.desc()))])
+
+@api.get('/personal-meals/{i}')
+def personal_detail(i: int, u=Me, db=DB):
+    return ok(personal_data(owned(db, PersonalMeal, i, u)))
+
+@api.delete('/personal-meals/{i}')
+def personal_delete(i: int, u=Me, db=DB):
+    db.delete(owned(db, PersonalMeal, i, u))
+    db.commit()
+    return ok(i)
+
+class PersonalEaten(BaseModel):
+    dish_id: int
+    grams: float = Field(gt=0, le=10000)
+
+class PersonalConsume(BaseModel):
+    record_date: date
+    entries: list[PersonalEaten] = Field(min_length=1, max_length=8)
+
+@api.post('/personal-meals/{i}/consume')
+def personal_consume(i: int, b: PersonalConsume, u=Me, db=DB):
+    row = owned(db, PersonalMeal, i, u)
+    saved = row.snapshot
+    ids = [e.dish_id for e in b.entries]
+    check(len(ids) == len(set(ids)), '食用菜品不能重复')
+    dishes = {e['dish_id']: e for e in saved['entries']}
+    check(set(ids) <= set(dishes), '只能记录本餐单里的菜品')
+    consumed = dict(saved.get('consumed', {}))
+    results = []
+    for e in b.entries:
+        key = str(e.dish_id)
+        if key in consumed:
+            continue
+        record = Record(user_id=u.id, request_id=f'personal-{i}-{e.dish_id}')
+        fill(db, record, Meal(record_date=b.record_date, dish_id=e.dish_id, portion=e.grams), commit=False)
+        db.flush()
+        consumed[key] = dict(record_id=record.id, grams=e.grams, record_date=b.record_date.isoformat())
+        results.append(record_data(record))
+    row.snapshot = dict(saved, consumed=consumed)
+    db.commit()
+    return ok(dict(meal=personal_data(row), records=results))
 
 from . import rooms, ocr, experience
 

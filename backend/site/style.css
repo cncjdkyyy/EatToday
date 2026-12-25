@@ -1268,3 +1268,30 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 @media(prefers-reduced-motion:reduce) {
   #tourSpot, .me-tile, .me-tile::after { transition:none !important; }
 }
+
+
+/* Personal plans and concise health view. */
+.personal-plan{padding:20px;margin:14px 0;border:1px solid var(--line,#d7d0bb);border-radius:16px;background:var(--paper,#fffaf0);min-width:0}.personal-plan h3{margin:0 0 10px}.personal-plan>small{display:block}.personal-plan .primary{margin:14px 0}.personal-order-list{padding-left:20px;line-height:1.9}.personal-edit-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #ddd5c1}.personal-edit-row>b{flex:1 1 100%}.personal-edit-row label{display:flex;gap:6px;align-items:center}.personal-edit-row input{width:76px!important;margin:0!important}.personal-picker{flex:1 1 100%;display:flex;gap:8px;min-width:0}.personal-picker select{min-width:0;flex:1}.personal-consume-row{display:flex;gap:12px;align-items:center;margin:14px 0}.personal-consume-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.personal-consume-row input[type=checkbox]{width:auto}.personal-consume-row input[type=number]{width:150px;max-width:45%}#personalMealDetail textarea{box-sizing:border-box;width:100%;resize:vertical;white-space:pre-wrap}#sets>.personal-plan{width:auto}#sets{min-width:0}#auth [hidden]{display:none!important}.quick-records,.portion-presets{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.quick-records small,.portion-presets small{flex-basis:100%}.portion-presets button,.quick-records button{font-size:13px;padding:8px 12px}#authMsg:empty{display:none}#auth input{box-sizing:border-box}#registerStep{font-weight:700}#personalMealDetail details{margin-top:20px}@media(min-width:900px){#comboDlg{max-width:1120px}#sets{display:grid;grid-template-columns:1fr;gap:14px}.personal-plan{margin:0 0 10px}}@media(max-width:600px){.personal-plan{padding:14px}.personal-edit-row button{padding:8px 10px}.personal-picker{flex-wrap:wrap}.personal-consume-row{gap:6px}.personal-consume-row input[type=number]{width:120px}.comboSide{position:static!important}}
+
+body[data-page] #personalConsumeDlg .personal-consume-row{display:flex;gap:14px;align-items:center}body[data-page] #personalConsumeDlg .personal-consume-row label{display:flex;flex:1 1 auto;align-items:center;min-width:0;gap:10px;margin:0}body[data-page] #personalConsumeDlg .personal-consume-row input[type=checkbox]{display:block;flex:0 0 22px;width:22px;height:22px;min-height:22px;margin:0;padding:0;accent-color:#465b36}body[data-page] #personalConsumeDlg .personal-consume-row input[type=number]{flex:0 0 155px;width:155px;min-width:0;max-width:48%;margin:0}body[data-page] #personalConsumeDlg .personal-consume-row label span{overflow-wrap:anywhere}body[data-page] #personalMealDlg textarea{width:100%}@media(max-width:600px){body[data-page] #personalConsumeDlg .personal-consume-row input[type=number]{flex-basis:135px;width:135px}}
+
+/* Health: one compact reading of each number; references stay expandable. */
+#health#health #analysis .macro-table{width:100%;border-collapse:collapse;font:14px/1.7 var(--sans);font-variant-numeric:tabular-nums;table-layout:fixed;color:var(--text)}
+#health#health #analysis .macro-table th,#health#health #analysis .macro-table td{padding:10px 4px;border:0;border-bottom:1px solid var(--rule);text-align:right;background:transparent;overflow-wrap:anywhere}
+#health#health #analysis .macro-table th:first-child{text-align:left}
+#health#health #analysis .macro-table thead th{font-size:12px;font-weight:400;color:var(--muted-ink)}
+#health#health #analysis .macro-table caption{text-align:left;padding:12px 0 6px;font-weight:600}
+#health#health #analysis .diet-advice{margin:18px 0 8px;padding:15px 18px;background:#ecefdf;border-radius:12px}
+#health#health #analysis .diet-advice h3{font-size:16px;margin:0 0 6px}
+#health#health #analysis .diet-advice .advice-list{padding-left:20px;margin:0;font-size:14px;line-height:1.9}
+#health#health #analysis .nutrition-scope{display:block;margin:10px 0 16px;font-size:12px}
+#health#health #analysis .nutrition-coverage{font-size:14px;color:var(--muted-ink)}
+#health#health #analysis .reference-table{max-width:680px}
+body[data-page] #me #meContent .me-signout{grid-column:1/-1;margin:24px 0 8px;padding-top:18px;border-top:1px solid var(--rule)}
+body[data-page] #me #meContent .me-signout button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:10px 28px;border:1px solid #929d82;border-radius:7px;color:var(--pine);background:transparent;font:600 15px var(--sans);cursor:pointer}
+body[data-page] #me #meContent .me-signout button:hover{background:#ecefdf}
+@media(max-width:767px){body[data-page] #me #meContent .me-signout button{width:100%}#health#health #analysis .charts .chart:last-child{border-left:0;padding-left:0}#health#health #analysis .diet-advice{padding:13px 15px}}
+
+@media(max-width:767px){body[data-page] #me #meContent .me-signout{scroll-margin-bottom:96px;margin-bottom:28px}body[data-page] #me #logoutCurrent{scroll-margin-bottom:96px}}
+
+#group #candidateSearch{max-width:260px;min-width:0;flex:1 1 160px;margin:0}#group #candidateTools .choice-line{flex-wrap:wrap}#group #roomNext>.choice-line{flex-shrink:0}#quickRoomDlg .row{display:flex;flex-wrap:wrap;gap:10px}#quickRoomDlg .personal-order-list{line-height:2}@media(max-width:767px){#group #candidateSearch{max-width:none;width:100%}#group #roomNext>.choice-line{width:100%}}

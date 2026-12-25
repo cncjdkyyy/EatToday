@@ -1,3 +1,30 @@
+if(process.env.EATTODAY_TEST_SCENARIO==='room-choices'){
+const {chromium}=require('playwright');const assert=require('node:assert/strict');const fs=require('fs');
+const out=process.env.EATTODAY_TEST_OUTPUT||'.local/test-output';fs.mkdirSync(out,{recursive:true});
+(async()=>{const browser=await chromium.launch({channel:'msedge',headless:true});const errors=[],checks=[];let a,b;
+try{
+ async function userPage(label,width){const p=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18765');await p.waitForFunction(()=>catalog.length===312);await p.evaluate(async label=>{user=await api('auth/register',{username:label+Date.now(),password:'testonly123',question:'城市',answer:'上海'});sessionStorage.setItem('user',JSON.stringify(user));await load();page('group')},label);return p}
+ async function synced(p){await p.waitForFunction(()=>roomOnline&&!roomBusy&&ws?.readyState===1)}
+ async function version(p,v){await p.waitForFunction(v=>room.snapshot_version>=v,v);await synced(p)}
+ a=await userPage('房主试用',1440);b=await userPage('成员试用',390);
+ assert.equal(await a.inputValue('#mode'),'free');await a.fill('#roomName','多人选餐体验');await a.click('#create');await synced(a);const code=await a.evaluate(()=>room.invite_code);await b.fill('#code',code);await b.click('#join');await synced(b);await a.waitForFunction(()=>Object.keys(room.members).length===2);await synced(a);
+ assert.equal(await a.evaluate(()=>room.candidates.length),312);assert.equal(await b.evaluate(()=>room.candidates.length),312);checks.push('new-room-free-mode-all-312-candidates');
+ await a.fill('#ravoid','花生');await a.click('#submit');await synced(a);await version(b,await a.evaluate(()=>room.snapshot_version));await b.fill('#ravoid','虾');await b.click('#submit');await synced(b);await version(a,await b.evaluate(()=>room.snapshot_version));
+ assert.ok((await a.textContent('#plansMeta')).includes('菜库 312 道'));assert.ok(await a.evaluate(()=>room.candidates.every(d=>!d.ingredients.includes('虾')&&!d.ingredients.includes('花生'))));
+ await a.fill('#candidateSearch','披萨');await a.waitForSelector('#room .dish-card');assert.ok((await a.textContent('#room')).includes('披萨'));await a.fill('#candidateSearch','');const before=await a.locator('#room .dish-card').evaluateAll(cards=>cards.map(c=>c.dataset.dishId).join(','));await a.click('#mixCandidates');const after=await a.locator('#room .dish-card').evaluateAll(cards=>cards.map(c=>c.dataset.dishId).join(','));assert.notEqual(after,before);checks.push('bans-catalogue-search-and-candidate-shuffle');
+ assert.equal(await b.locator('[data-quick-decision]').count(),0);await a.locator('[data-quick-decision]').click();await a.waitForSelector('#quickRoomDlg[open]');assert.equal(await a.evaluate(()=>room.history.length),0);await a.locator('#quickRoomDlg [data-close]').click();assert.equal(await a.evaluate(()=>room.history.length),0);checks.push('quick-preview-cancel-does-not-save');
+ await a.evaluate(async()=>act('ready',{ready:true},'PUT'));await version(b,await a.evaluate(()=>room.snapshot_version));await b.evaluate(async()=>act('ready',{ready:true},'PUT'));await version(a,await b.evaluate(()=>room.snapshot_version));await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await a.waitForFunction(()=>room.phase==='投票中');await b.waitForFunction(()=>room.phase==='投票中');await synced(a);await synced(b);
+ assert.equal(await b.locator('[data-ballot-refresh]').count(),0);assert.ok(await a.locator('[data-ballot-refresh]').isVisible());assert.ok(!await a.locator('#regenerateRoom').isVisible());
+ await b.locator('[data-vote-plan]').first().click();await b.waitForFunction(()=>Object.keys(room.votes).length===1);await version(a,await b.evaluate(()=>room.snapshot_version));const old=await a.evaluate(()=>({round:room.round_id,sets:room.plans.map(p=>p.items.map(d=>d.id).sort((a,b)=>a-b).join(','))}));
+ await a.locator('[data-ballot-refresh]').click();await a.waitForSelector('#decision[open]');assert.ok((await a.textContent('#decisionText')).includes('1 张投票'));await a.click('#decision button[value=cancel]');assert.equal(await a.evaluate(()=>Object.keys(room.votes).length),1);
+ await a.locator('[data-ballot-refresh]').click();await a.click('#decisionOK');await a.waitForFunction(v=>room.round_id>v,old.round);await b.waitForFunction(v=>room.round_id>v,old.round);assert.equal(await b.evaluate(()=>Object.keys(room.votes).length),0);assert.ok(await a.evaluate(old=>room.plans.every(p=>!old.includes(p.items.map(d=>d.id).sort((a,b)=>a-b).join(','))),old.sets));checks.push('owner-ballot-refresh-replaces-shared-plans-and-clears-votes');
+ for(const width of [1440,768,390,320]){await a.setViewportSize({width,height:1000});await a.locator('[data-ballot-refresh]').scrollIntoViewIfNeeded();assert.ok(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await a.screenshot({path:out+'/room-voting-'+width+'.png'});checks.push('voting-layout-'+width)}
+ await a.locator('[data-vote-plan]').first().click();await a.waitForFunction(()=>Object.keys(room.votes).length===1);await a.getByRole('button',{name:'结束投票',exact:true}).click();await a.waitForFunction(()=>room.phase==='已确认');await a.getByRole('button',{name:'确认并保存',exact:true}).click();await a.waitForFunction(()=>room.phase==='已保存');await b.waitForFunction(()=>room.phase==='已保存');checks.push('normal-voting-save-still-works');
+ await a.getByRole('button',{name:'开启下一轮',exact:true}).click();await a.waitForFunction(()=>room.phase==='反馈中');await synced(a);await a.locator('[data-quick-decision]').click();await a.waitForSelector('#quickRoomDlg[open]');const oldQuick=await a.locator('#quickRoomPlan').innerText();await a.click('#quickRoomSwap');await a.waitForFunction(t=>document.getElementById('quickRoomPlan').innerText!==t,oldQuick);await a.screenshot({path:out+'/room-quick-mobile.png'});await a.click('#quickRoomSave');await a.waitForFunction(()=>room.phase==='已保存'&&room.history.length===2);await b.waitForFunction(()=>room.phase==='已保存'&&room.history.length===2);assert.ok((await b.textContent('#roomHistory')).includes('快速决定'));assert.equal(await a.evaluate(async()=> (await api('records')).length),0);checks.push('quick-swap-and-confirm-synced-history-without-intake');
+ assert.deepEqual(errors,[]);fs.writeFileSync(out+'/room-browser-results.json',JSON.stringify({checks,errors},null,2));console.log(JSON.stringify({checks,errors},null,2));
+}catch(e){if(a)await a.screenshot({path:out+'/room-failure.png',fullPage:true});console.error(e);throw e}finally{await browser.close()}})().catch(()=>process.exit(1));
+
+}else{
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const BASE=process.env.EATTODAY_TEST_URL||'http://127.0.0.1:18866',OUT=process.env.EATTODAY_TEST_OUTPUT||'D:/EatToday-test-output';
@@ -17,7 +44,7 @@ fs.mkdirSync(OUT,{recursive:true});
  }
  async function createUser(n,width=1440,height=1000){
   const p=await browser.newPage({viewport:{width,height}});p.setDefaultTimeout(12000);p.on('pageerror',e=>result.errors.push(e.message));
-  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.fill('#question','测试密保问题');await p.fill('#answer','测试答案');await p.click('#finishRegister');await p.waitForSelector('#account:has-text("我的")');await p.evaluate(async()=>await health());return p;
+  await p.goto(BASE);await p.click('#account');await p.fill('#name',(n==='owner'?'聚餐发起人':'一起吃饭的朋友')+'_'+Date.now().toString().slice(-4));await p.fill('#pass','ui_test_only_2026');await p.click('#register');await p.fill('#confirmPass',await p.inputValue('#pass'));await p.click('#finishRegister');await p.fill('#question','测试密保问题');await p.fill('#answer','测试答案');await p.click('#finishRegister');await p.waitForSelector('#account:has-text("我的")');await p.evaluate(async()=>await health());return p;
  }
  const a=await createUser('owner'),b=await createUser('member',390,844);
  await layout(b,'mobile personal');await b.click('nav [data-page=health]');await b.waitForSelector('#trend .trend-plot');await layout(b,'mobile health');await b.click('nav [data-page=personal]');await layout(a,'desktop personal');await screenshot(a,'desktop-personal');
@@ -137,3 +164,5 @@ fs.mkdirSync(OUT,{recursive:true});
  }catch(e){result.passed=false;result.failure=e.stack;console.error(e);throw e}
  finally{fs.writeFileSync(path.join(OUT,'desktop-room-results.json'),JSON.stringify(result,null,2));await browser.close()}
 })().catch(()=>{process.exitCode=1});
+
+}

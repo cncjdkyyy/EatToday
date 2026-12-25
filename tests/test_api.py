@@ -684,3 +684,122 @@ def test_room_more_plans_are_personal(client):
     assert after["plans"] == s["plans"]
     other = call(client, "rooms/%d/plans/more" % s["id"], dict(seen=[]), owner)
     assert keys(other["plans"]) == keys(first["plans"])
+
+
+# Personal meal and account regression coverage.
+import secrets
+from datetime import date
+import pytest
+from fastapi.testclient import TestClient
+from backend.main import app
+from backend.store import Session, Record, PersonalMeal
+from sqlalchemy import select
+
+@pytest.fixture(scope='module')
+def pm_client():
+    with TestClient(app) as client:
+        yield client
+
+def pm_req(pm_client, path, h, body=None, method=None, status=200):
+    r = pm_client.request(method or ('POST' if body is not None else 'GET'), '/api/v1/' + path, headers=h, json=body)
+    assert r.status_code == status, r.text
+    return r.json().get('data')
+
+def pm_account(pm_client):
+    r = pm_req(pm_client, 'auth/register', {}, dict(username=secrets.token_hex(8), password='test12345', question='我最喜欢什么', answer='中文答案'))
+    return {'Authorization': 'Bearer ' + r['token']}
+
+def pm_selection(pm_client, h):
+    plan = pm_req(pm_client, 'meal-plans', h, dict(budget=200, count=2, people=1))['plans'][0]
+    return dict(entries=[dict(dish_id=d['id'], quantity=1) for d in plan['items']], budget=200, people=1, request_id=secrets.token_hex(12))
+
+def test_save_is_not_intake_and_retry_is_stable(pm_client):
+    h = pm_account(pm_client)
+    b = pm_selection(pm_client, h)
+    first = pm_req(pm_client, 'personal-meals', h, b)
+    assert pm_req(pm_client, 'records', h) == []
+    assert pm_req(pm_client, 'personal-meals', h, b)['id'] == first['id']
+    assert len(pm_req(pm_client, 'personal-meals', h)) == 1
+    assert pm_req(pm_client, 'personal-meals/' + str(first['id']), h)['entries'] == first['entries']
+
+def test_consume_atomic_and_idempotent_even_after_record_deleted(pm_client):
+    h = pm_account(pm_client)
+    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
+    ids = [e['dish_id'] for e in r['entries']]
+    path = f"personal-meals/{r['id']}/consume"
+    pm_req(pm_client, path, h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=ids[0], grams=100), dict(dish_id=999999, grams=100)]), status=400)
+    assert pm_req(pm_client, 'records', h) == []
+    body = dict(record_date=date.today().isoformat(), entries=[dict(dish_id=i, grams=150) for i in ids])
+    saved = pm_req(pm_client, path, h, body)
+    assert len(saved['records']) == 2
+    assert len(pm_req(pm_client, 'records', h)) == 2
+    assert pm_req(pm_client, path, h, body)['records'] == []
+    rid = saved['records'][0]['id']
+    pm_req(pm_client, f'records/{rid}', h, method='DELETE')
+    assert pm_req(pm_client, path, h, body)['records'] == []
+    assert len(pm_req(pm_client, 'records', h)) == 1
+    pm_req(pm_client, f"personal-meals/{r['id']}", h, method='DELETE')
+    assert len(pm_req(pm_client, 'records', h)) == 1
+
+def test_batch_rolls_back_if_later_dish_disappears(pm_client):
+    from backend.store import Dish
+    h = pm_account(pm_client)
+    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
+    ids = [e['dish_id'] for e in r['entries']]
+    with Session() as db:
+        original = db.get(Dish, ids[1])
+        original_values = {x.name: getattr(original, x.name) for x in Dish.__table__.columns}
+        db.delete(original)
+        db.commit()
+    try:
+        pm_req(pm_client, f"personal-meals/{r['id']}/consume", h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=i, grams=100) for i in ids]), status=400)
+        assert pm_req(pm_client, 'records', h) == []
+    finally:
+        with Session() as db:
+            db.add(Dish(**original_values))
+            db.commit()
+
+def test_ownership_budget_quantity_and_duplicate_validation(pm_client):
+    h = pm_account(pm_client)
+    other = pm_account(pm_client)
+    b = pm_selection(pm_client, h)
+    r = pm_req(pm_client, 'personal-meals', h, b)
+    path = f"personal-meals/{r['id']}"
+    pm_req(pm_client, path, other, status=404)
+    pm_req(pm_client, path, other, method='DELETE', status=404)
+    pm_req(pm_client, path + '/consume', other, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=b['entries'][0]['dish_id'], grams=100)]), status=404)
+    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new1', budget=0.01), status=400)
+    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new2', entries=[b['entries'][0]] * 2), status=400)
+    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new3', entries=[dict(dish_id=b['entries'][0]['dish_id'], quantity=21)]), status=422)
+    assert len(pm_req(pm_client, 'personal-meals', h)) == 1
+
+def test_current_restrictions_checked_and_locks_preserved(pm_client):
+    h = pm_account(pm_client)
+    b = pm_selection(pm_client, h)
+    b['entries'][0].update(locked=True, quantity=2)
+    refilled = pm_req(pm_client, 'personal-meals/refill', h, {k: v for k, v in b.items() if k != 'request_id'} | dict(count=3))
+    locked = next((e for e in refilled['entries'] if e['dish_id'] == b['entries'][0]['dish_id']))
+    assert locked['locked'] and locked['quantity'] == 2
+    dishes = pm_req(pm_client, 'dishes', h)
+    dish = next((d for d in dishes if d['id'] == locked['dish_id']))
+    pm_req(pm_client, 'users/me/restrictions?ingredient=' + dish['ingredients'][0], h, {}, method='POST')
+    pm_req(pm_client, 'personal-meals', h, b, status=400)
+
+def test_partial_actual_intake_keeps_unselected_pending(pm_client):
+    h = pm_account(pm_client)
+    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
+    ids = [e['dish_id'] for e in r['entries']]
+    saved = pm_req(pm_client, f"personal-meals/{r['id']}/consume", h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=ids[0], grams=75)]))
+    assert len(saved['meal']['consumed']) == 1
+    rec = pm_req(pm_client, 'records', h)[0]
+    assert rec['portion'] == 75
+    assert rec['estimated_kcal'] is not None
+
+def test_chinese_recovery_required_and_duplicate_named(pm_client):
+    username = secrets.token_hex(8)
+    b = dict(username=username, password='test12345', confirm='test12345', question='我的家乡', answer='上海')
+    pm_req(pm_client, 'auth/register', {}, b | dict(answer='  '), status=400)
+    pm_req(pm_client, 'auth/register', {}, b)
+    r = pm_client.post('/api/v1/auth/register', json=b)
+    assert r.status_code == 409 and '用户名' in r.json()['message']
+    pm_req(pm_client, 'auth/recover/reset', {}, dict(username=username, answer='上海', password='newpass123', confirm='newpass123'))

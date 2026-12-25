@@ -67,6 +67,17 @@ class Record(Base):
     __table_args__ = (UniqueConstraint("user_id", "request_id"),)
 
 
+class PersonalMeal(Base):
+    __tablename__ = "personal_meals"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(ForeignKey("users.id"), nullable=False, index=True)
+    request_id = Column(String(64), nullable=False)
+    snapshot = Column(JSON, nullable=False)
+    version = Column(Integer, nullable=False, default=1)
+    __table_args__ = (UniqueConstraint("user_id", "request_id"),)
+    __mapper_args__ = {"version_id_col": version}
+
+
 class Room(Base):
     __tablename__ = "rooms"
     id = Column(Integer, primary_key=True)

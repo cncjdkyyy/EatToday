@@ -34,7 +34,7 @@ click('saveNickname',async()=>{const p=await api('users/me/profile',{nickname:va
 click('openPassword',()=>{$('accountDlg').close();$('currentPassword').value=$('newPassword').value=$('confirmNewPassword').value='';$('passwordDlg').showModal()});
 click('savePassword',async()=>{if($('newPassword').value!==$('confirmNewPassword').value)throw Error('两次新密码不一致');await api('users/me/password',{current_password:$('currentPassword').value,new_password:$('newPassword').value,confirm:$('confirmNewPassword').value},'PUT');signOutLocal()});
 click('mySecurity',()=>{$('accountDlg').close();$('securityPassword').value=$('securityAnswer').value='';$('securityDlg').showModal()});
-click('logoutEverywhere',async()=>{if(await confirmRoom('退出所有设备？','所有旧会话及房间连接将失效，需要重新登录。')){await api('users/me/logout-all',{});signOutLocal()}});
+click('logoutEverywhere',async()=>{if(await confirmPersonal('退出所有设备？','所有旧会话及房间连接将失效，需要重新登录。')){await api('users/me/logout-all',{});signOutLocal()}});
 click('logoutCurrent',signOutLocal);
 click('myPreferences',async()=>{if(requireLogin()){fillPref(await api('users/me/preferences'));$('prefDlg').showModal()}});
 async function loadRoomList(){
@@ -174,12 +174,12 @@ const originalAvailability=roomAvailability;
 roomAvailability=function(){originalAvailability();if(!room)return;const closed=!!room.closed_at||!!room.deleted_at;for(const b of document.querySelectorAll('[data-table-action]'))b.disabled=roomBusy||!roomOnline||b.dataset.unavailable==='true';if(closed){$('conditionFields').disabled=true;$('reqAdd').disabled=true;$('openRoomSettings').hidden=true;$('regenerateRoom').hidden=true}};
 const manualTopics=[
  ['start','开始使用','先选一份，或邀请朋友一起点餐。','个人选餐：决定自己吃什么；多人选餐：和朋友一起点餐；健康管理：记录实际吃过的食物；“我的”：管理资料、密码、身体资料和长期偏好。',''],
- ['personal','推荐与随机','按偏好推荐，自动避开忌口。','浏览菜品可按菜名、食材、类别、口味和价格筛选。推荐可设置单菜预算；随机从符合预算和忌口的菜品中抽取。',''],
+ ['personal','推荐与随机','按偏好推荐，自动避开忌口。','浏览菜品可按菜名、食材、类别、口味和价格筛选。搭配一餐支持换菜、改数量、移除与锁定补齐；点“就吃这份”保存至“我的餐单”，吃完再按实际克重记饮食。推荐与随机均遵守忌口。',''],
  ['rooms','创建与加入','邀请朋友加入同一间聚餐房。','房主设置预算、人数和菜品数后创建房间，成员通过邀请码加入。已加入的房间可在“我的聚餐”中返回，切换房间不会退出原房间。',''],
- ['voting','反馈与投票','先看候选菜，再对整套方案投票。','每人填写口味、忌口和人均上限后提交条件，所有符合条件的候选菜会直接显示。对想吃的菜点“喜欢”或“反对”，全员选好后由房主生成整套方案并开启投票。',''],
+ ['voting','反馈与投票','先看候选菜，再对整套方案投票。','每人填写口味、忌口和人均上限后提交条件，所有符合条件的候选菜会直接显示。对想吃的菜点“喜欢”或“反对”，全员选好后由房主生成整套方案并开启投票。也可由房主点“快速决定”，预览后直接保存。投票中房主可“换一批方案”，清空旧投票并同步给全员；没有新方案时原投票保留。候选从完整菜库按条件筛选，可搜索或“换一批菜”。',''],
  ['expiry','房间删除与过期','及时保存清单，避免房间过期。','新房间24小时未操作会过期；进行中房间7天无有效操作会过期；已结束房间保留7天。删除后24小时内可恢复。',''],
- ['health','健康记录与统计','记录自己实际吃过的食物。','多人清单可“记入饮食”，只勾选自己实际吃过的菜并填写克数。健康管理支持维持、减脂、增肌目标，可填写身体资料估算参考，也可自定义每日能量参考。',''],
- ['account','昵称、密码与密保','在“我的”中管理账号。','可以修改昵称、密码、密保和身体资料。修改密码后需重新登录；忘记密码可通过密保找回。',''],
+ ['health','健康记录与统计','记录自己实际吃过的食物。','个人餐单与多人清单均可记饮食，只勾选实际吃过的菜并填写克数。日常文字记录可选最近吃过的菜、克重参考，也可保存并继续记录。健康管理支持维持、减脂、增肌目标，可填写身体资料估算参考，也可自定义每日能量参考。',''],
+ ['account','昵称、密码与密保','在“我的”中管理账号。','注册先填写账号与密码，再设置必填密保，答案支持中文，成功后自动登录。可以在“我的”修改昵称、密码、密保和身体资料。修改密码后需重新登录；忘记密码可通过密保找回。',''],
  ['network','联网与出错','同一房间使用同一个服务地址。','同一房间的网页和设备需连接同一个服务地址。离线时操作会暂停，重连后可继续。','']
 ];
 const manualTourStep={start:0,personal:2,rooms:5,voting:6,expiry:5,health:7,account:9,network:0};
@@ -199,7 +199,7 @@ const tourSteps=[
  {title:'顶部栏：账号与使用说明',text:'右上角的“使用说明”随时可以打开本指引；未登录时这里是登录／注册，登录后会变成“昵称 · 我的”，点它进入个人设置。',page:'personal',target:'.app-header',scroll:false},
  {title:'四个主板块',text:'左侧／底部导航依次是个人选餐、多人选餐、健康管理和“我的”。每次点选都会切到对应页面。',page:'personal',target:'.main-nav',scroll:false},
  {title:'个人选餐：先决定这一顿',text:'这里可以“为我推荐”“随机来一道”，或者直接“记一笔”。推荐会参考你的长期偏好，并先过滤忌口。',page:'personal',target:'#personal .hero'},
- {title:'浏览菜品和搭配套餐',text:'“浏览菜品”可以按菜名、食材、类别、口味和价格筛选；“搭配套餐”按用餐人数、总预算和菜品数生成组合。价格都是参考价。',page:'personal',target:'#personal .tools'},
+ {title:'浏览菜品和搭配一餐',text:'“浏览菜品”可以按菜名、食材、类别、口味和价格筛选；“搭配一餐”按用餐人数、总预算和菜品数生成组合。价格都是参考价。',page:'personal',target:'#personal .tools'},
  {title:'今日速览',text:'今日速览汇总今天已经记录了几条、估算热量和收藏数；登录后点“今日饮食”可直接跳到健康管理。',page:'personal',target:'#today'},
  {title:'多人选餐：创建或加入',text:'多人选餐顶部可以设定预算、人数和菜品数来创建一桌，或输入邀请码加入朋友；已经加入的房间会列在“我的聚餐”里。',page:'group',target:()=>document.querySelector('#roomLobby:not([hidden])')||document.querySelector('#myRoomsPanel')},
  {title:'房间里怎么协作',text:'进入房间后，顶部是房主、同步状态和房间工具；左侧填写自己的条件，提交后中间会直接显示所有符合条件的候选菜。对菜点“喜欢”或“反对”收集反馈，再生成方案投票。现在还没有房间的话，创建或加入后就能看到这些区域。',page:'group',target:()=>document.querySelector('#roomWorkspace:not([hidden]) .room-topbar')||document.querySelector('#roomLobby:not([hidden]) .lobby-card')||document.querySelector('#group .page-heading')},
@@ -288,7 +288,7 @@ async function openLeaveRoom(id){
 }
 click('confirmLeaveRoom',async()=>{const snapshot=leaveTarget;if(!snapshot)return;const data={type:'leave'};if(snapshot.owner_id===user.id&&!snapshot.closed_at&&Object.keys(snapshot.members).length>1){if(!val('leaveSuccessor'))throw Error('请选择接任房主');data.member_id=+val('leaveSuccessor')}await listManage(snapshot,data);$('leaveRoomDlg').close();leaveTarget=null;note('已退出房间')});
 click('deleteRoomDirect',()=>deleteRoomById(room.id));click('leaveRoomDirect',()=>{if(room?.closed_at||room?.deleted_at){const id=room.id;detachRoom(id);loadRoomList()}else openLeaveRoom(room.id)});
-const directRender=render;render=function(r){if(r.deleted_at){const id=r.id;detachRoom(id);note('房间已删除，已返回创建／加入页');run(loadRoomList)();return}directRender(r);if(!room||r.id!==room.id)return;const closed=!!room.closed_at;$('deleteRoomDirect').hidden=closed||room.owner_id!==user.id||!!room.deleted_at;$('manageRoom').hidden=closed||room.owner_id!==user.id;$('leaveRoomDirect').textContent=closed?'返回房间首页':'退出房间';for(const id of ['regenerateRoom','jumpConditions','copyInvite','refreshRoom'])$(id).hidden=closed;$('deleteRoomDirect').disabled=$('leaveRoomDirect').disabled=roomBusy;};
+const directRender=render;render=function(r){if(r.deleted_at){const id=r.id;detachRoom(id);note('房间已删除，已返回创建／加入页');run(loadRoomList)();return}directRender(r);if(!room||r.id!==room.id)return;const closed=!!room.closed_at;$('deleteRoomDirect').hidden=closed||room.owner_id!==user.id||!!room.deleted_at;$('manageRoom').hidden=closed||room.owner_id!==user.id;$('leaveRoomDirect').textContent=closed?'返回房间首页':'退出房间';for(const id of ['jumpConditions','copyInvite','refreshRoom'])$(id).hidden=closed;$('regenerateRoom').hidden=closed||room.owner_id!==user.id||['投票中','已确认','已保存'].includes(room.phase);$('deleteRoomDirect').disabled=$('leaveRoomDirect').disabled=roomBusy;};
 click('saveHealthTarget',async()=>{const custom=val('healthMode')==='custom',raw=val('healthTarget'),target=raw?Number(raw):null;if(custom&&(!Number.isInteger(target)||target<=0))throw Error('自定义参考请填写正整数');await api('users/me/health-plan',{goal:val('healthGoal'),mode:val('healthMode'),target:custom?target:null},'PUT');note('目标与能量参考已保存');await health(rangeDays);await todayCard()});
 
 function fillBodyProfile(b){for(const [id,key] of [['bodySex','sex'],['bodyAge','age'],['bodyWeight','weight_kg'],['bodyHeight','height_cm'],['bodyActivity','activity']])$(id).value=b[key]??'';$('bodyGeneral').checked=!!b.general_adult}
