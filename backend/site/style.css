@@ -42,6 +42,7 @@ dialog::backdrop { background: #12382a66; }
 .advice:empty { display: none; }
 .tags { display: inline-flex; gap: 4px; flex-wrap: wrap; margin: 2px 0; }
 .tag { background: #e6f0ff; color: #24558f; border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+.dish-entry .tags .tag { background: #e3e9d6; color: #465936; }
 .wheel-wrap { position: relative; width: min(76vw, 300px); margin: 14px auto 6px; }
 .wheel-pointer { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); font-size: 26px; color: #b03a2e; z-index: 2; line-height: 1; }
 #wheel { display: block; width: 100%; height: auto; transition: transform 3.6s cubic-bezier(.17, .67, .16, 1); border-radius: 50%; }

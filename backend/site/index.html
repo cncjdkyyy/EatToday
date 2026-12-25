@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=32">
-<link rel="stylesheet" href="/ui/design.css?v=4">
+<title>今天吃啥</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css?v=1225f">
+<link rel="stylesheet" href="/ui/design.css?v=1225g">
 <header class="app-header"><a class="brand" href="#personal" aria-label="今天吃啥首页"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 19h24c0 8.2-5.2 12.5-12 12.5S8 27.2 8 19Z" fill="#f7dfa6"/><path d="M6 19h28" stroke="#f7dfa6" stroke-width="2.6" stroke-linecap="round"/><path d="M15 14c-2-2.4 2-3.6 0-6.2M21 14c-2-2.4 2-3.6 0-6.2" fill="none" stroke="#f7dfa6" stroke-width="2" stroke-linecap="round"/><path d="M29 10l5-4" stroke="#d95d39" stroke-width="2.6" stroke-linecap="round"/></svg></span><span><b>今天吃啥</b><small>把每一餐，选得更合心意</small></span></a><span class="header-context">好好吃饭 · 一起决定</span><button id="globalHelp" class="text-button" title="查看每个功能的说明">使用说明</button><button id="account">登录 / 注册</button></header>
 <main>
 <section id="personal">
@@ -78,7 +78,7 @@
   <div id="planIndex" aria-label="快速查看投票方案"></div>
   <div id="room" class="plan-grid"></div>
   <div id="requestSection" class="workspace-section" hidden><div class="workspace-heading"><h2>加菜申请</h2><span id="requestCount" class="hint"></span></div><div id="roomRequests" class="request-list"></div></div>
-  </div><div id="historySection" class="workspace-section" hidden><div class="workspace-heading"><h2>已保存清单</h2></div><div id="roomHistory" class="history-list"></div></div>
+  </div><div id="historySection" class="workspace-section" hidden><div class="workspace-heading"><h2>已保存清单</h2><small class="hint">价格仅供参考</small></div><div id="roomHistory" class="history-list"></div></div>
  </div></div>
 </div>
 </section>
@@ -152,7 +152,7 @@
 <dialog id="personalMealDlg" class="sheet"><div class="dlg-head"><h2>这餐已选好</h2><button data-close>关闭</button></div><div id="personalMealDetail"></div></dialog>
 <dialog id="personalConsumeDlg" class="sheet"><div class="dlg-head"><h2>吃完了，记一笔</h2><button data-close>取消</button></div><p class="hint">只勾选实际吃过的菜，填写自己吃的克数。下单数量不等于食用克重。</p><label>食用日期<input type="date" id="personalConsumeDate"></label><div id="personalConsumeList"></div><button id="personalConsumeSave" class="primary wide">确认记入饮食</button></dialog>
 <dialog id="prefDlg" class="sheet"><div class="dlg-head"><svg aria-hidden="true" viewBox="0 0 88 74" class="art" fill="none" stroke="#312e24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-10 44 36)"><path fill="#a6b181" d="M24 10H69V67H19V13Z"/><path fill="#fffaf0" d="M20 6H64L63 62H16Z"/><path d="M12 16h12M12 28h11M11 40h11M10 52h11M32 44h18M31 51h13"/><path fill="#e0ac68" d="M32 24Q48 26 56 23Q53 37 44 36Q35 36 32 24Z"/><path d="M39 20q-3-3 0-6M47 20q-3-3 0-6"/><path fill="#db8458" d="M52 59l5-12 20-24 6 5-22 25Z"/></g></svg><h2>偏好与忌口</h2><button class="ghost" data-close>关闭</button></div>
-<p class="hint">口味、菜系、类别直接点选，可单选也可多选，再点一次取消；不选表示不限。</p>
+<p class="hint">点选口味、菜系或类别，再点一次取消。不选表示不限。</p>
 <div class="pref-group"><div class="pref-group-head"><span id="tasteLabel">口味</span><small>可多选</small></div><div id="tasteOptions" class="pref-options" role="group" aria-labelledby="tasteLabel"></div></div>
 <div class="pref-group"><div class="pref-group-head"><span id="cuisineLabel">菜系</span><small>可多选</small></div><div id="cuisineOptions" class="pref-options" role="group" aria-labelledby="cuisineLabel"></div></div>
 <div class="pref-group"><div class="pref-group-head"><span id="goalLabel">类别</span><small>可多选</small></div><div id="goalOptions" class="pref-options" role="group" aria-labelledby="goalLabel"></div></div>
@@ -263,4 +263,4 @@
   <div class="tour-actions"><button id="tourPrevious" class="ghost" type="button">上一步</button><button id="tourNext" class="primary" type="button">下一步</button></div>
  </div>
 </div>
-<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=21"></script><script src="/ui/experience.js?v=18"></script></html>
+<div id="toast" role="status" aria-live="polite" hidden></div><script src="/ui/app.js?v=1225f"></script><script src="/ui/experience.js?v=18"></script></html>

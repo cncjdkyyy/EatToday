@@ -148,12 +148,15 @@ fs.mkdirSync(OUT,{recursive:true});
  await a.getByRole('button',{name:'结束投票',exact:true}).click();await b.waitForFunction(()=>room.phase==='已确认');assert.equal(await a.getByRole('button',{name:'确认并保存',exact:true}).count(),2);assert.equal(await b.getByRole('button',{name:'确认并保存',exact:true}).count(),0);
  await a.locator('#room [data-plan-id="2"]').getByRole('button',{name:'确认并保存',exact:true}).click();await b.waitForFunction(()=>room.phase==='已保存');assert.equal((await state(b)).history.length,2);result.checks.push('平票仅最高票方案允许房主保存');
  await a.getByRole('button',{name:'开启下一轮',exact:true}).click();await b.waitForFunction(()=>room.phase==='反馈中');
- const oldPlanVersion=(await state(b)).plan_version,oldRound=(await state(b)).round_id;
  await a.getByRole('button',{name:'确定并生成方案',exact:true}).click();await a.click('#decisionOK');await b.waitForFunction(()=>room.phase==='投票中');
- await a.click('#regenerateRoom');await a.click('#decision button[value=cancel]');
+ const {plan_version:oldPlanVersion,round_id:oldRound}=await state(b);
+ await a.click('[data-ballot-refresh]');await a.click('#decision button[value=cancel]');
  assert.equal((await state(a)).phase,'投票中');
- await a.click('#regenerateRoom');await a.click('#decisionOK');await b.waitForFunction(v=>room.phase==='反馈中'&&room.plan_version>v,oldPlanVersion);
- const stale=await b.evaluate(async data=>{const r=await fetch('/api/v1/rooms/'+room.id+'/votes/me',{method:'PUT',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:JSON.stringify({plan_version:data.version,round_id:data.round+1,plan_id:1})});return r.status},{version:oldPlanVersion,round:oldRound});assert.equal(stale,409);assert.equal(Object.keys((await state(b)).votes).length,0);result.checks.push('重新生成使旧轮次失效，服务端409拒绝旧票');
+ assert.equal((await state(a)).plan_version,oldPlanVersion);
+ await a.click('[data-ballot-refresh]');await a.click('#decisionOK');
+ await b.waitForFunction(v=>room.phase==='投票中'&&room.plan_version>v,oldPlanVersion);
+ assert.ok((await state(b)).round_id>oldRound);
+ const stale=await b.evaluate(async data=>{const r=await fetch('/api/v1/rooms/'+room.id+'/votes/me',{method:'PUT',headers:{Authorization:'Bearer '+user.token,'Content-Type':'application/json'},body:JSON.stringify({plan_version:data.version,round_id:data.round,plan_id:1})});return r.status},{version:oldPlanVersion,round:oldRound});assert.equal(stale,409);assert.equal(Object.keys((await state(b)).votes).length,0);result.checks.push('换一批方案使旧轮次失效，服务端409拒绝旧票');
 
  // Actual network outage: action controls must be disabled, then recover by server snapshot.
  await b.context().setOffline(true);await b.evaluate(()=>ws.close());await b.waitForFunction(()=>!roomOnline);assert.equal(await b.locator('#submit').isDisabled(),true);assert.equal(await b.locator('#reqAdd').isDisabled(),true);

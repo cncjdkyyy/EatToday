@@ -40,11 +40,6 @@ try{
 }else{
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-function referenceAmount(text){
- const match=/^参考价 ￥(\d+\.\d{2})$/.exec(text);
- assert.ok(match,'参考价格式错误：'+text);
- return Number(match[1]);
-}
 (async()=>{
  const browser=await chromium.launch({channel:'msedge',headless:true});
  try{
@@ -122,7 +117,8 @@ function referenceAmount(text){
  await a.fill('#avoid','花生');await a.click('#save');await a.waitForSelector('#toast:has-text("偏好已保存")');
  await a.click('#goSuggest');await a.waitForSelector('#recList .choice');await a.click('#recNotice button');await a.waitForSelector('#resultDlg[open] #resultList article');
  const prices=await a.locator('#resultList .price').allTextContents();
- assert.ok(prices.length&&prices.every(x=>referenceAmount(x)>=8&&referenceAmount(x)<=18));
+ assert.equal(await a.locator('#resultAdvice .price-caption').innerText(),'以下均为参考价');
+ assert.ok(prices.length&&prices.every(x=>/^￥\d+\.\d{2}$/.test(x)&&Number(x.slice(1))>=8&&Number(x.slice(1))<=18));
  assert.match(await a.locator('#resultList article').first().textContent(),/kcal/);
  await a.locator('#resultList summary').first().click();
  assert.equal(await a.locator('#resultList article').first().locator('.nutrition-values strong').count(),3);
@@ -134,6 +130,10 @@ function referenceAmount(text){
  await a.waitForSelector('#today:has-text("已记录")');
  await a.click('nav [data-page=health]');await a.waitForSelector('#records article');await a.waitForSelector('#trend .trend-plot');await a.waitForSelector('#analysis .category-chart svg');await a.waitForSelector('#analysis .macro-table');
  await a.waitForSelector('#analysis .diet-advice .advice-list li');assert.ok((await a.locator('#analysis .diet-advice .advice-list').textContent()).trim().length>0);
+ await a.waitForSelector('#stars summary');
+ assert.equal(await a.locator('#records .record-portion').first().evaluate(e=>getComputedStyle(e).color),await a.locator('#records .record-energy').first().evaluate(e=>getComputedStyle(e).color));
+ assert.equal(await a.locator('#stars details[open]').count(),0);
+ await a.locator('#stars summary').first().click();
  await a.waitForSelector('#stars article button:has-text("取消收藏")');
  await a.screenshot({path:(process.env.EATTODAY_TEST_OUTPUT||'docs')+'/health.png',fullPage:true});
  await a.click('#weekly');await a.waitForSelector('#recordsTitle:has-text("七日")');
@@ -191,7 +191,7 @@ function referenceAmount(text){
  await a.waitForSelector('#toast:has-text("已记录：测试酸奶 150 克")');
  await a.click('nav [data-page=health]');
  await a.waitForSelector('#records article:has-text("测试酸奶")');
- await a.waitForSelector('#records article:has-text("估算 645 kcal")');
+ await a.waitForSelector('#records article .record-energy:has-text("645 kcal")');
  // 多人选餐
  for(const p of [a,b])await p.click('nav [data-page=group]');
  await a.waitForSelector('#guide');

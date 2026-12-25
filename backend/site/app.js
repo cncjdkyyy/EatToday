@@ -236,11 +236,12 @@ async function recommendMeal(){
   for(const text of r.advice||[])el(notice,'p',text);
   for(const d of r.items){
    const row=el(root,'div','','choice'),copy=el(row,'div');
-   el(copy,'b',d.name);el(copy,'small',[d.cuisine,d.taste,refPrice(d.price)].filter(Boolean).join(' · '));
+   el(copy,'b',d.name);el(copy,'small',[d.cuisine,d.taste,price(d.price)].filter(Boolean).join(' · '));
    el(copy,'span',d.ingredients?.join('、')||'食材待核对','ingredients');
    button(row,'查看',()=>showResults('菜品详情',[d]));
    if(!d.conflicts?.length)button(row,'就选它了',()=>askPortion(d));
   }
+  if(r.items.length)el(notice,'small','以下均为参考价','price-caption');
   if(r.items.length)button(notice,'查看全部推荐与营养',()=>showResults('为你推荐',r.items,r.advice));
  }catch(e){
   if(version!==recommendationVersion)return;
@@ -291,10 +292,11 @@ click('scan',()=>{if(requireLogin()){openRecordDlg();showTab('ocr')}});
 click('together',()=>page('group'));
 click('all',()=>{$('clearFilters').click();$('browse').click()});
 
+const seenNutritionSources=new Set();
 function dishCard(root,d,opts={}){
  const a=el(root,'article','','dish-entry');
  const heading=el(a,'div','','row');
- el(heading,'b',d.name);el(heading,'strong',refPrice(d.price),'price');
+ el(heading,'b',d.name);el(heading,'strong',opts.recommended?price(d.price):refPrice(d.price),'price');
  const kcal=d.nutrition?.energy_kcal;
  el(a,'small',[d.category,d.cuisine,d.taste,kcal==null?'热量待核对':'约 '+kcal+' kcal / 100 克'].filter(Boolean).join(' · '));
  el(a,'p',(d.ingredients&&d.ingredients.length)?d.ingredients.join('、'):'食材不完整，请线下核对');
@@ -306,26 +308,38 @@ function dishCard(root,d,opts={}){
    const v=d.nutrition[key],box=el(grid,'div');el(box,'small',label);
    el(box,'strong',Number.isFinite(v)?v.toFixed(1)+' g':'暂无');
   }
-  el(info,'small','估算依据 · '+(d.nutrition.source||'来源待核对'),'source');
+  const source=d.nutrition.source;
+  if(!source)el(info,'small','来源待核对','source');
+  else info.addEventListener('toggle',()=>{
+   if(!info.open||seenNutritionSources.has(source))return;
+   seenNutritionSources.add(source);
+   el(info,'small','估算依据 · '+source,'source');
+  });
  }
- if(d.reason)el(a,'p',d.reason,'reason');
+ // 推荐卡已有口味、菜系、分类和营养标签，食材缺失时上方单独提示。
+ if(d.reason&&!(opts.recommended&&d.tags?.length))el(a,'p',d.reason,'reason');
  if(d.conflicts?.length){
   el(a,'p','与忌口冲突 · '+d.conflicts.join('、'),'warning');
   return a
  }
  if(d.tags&&d.tags.length){const t=el(a,'div','','tags');d.tags.forEach(x=>el(t,'span',x,'tag'))}
+ addDishActions(a,d,opts);
+ return a;
+}
+function addDishActions(a,d,opts){
  const bar=el(a,'div','','dish-actions');
  button(bar,'就选它了',()=>{if(requireLogin())askPortion(d)},'primary');
+ if(opts.favorite)button(bar,'搭配一餐',()=>openCombo(d.id));
  const saved=stars.some(x=>x.id===d.id);
  button(bar,saved?'取消收藏':'收藏',async()=>{
   if(!requireLogin())return;
   stars=await api('favorites?dish_id='+d.id,{},saved?'DELETE':'POST');note(saved?'已取消收藏':'已收藏');
   const count=$('favoriteCount');if(count)count.textContent=stars.length;
+  if($('health').hidden===false)renderFavorites();
   if(opts.redraw)opts.redraw();
  });
- if(opts.favorite)button(bar,'搭配一餐',()=>openCombo(d.id));
  if(room&&room.phase==='反馈中')button(bar,'聚餐加菜',()=>act('add-requests',{dish_id:d.id}));
- return a;
+
 }
 click('adjust',()=>{$('resultDlg').close();if(mealFilters)fillPref(mealFilters);$('prefDlg').showModal()});
 function showResults(title,items,advice=[],entries=[]){
@@ -347,9 +361,10 @@ function renderResults(){
    })
   }
  }
+ if(lastResults.title==='为你推荐'&&lastResults.items.length)el(adv,'small','以下均为参考价','price-caption');
  const root=reset('resultList');
  if(!lastResults.items.length&&!lastResults.entries.length&&lastResults.title!=='配料核对')el(root,'p',lastResults.title==='为你推荐'?'没有符合条件的菜品，请调整口味或忌口。':'没有匹配到菜品，可在文字记录里直接填写菜名。');
- lastResults.items.forEach(d=>dishCard(root,d,{redraw:renderResults}));
+ lastResults.items.forEach(d=>dishCard(root,d,{redraw:renderResults,recommended:lastResults.title==='为你推荐'}));
 }
 
 // 菜单来自公开接口，游客筛选时不写入任何个人偏好。
@@ -515,13 +530,13 @@ function openRecordDlg(rec){
  $('cancelEdit').hidden=!rec;$('matchHint').textContent='';
  $('preview').hidden=true;$('manual').value='';$('low').textContent='';
  resetLabelPanel();
- if(rec){const d=catalog.find(x=>x.id===rec.dish_id);if(d){matchedDish=d;$('matchHint').textContent='已匹配菜品库：'+d.category+'，按每 100 克估算营养。'}
+ if(rec){const d=catalog.find(x=>x.id===rec.dish_id);if(d){matchedDish=d;$('matchHint').textContent='已匹配菜品库：'+d.category}
   else if(editingCustom)$('matchHint').textContent='营养成分表记录：修改文字时保留原包装数值，按新份量重新换算。'}
  showTab('text');$('recordDlg').showModal();if(typeof loadQuickRecords==='function')run(loadQuickRecords)()
 }
 $('meal').oninput=()=>{
  matchedDish=catalog.find(x=>x.name===val('meal'))||null;
- if(matchedDish){$('rcategory').value=matchedDish.category;$('matchHint').textContent='已匹配菜品库：'+matchedDish.category+'，将按每 100 克估算营养。'}
+ if(matchedDish){$('rcategory').value=matchedDish.category;$('matchHint').textContent='已匹配菜品库：'+matchedDish.category}
  else $('matchHint').textContent=editingCustom?'未匹配菜品库：保留原营养成分表数值，按新份量换算。':'未匹配到菜品库：按自由文本记录，不估算营养。';
 };
 click('cancelEdit',()=>openRecordDlg());
@@ -726,7 +741,7 @@ function chartCategories(a){
  }).join('');
  return '<div class="chart"><h3>类别分布</h3><div class="category-chart"><svg viewBox="0 0 104 112">'+s+'</svg><ul>'+legend+'</ul></div></div>';
 }
-function renderAnalysis(a){
+function renderAnalysis(a,sources=[],period='当日'){
  const root=reset('analysis');
  if(document.activeElement!==$('healthTarget'))$('healthTarget').value=a.reference.custom?a.reference.energy_kcal:'';
  $('healthGoal').value=a.reference.goal||'maintain';$('healthMode').value=a.reference.custom?'custom':'auto';$('customTargetRow').hidden=!a.reference.custom;
@@ -762,6 +777,7 @@ function renderAnalysis(a){
   const row=el(body,'tr');el(row,'th',name).scope='row';el(row,'td',Math.round(ratio[0]*100)+'%～'+Math.round(ratio[1]*100)+'%');el(row,'td',grams[0]+'～'+grams[1]+' g');
  }
  el(details,'p',a.reference.scope);el(details,'p',a.reference.limitations);
+ if(sources.length)el(details,'p',period+'记录的营养估算依据：'+sources.join('、'));
  for(const source of a.reference.sources){const line=el(details,'p'),link=el(line,'a',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer'}
 }
 
@@ -804,6 +820,64 @@ async function todayCard(){
   if(version===todayVersion)button(reset('today'),'今日饮食加载失败，重试',todayCard)
  }
 }
+function renderFavorites(){
+ const box=$('stars');
+ const query=box.querySelector('input')?.value||'';
+ let expanded=box.querySelector('details[open]')?.dataset.category;
+ box.replaceChildren();
+ if(!stars.length){
+  el(box,'p','收藏喜欢的菜，下次可直接用来搭配一餐。');
+  return;
+ }
+ const tools=el(box,'div','','favorite-tools');
+ const count=el(tools,'small');
+ count.setAttribute('aria-live','polite');
+ const search=el(tools,'input');
+ search.type='search';search.placeholder='搜索收藏的菜名';search.value=query;
+ search.setAttribute('aria-label',search.placeholder);
+ const list=el(box,'div');
+ function row(parent,d){
+  const item=el(parent,'article','','favorite-row');
+  const copy=el(item,'div','','favorite-copy');
+  const title=button(copy,d.name,()=>showResults('菜品详情',[d]),'favorite-name');
+  title.setAttribute('aria-label','查看'+d.name+'详情');
+  const kcal=d.nutrition?.energy_kcal;
+  el(copy,'small',[d.cuisine,d.taste,kcal==null?'热量待核对':'约 '+kcal+' kcal / 100 克'].filter(Boolean).join(' · '));
+  if(!d.ingredients?.length)el(copy,'small','食材不完整，请线下核对');
+  el(item,'span',price(d.price),'favorite-price');
+  addDishActions(item,d,{favorite:true});
+ }
+ function draw(){
+  if(list.querySelector('details'))expanded=list.querySelector('details[open]')?.dataset.category;
+  list.replaceChildren();
+  const term=search.value.trim().toLowerCase();
+  const matches=stars.filter(d=>d.name.toLowerCase().includes(term));
+  count.textContent=(term?'找到 '+matches.length+' / ':'共 ')+stars.length+' 道 · 价格仅供参考';
+  if(term){
+   if(!matches.length)el(list,'p','没有找到这道菜，换个关键词试试。');
+   for(const d of matches)row(list,d);
+   return;
+  }
+  const groups=new Map(Object.keys(categoryIcons).map(name=>[name,[]]));
+  for(const d of stars){
+   const key=d.category||'其他';
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push(d);
+  }
+  for(const [name,dishes] of groups){
+   if(!dishes.length)continue;
+   const group=el(list,'details','','favorite-group');
+   group.name='favorite-category';group.dataset.category=name;
+   const head=el(group,'summary',name);
+   el(head,'span',dishes.length+' 道');
+   group.open=name===expanded;
+   for(const d of dishes)row(group,d);
+  }
+ }
+ search.oninput=draw;
+ draw();
+}
+
 let healthVersion=0,rangeDays=1;
 click('addRecord',()=>{
  if(!requireLogin())return;
@@ -834,26 +908,50 @@ async function health(days=rangeDays){
     const meter=el(header,'progress','','budget-meter');
     meter.max=s.target;meter.value=s.estimated_kcal;meter.setAttribute('aria-label','当日热量估算与参考目标');
    }
-   el(header,'small','依据 · '+s.sources.join('、'),'source')
   }else if(s.count)el(header,'small','部分记录缺少营养数据，仅展示类别与份量。')
  }else button(header,'汇总读取失败，重试',()=>health(days));
- if(analysis.value)renderAnalysis(analysis.value);
+ const sources=[...new Set([...(s?.sources||[]),...(records.value||[]).map(r=>r.source)].filter(Boolean))];
+ if(analysis.value)renderAnalysis(analysis.value,sources,period);
  else {reset('trend');button(reset('analysis'),'分析读取失败，重试',()=>health(days))}
  const root=reset('records');
  if(!records.value)button(root,'记录读取失败，重试',()=>health(days));
  else if(!records.value.length)el(root,'p',period+'还没有饮食记录。');
- for(const r of records.value||[]){
-  const art=el(root,'article');el(art,'b',r.dish_name+' · '+r.portion+' 克');
-  el(art,'small',[r.record_date,r.category,r.estimated_kcal==null?'无营养估算':'估算 '+Math.round(r.estimated_kcal)+' kcal'].join(' · '));
-  if(r.source)el(art,'small','依据 · '+r.source,'source');
+ const rows=records.value||[],dailyTotals=new Map();
+ for(const r of rows){
+  const total=dailyTotals.get(r.record_date)??0;
+  // 当天存在未估算的记录时，不把缺失值当作零。
+  dailyTotals.set(r.record_date,Number.isFinite(r.estimated_kcal)?total+r.estimated_kcal:NaN);
+ }
+ let lastDate;
+ for(const r of rows){
+  if(week&&r.record_date!==lastDate){
+   lastDate=r.record_date;
+   el(root,'h3',lastDate,'record-day');
+  }
+  const art=el(root,'article');
+  el(art,'b',r.dish_name);
+  const meta=el(art,'div','','record-meta');
+  el(meta,'small',r.category,'record-category');
+  const portion=el(meta,'span','','record-portion');
+  el(portion,'small','食用量');
+  portion.append(r.portion+' 克');
+  const energy=el(meta,'span','','record-energy');
+  el(energy,'small','估算热量');
+  energy.append(Number.isFinite(r.estimated_kcal)?Math.round(r.estimated_kcal)+' kcal':'暂无估算');
+  const share=el(art,'div','','record-share'),total=dailyTotals.get(r.record_date);
+  if(total>0){
+   const fraction=r.estimated_kcal/total;
+   el(share,'small','占当日已记录热量 '+Math.round(fraction*100)+'%');
+   const bar=el(share,'progress');
+   bar.max=1;bar.value=fraction;bar.setAttribute('aria-hidden','true');
+  }else el(share,'small',Number.isNaN(total)?'当日数据不全，暂无占比':'暂无热量占比');
   button(art,'修改',()=>openRecordDlg(r));
   button(art,'删除',async()=>{if(!await confirmPersonal('删除这条饮食记录？',r.dish_name+' · '+r.portion+' 克，删除后汇总会重新计算。'))return;await api('records/'+r.id,null,'DELETE');await health(days)});
  }
- const box=reset('stars');
  if(favorites.value){
-  stars=favorites.value;stars.forEach(d=>dishCard(box,d,{favorite:true,redraw:()=>health(days)}));
-  if(!stars.length)el(box,'p','收藏喜欢的菜，下次可直接用来搭配一餐。')
- }else button(box,'收藏读取失败，重试',()=>health(days));
+  stars=favorites.value;
+  renderFavorites();
+ }else button(reset('stars'),'收藏读取失败，重试',()=>health(days));
  await todayCard();
 }
 click('daily',()=>health(1));click('weekly',()=>health(7));$('day').onchange=run(()=>health());
@@ -1020,8 +1118,8 @@ function addQuickDecision(parent,blocked){
 async function prepareQuickRoom(){
  const state=await act('quick-plan',{key:newKey()});const preview=state.quick_preview;if(!preview)throw Error('快捷搭配已变化，请重试');
  quickRoomPreview={roomId:state.id,key:preview.key,snapshot:state.snapshot_version,version:state.plan_version};
- const root=reset('quickRoomPlan');el(root,'p',state.count+' 道 · 合计 '+price(preview.plan.total));const list=el(root,'ul','','personal-order-list');
- for(const d of preview.plan.items)el(list,'li',d.name+' · '+refPrice(d.price));
+ const root=reset('quickRoomPlan');el(root,'p',state.count+' 道 · 参考合计 '+price(preview.plan.total));const list=el(root,'ul','','personal-order-list');
+ for(const d of preview.plan.items)el(list,'li',d.name+' · '+price(d.price));
  const unsubmitted=Object.values(state.members).filter(m=>!m.submitted).length;
  $('quickRoomWarning').textContent=(unsubmitted?'还有 '+unsubmitted+' 人未提交本次条件，已使用长期忌口。':'已按大家当前的忌口、预算和反馈搭配。')+'房主确认后直接保存，不再投票。';
  if(preview.plan.review.length)el(root,'small','下单前核对配料：'+preview.plan.review.join('、'));
@@ -1093,7 +1191,7 @@ function renderCandidate(parent,d,r){
  el(row,'h3',d.name);
  if(r.required.includes(d.id))el(row,'span','必选','badge');
  if(my)el(row,'span',my==='like'?'我喜欢':'我反对','badge'+(my==='oppose'?' warm':''));
- el(header,'span',refPrice(d.price),'dish-price');
+ el(header,'span',price(d.price),'dish-price');
  const meta=el(header,'div','','plan-meta');el(meta,'span',d.category);el(meta,'span',d.taste);if(d.cuisine)el(meta,'span',d.cuisine);
  el(card,'p',(d.ingredients&&d.ingredients.length)?'食材：'+d.ingredients.join('、'):'食材信息待核对','dish-detail');
  if(d.reason)el(card,'p',d.reason,'dish-detail');
@@ -1119,7 +1217,7 @@ function renderPlan(parent,p,r){
  const meta=el(header,'div','','plan-meta');el(meta,'span',p.items.length+' 道菜');el(meta,'span',p.categories.join(' · '));el(meta,'span','预估余额 '+price(p.balance));
  const list=el(card,'ul','','plan-items');
  for(const d of p.items){
-  const li=el(list,'li','','plan-item'),line=el(li,'div','','dish-line');el(line,'strong',d.name);el(line,'span',refPrice(d.price));
+  const li=el(list,'li','','plan-item'),line=el(li,'div','','dish-line');el(line,'strong',d.name);el(line,'span',price(d.price));
   el(li,'p',[d.category,d.taste].filter(Boolean).join(' · '),'dish-detail');
  }
  const footer=el(card,'div','','plan-footer'),count=Object.values(r.votes).filter(v=>v===p.id).length;
@@ -1186,7 +1284,7 @@ function renderHistory(r){
  for(const p of [...r.history].reverse()){
   const card=el(root,'article','','history-card');el(card,'h3','第 '+p.round_id+' 轮 · '+(p.quick?'快速决定':'方案 '+p.id)+'　'+estPrice(p.total));
   el(card,'p',p.items.length+' 道菜 · '+p.categories.join(' · '));
-  const list=el(card,'div','','history-items');for(const d of p.items){const line=el(list,'div','','dish-line');el(line,'span',d.name+(p.table?' · '+d.quantity+' '+(d.unit||'份'):''));el(line,'span',p.table?'小计 '+price(d.price):refPrice(d.price))}
+  const list=el(card,'div','','history-items');for(const d of p.items){const line=el(list,'div','','dish-line');el(line,'span',d.name+(p.table?' · '+d.quantity+' '+(d.unit||'份'):''));el(line,'span',p.table?'小计 '+price(d.price):price(d.price))}
   button(card,'记入饮食',()=>importMeal(r.id,p),'primary');
   if(p.review.length)el(card,'p','食材待核对：'+p.review.join('、'),'plan-warning');
  }
@@ -1271,6 +1369,7 @@ function render(r){
  }
  else if(!r.plans.length){const empty=el(plans,'div','','empty-room');el(empty,'h3','等大家说说想吃什么');el(empty,'p',r.message||'提交本次条件，或由房主生成第一轮候选。')}
  else for(const p of r.plans)renderPlan(plans,p,r);
+ if(plans.querySelector('article'))$('plansMeta').textContent+=' · 价格仅供参考';
  renderRequests(r);renderHistory(r);roomAvailability();
 }
 
@@ -1372,7 +1471,7 @@ async function load(){
 let mealCandidates=[],selectedPersonalMeal=null;
 function openPersonalCombo(id){
  if(!requireLogin())return;
- $('pin').length=1;for(const d of stars)$('pin').add(new Option(d.name+' · '+refPrice(d.price),d.id));
+ $('pin').length=1;for(const d of stars)$('pin').add(new Option(d.name+' · '+price(d.price),d.id));
  $('pin').value=id?String(id):'';reset('sets');$('comboDlg').showModal();$('comboDlg').scrollTop=0;
 }
 function comboSpec(){
@@ -1391,7 +1490,7 @@ click('generate',async()=>{
 function drawPersonalPlan(card,state){
  card.replaceChildren();const {spec,entries}=state,total=entries.reduce((n,e)=>n+e.price*e.quantity,0);
  el(card,'h3','方案 '+state.number);el(card,'p',spec.people+' 人 · '+entries.length+' 道 · 参考 '+price(total),'totals');
- el(card,'small','预算 '+price(spec.budget*100)+' · 余额 '+price(spec.budget*100-total)+'，实际以商家为准。');
+ el(card,'small','预算 '+price(spec.budget*100)+' · 余额 '+price(spec.budget*100-total));
  const list=el(card,'ul','','personal-order-list');for(const e of entries)el(list,'li',e.name+' × '+e.quantity+' · '+price(e.price*e.quantity)+(e.locked?' · 已锁定':''));
  button(card,'就吃这份',async()=>{
   const saved=await api('personal-meals',{...spec,entries:entries.map(e=>({dish_id:e.dish_id,quantity:e.quantity,locked:e.locked})),request_id:state.key});
@@ -1408,7 +1507,7 @@ function drawPersonalPlan(card,state){
   if(!e.locked){button(row,'换菜',()=>{
    const picker=el(row,'div','','personal-picker');const opts=mealCandidates.filter(d=>!entries.some(x=>x.dish_id===d.id)&&total-e.price*e.quantity+d.price*e.quantity<=spec.budget*100);
    if(!opts.length){picker.textContent='当前预算下没有其他可换菜品';return}
-   const select=el(picker,'select');select.setAttribute('aria-label','替换'+e.name);for(const d of opts)select.add(new Option(d.name+' · '+refPrice(d.price),d.id));
+   const select=el(picker,'select');select.setAttribute('aria-label','替换'+e.name);for(const d of opts)select.add(new Option(d.name+' · '+price(d.price),d.id));
    button(picker,'确认替换',()=>{const d=opts.find(d=>d.id===Number(select.value));Object.assign(e,{dish_id:d.id,name:d.name,price:d.price});apply()},'ghost');
   },'ghost');if(entries.length>1)button(row,'移除',()=>{state.entries=entries.filter(x=>x!==e);apply()},'ghost');}
  }
@@ -1430,7 +1529,7 @@ async function openPersonalMeal(id){
  button(root,'复制点单清单',async()=>{try{await navigator.clipboard.writeText(text);note('已复制')}catch(e){list.focus();list.select();note('请长按或按 Ctrl+C 复制清单')}},'ghost');
  const pending=r.entries.filter(e=>!r.consumed[String(e.dish_id)]);
  if(pending.length)button(root,'吃完了，记饮食',()=>openPersonalConsume(r),'primary wide');else el(root,'p','本餐已全部记入饮食，可在健康管理修改克重或删除记录。');
- if(Object.keys(r.consumed).length)el(root,'small','已有 '+Object.keys(r.consumed).length+' 道记入饮食，不会重复计入。');
+ if(pending.length&&Object.keys(r.consumed).length)el(root,'small','已有 '+Object.keys(r.consumed).length+' 道记入饮食，不会重复计入。');
  const more=el(root,'details');el(more,'summary','更多操作');button(more,'删除餐单',async()=>{
  if(!await confirmPersonal('删除这份餐单？','已记入的饮食记录会保留。'))return;await api('personal-meals/'+id,null,'DELETE');dlg.close();if($('myMealsDlg').open)await openMyMeals();note('餐单已删除');
  },'ghost');dlg.showModal();
@@ -1498,7 +1597,7 @@ $('meal').oninput=()=>{if(recentNutrition?.name!==val('meal'))recentNutrition=nu
 const estimate=el($('tab-text'),'p','','hint');estimate.id='recordEstimate';$('record').parentElement.before(estimate);
 function updateRecordEstimate(){
  if(!$('recordEstimate'))return;const d=matchedDish||catalog.find(d=>d.name===val('meal')),basis=d?.nutrition||recentNutrition?.nutrition,grams=num('grams');
- $('recordEstimate').textContent=grams>0&&basis?.energy_kcal!=null?'这笔约 '+Math.round(basis.energy_kcal*grams/100)+' kcal（按实际克重估算）':'';
+ $('recordEstimate').textContent=grams>0&&basis?.energy_kcal!=null?'这笔约 '+Math.round(basis.energy_kcal*grams/100)+' kcal':'';
 }
 $('grams').addEventListener('input',updateRecordEstimate);
 for(const [id,label] of [['meal','菜名'],['rcategory','菜品类别'],['grams','实际食用克数']])$(id).setAttribute('aria-label',label);

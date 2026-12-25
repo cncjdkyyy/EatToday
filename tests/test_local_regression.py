@@ -53,9 +53,9 @@ def test_room_feedback_bias_and_rank():
     assert by_id[top["id"]]["score"]<top["score"] and "成员反对" in by_id[top["id"]]["reason"]
 
 
-def request_one(c,a,b):
+def request_one(c,a,b,*,with_ingredients=False):
     path,s=room(c,a,b)
-    dish=s["candidates"][0]["id"]
+    dish=next(d["id"] for d in s["candidates"] if not with_ingredients or d["ingredients"])
     s=call(c,path+"add-requests",dict(plan_version=s["plan_version"],dish_id=dish),b)
     return path,s,dish
 
@@ -140,8 +140,8 @@ def test_revoke_and_clear_feedback(client,a,b):
 
 
 def test_revalidate_required(client,a,b):
-    path,s,dish=request_one(client,a,b)
-    ban=s["candidates"][0]["ingredients"][0]
+    path,s,dish=request_one(client,a,b,with_ingredients=True)
+    ban=next(d for d in s["candidates"] if d["id"]==dish)["ingredients"][0]
     s=call(client,path+"add-requests/1",dict(plan_version=s["plan_version"],type="approve"),a,"PUT")
     s=call(client,path+"conditions",dict(taste=["偏辣"]),b,"PUT")
     assert s["required"]==[dish]
