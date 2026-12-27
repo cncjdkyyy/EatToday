@@ -207,7 +207,7 @@ struct Index {
 
         Row() {
           ForEach(this.labels, (label: string, i: number) => {
-            Button(label).layoutWeight(1).height(46).fontSize(14).borderRadius(8)
+            Button(label).layoutWeight(1).height(46).fontSize(14).borderRadius(8).padding(0)
               .backgroundColor(this.tab === i ? '#465936' : '#ECEFDF')
               .fontColor(this.tab === i ? Color.White : '#465936')
               .margin({ left: 2, right: 2 })
