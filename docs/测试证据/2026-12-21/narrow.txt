@@ -1,6 +1,0 @@
-auth 0
-prefDlg 0
-comboDlg 0
-resultDlg 0
-recordDlg 0
-PASS

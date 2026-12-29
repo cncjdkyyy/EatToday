@@ -1,2 +1,0 @@
-captured voting
-PASS: two sessions, quick cancel, changed vote, two votes for plan 2, owner saved, matching history

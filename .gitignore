@@ -29,14 +29,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 ~$*
-# Local test output, drafts and screenshots
-/docs/*
-!/docs/正式报告/
-!/docs/课程要求/
-!/docs/测试证据/
-!/docs/build_report.py
-!/docs/今天吃啥_软件测试报告_阶段稿.docx
-!/docs/今天吃啥_软件测试报告_阶段稿.pdf
 
-# Local HarmonyOS signing config (contains local credentials)
+# 浏览器回归输出及本地课程资料
+/docs/
+
+# HarmonyOS 本机签名配置
 .sign/

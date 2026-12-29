@@ -1,3 +1,0 @@
-09ca1b84c5ddfad507f40edaf16dbed5db599c1145a6e6b291e71a962da48aa8  README.md
-352aa41db2f6261f39447e2e5524deef4ebedd41bbf97dea3a4f8152cd1493fe  mysql.txt
-201012d3f57dafeebbf77ef42cc9f6916dfc7baaaad4a8837506a54596dcf7cd  sqlite.txt
