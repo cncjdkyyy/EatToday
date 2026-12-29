@@ -1,4 +1,5 @@
 """课程模拟营养数据与分析：每 100 克估算值，仅用于教学演示，不作医学建议。"""
+
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
@@ -35,7 +36,9 @@ SOURCES = [
 
 SCOPE = "适用于 18～64 岁一般健康成年人的日常饮食记录参考；孕期、哺乳期、患病、青少年及运动员等人群请咨询专业人员。"
 ENERGY_CONTEXT = "能量参考用于对照全天估算摄入；只记录一餐或几餐时，记录值低于全天参考并不直接代表摄入不足。"
-LIMITATIONS = "不用于疾病诊断、治疗或食物过敏判断；菜肴份量、营养值与个人能量估算均为近似值。"
+LIMITATIONS = (
+    "不用于疾病诊断、治疗或食物过敏判断；菜肴份量、营养值与个人能量估算均为近似值。"
+)
 GUIDELINES = [
     "脂肪供能比 20%～30%、碳水化合物供能比 50%～65% 采用中国营养学会《中国居民膳食指南（2022）》平衡膳食宝塔解释。",
     "成人蛋白质一般按总能量 10%～15% 估算，参考 WHO《Healthy diet》说明。",
@@ -158,12 +161,17 @@ def personal_estimate(body):
     bmi = round(weight / ((float(body["height_cm"]) / 100) ** 2), 1)
     sex_name = "男性" if sex == "male" else "女性"
     equation = (
-        "15.057 × 体重 + 692.2" if sex == "male" and age < 30 else
-        "11.472 × 体重 + 873.1" if sex == "male" and age < 60 else
-        "11.711 × 体重 + 587.7" if sex == "male" else
-        "14.818 × 体重 + 486.6" if age < 30 else
-        "8.126 × 体重 + 845.6" if age < 60 else
-        "13.384 × 体重 + 692.6"
+        "15.057 × 体重 + 692.2"
+        if sex == "male" and age < 30
+        else "11.472 × 体重 + 873.1"
+        if sex == "male" and age < 60
+        else "11.711 × 体重 + 587.7"
+        if sex == "male"
+        else "14.818 × 体重 + 486.6"
+        if age < 30
+        else "8.126 × 体重 + 845.6"
+        if age < 60
+        else "13.384 × 体重 + 692.6"
     )
     return dict(
         available=True,
@@ -185,7 +193,10 @@ def personal_estimate(body):
 
 def _ranges(energy):
     def pair(ratio, divisor):
-        return [int(round(energy * ratio[0] / divisor)), int(round(energy * ratio[1] / divisor))]
+        return [
+            int(round(energy * ratio[0] / divisor)),
+            int(round(energy * ratio[1] / divisor)),
+        ]
 
     return dict(
         protein_g_range=pair(PROTEIN_RANGE, 4),
@@ -205,7 +216,9 @@ def reference(target=None, body=None, goal="maintain"):
         label = "自定义每日参考"
         personalized = False
         if estimate["available"]:
-            estimate["note"] = "当前采用自定义每日参考，自动估算仅供对照；" + estimate["note"]
+            estimate["note"] = (
+                "当前采用自定义每日参考，自动估算仅供对照；" + estimate["note"]
+            )
         adjustment = estimate["adjustment_kcal"]
     elif estimate["available"]:
         maintenance_raw = estimate["maintenance_raw"]
@@ -363,20 +376,32 @@ def analyze(rows, target=None, avoid=(), body=None, goal="maintain"):
                 code="staple",
                 label=LABELS["staple"],
                 level="neutral",
-                text=f"已记录主食 {staple} 道" if staple else "已记录餐次中暂未出现主食",
+                text=f"已记录主食 {staple} 道"
+                if staple
+                else "已记录餐次中暂未出现主食",
             )
         )
         if ratios["protein"] is not None and ratios["protein"] < PROTEIN_RANGE[0]:
-            suggestions.append("已记录餐次的蛋白质供能比低于成人参考区间，下一餐可以搭配一些优质蛋白食物。")
+            suggestions.append(
+                "已记录餐次的蛋白质供能比低于成人参考区间，下一餐可以搭配一些优质蛋白食物。"
+            )
         if ratios["fat"] is not None and ratios["fat"] > FAT_RANGE[1]:
-            suggestions.append("已记录餐次的脂肪供能比高于参考区间，下一餐可以选清淡少油的菜。")
+            suggestions.append(
+                "已记录餐次的脂肪供能比高于参考区间，下一餐可以选清淡少油的菜。"
+            )
         if ratios["carb"] is not None and ratios["carb"] > CARB_RANGE[1]:
-            suggestions.append("已记录餐次的碳水供能比较高，下一餐可以多配蔬菜和蛋白质。")
+            suggestions.append(
+                "已记录餐次的碳水供能比较高，下一餐可以多配蔬菜和蛋白质。"
+            )
         if not veg:
             suggestions.append("已记录餐次里还没有素菜，下一餐可以加一份蔬菜。")
-        suggestions.append("以上只反映已记录份量，不代表全天摄入；继续记录其他餐次后再看趋势会更准确。")
+        suggestions.append(
+            "以上只反映已记录份量，不代表全天摄入；继续记录其他餐次后再看趋势会更准确。"
+        )
         if len(suggestions) == 1:
-            suggestions.insert(0, "已记录的营养比例在参考区间内，继续按平常节奏记录即可。")
+            suggestions.insert(
+                0, "已记录的营养比例在参考区间内，继续按平常节奏记录即可。"
+            )
 
     return dict(
         count=len(rows),
@@ -407,7 +432,9 @@ def trend(rows, end_day, days=7):
                 count=len(day_rows),
                 partial=len(est) != len(day_rows),
                 energy_kcal=round(sum(r["kcal"] for r in est), 1) if est else None,
-                protein_g=round(sum(r["protein_g"] or 0 for r in est), 1) if est else None,
+                protein_g=round(sum(r["protein_g"] or 0 for r in est), 1)
+                if est
+                else None,
             )
         )
     return out
@@ -439,11 +466,21 @@ def advice(result, for_recommendation=False):
         )
     if fat is not None and fat > FAT_RANGE[1]:
         specs.append(
-            dict(key="light", label="清淡低脂", weight=0.10, text="已记录餐次脂肪供能比较高，推荐清淡少油的菜品。")
+            dict(
+                key="light",
+                label="清淡低脂",
+                weight=0.10,
+                text="已记录餐次脂肪供能比较高，推荐清淡少油的菜品。",
+            )
         )
     if result.get("categories", {}).get("素菜", 0) == 0:
         specs.append(
-            dict(key="veg", label="补充蔬菜", weight=0.12, text="已记录餐次还没有蔬菜，推荐搭配一份素菜。")
+            dict(
+                key="veg",
+                label="补充蔬菜",
+                weight=0.12,
+                text="已记录餐次还没有蔬菜，推荐搭配一份素菜。",
+            )
         )
     return specs
 

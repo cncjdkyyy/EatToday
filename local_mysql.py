@@ -1,4 +1,4 @@
-"""Start a private MySQL instance for this checkout only."""
+"""为当前代码目录启动独立的本地 MySQL 实例（不与其他项目共用数据目录）。"""
 
 import os, sys, secrets, subprocess, time, shutil, socket
 from pathlib import Path

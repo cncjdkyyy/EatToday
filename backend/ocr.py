@@ -1,3 +1,5 @@
+"""本地 OCR 接口：用 RapidOCR 识别菜单/营养表照片，并交由营养标签解析器提取数值。"""
+
 import os, asyncio, re
 from functools import lru_cache
 from threading import Lock
@@ -55,7 +57,11 @@ async def scan(kind: str, file: UploadFile, u=Me, db=DB):
         try:
             timeout = float(os.getenv("OCR_TIMEOUT", "45"))
             lines = await asyncio.wait_for(asyncio.to_thread(read, data), timeout)
-            message = "请核对文字" if lines else "未识别到文字，请手动填写或换一张更清晰的图片"
+            message = (
+                "请核对文字"
+                if lines
+                else "未识别到文字，请手动填写或换一张更清晰的图片"
+            )
         except ModuleNotFoundError:
             message = "本机缺少OCR依赖，请先安装项目requirements.txt；仍可手动填写"
         except asyncio.TimeoutError:
@@ -84,7 +90,9 @@ class Confirm(BaseModel):
 def confirm(b: Confirm, u=Me, db=DB):
     r = owned(db, OCR, b.id, u) if b.id else OCR(user_id=u.id, data=dict(kind="manual"))
     kind = r.data.get("kind") if b.id else b.kind
-    check(kind in ("nutrition", "ingredients", "menu", "dish", "manual"), "请选择识别类型")
+    check(
+        kind in ("nutrition", "ingredients", "menu", "dish", "manual"), "请选择识别类型"
+    )
     # 菜名保持原样。别名只用于核对配料，避免把麻辣豆腐改成麻辣大豆。
     banned = set(u.restrictions)
     hits = []
@@ -103,7 +111,9 @@ def confirm(b: Confirm, u=Me, db=DB):
                 conflicts.update(blocked)
                 items.append(dict(d, conflicts=blocked))
         # 允许 OCR 将菜名和价格分成两行。
-        lines = re.sub(r"\n[ \t]*(?=[￥¥]?\s*\d+(?:\.\d+)?\s*元?\s*(?:\n|$))", " ", b.text)
+        lines = re.sub(
+            r"\n[ \t]*(?=[￥¥]?\s*\d+(?:\.\d+)?\s*元?\s*(?:\n|$))", " ", b.text
+        )
         for line in lines.splitlines():
             for part in re.split(r"[，,；;、]", line):
                 part = part.strip()
@@ -119,8 +129,17 @@ def confirm(b: Confirm, u=Me, db=DB):
         if kind == "nutrition"
         else "未命中不代表不含，请核对原料"
     )
-    r.data = dict(r.data, kind=kind, confirmed=True, text=b.text, conflicts=sorted(conflicts),
-                  hits=hits, prices=prices, entries=entries, nutrition=label)
+    r.data = dict(
+        r.data,
+        kind=kind,
+        confirmed=True,
+        text=b.text,
+        conflicts=sorted(conflicts),
+        hits=hits,
+        prices=prices,
+        entries=entries,
+        nutrition=label,
+    )
     db.add(r)
     db.commit()
     return ok(dict(id=r.id, items=items, **r.data, warning=warning))

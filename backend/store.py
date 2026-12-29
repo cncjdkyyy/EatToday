@@ -1,3 +1,5 @@
+"""SQLAlchemy 数据模型与数据库连接：用户、会话、菜品、收藏、饮食记录、餐单与房间。"""
+
 import os
 from sqlalchemy import (
     Column,
@@ -115,17 +117,36 @@ def init():
             db.add_all(Dish(**d) for d in seed())
             db.flush()
         from .food_catalog import extras
-        names=set(db.scalars(select(Dish.name)))
+
+        names = set(db.scalars(select(Dish.name)))
         for row in extras():
             if row["name"] not in names:
-                db.add(Dish(**{k:row[k] for k in ("name","price","category","cuisine","taste","ingredients","nutrition")}))
+                db.add(
+                    Dish(
+                        **{
+                            k: row[k]
+                            for k in (
+                                "name",
+                                "price",
+                                "category",
+                                "cuisine",
+                                "taste",
+                                "ingredients",
+                                "nutrition",
+                            )
+                        }
+                    )
+                )
         db.flush()
         table = nutrition_table()
         dishes = {}
         for dish in db.scalars(select(Dish)):
             current = dish.nutrition or {}
             target = table.get(dish.name)
-            if target and any(current.get(k) is None for k in ("source", "protein_g", "fat_g", "carbs_g")):
+            if target and any(
+                current.get(k) is None
+                for k in ("source", "protein_g", "fat_g", "carbs_g")
+            ):
                 dish.nutrition = target
             dishes[dish.id] = dish
         for record in db.scalars(select(Record)):
@@ -154,8 +175,12 @@ def init():
 
 def menu(db):
     from .food_catalog import metadata
+
     return [
-        {**{c.name: getattr(d, c.name) for c in Dish.__table__.columns}, **metadata(dict(name=d.name))}
+        {
+            **{c.name: getattr(d, c.name) for c in Dish.__table__.columns},
+            **metadata(dict(name=d.name)),
+        }
         for d in db.scalars(select(Dish).order_by(Dish.id))
     ]
 

@@ -1,3 +1,5 @@
+"""FastAPI 应用入口：账号、偏好、菜品推荐、饮食记录与个人餐单接口。"""
+
 import hashlib, secrets, time, logging, random, unicodedata, asyncio, os
 from datetime import date, timedelta
 from collections import Counter, OrderedDict
@@ -10,7 +12,19 @@ from pydantic import BaseModel, Field, ConfigDict, ValidationError
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
-from .store import init, User, Token, Recovery, Dish, Record, Favorite, session, owned, menu, PersonalMeal
+from .store import (
+    init,
+    User,
+    Token,
+    Recovery,
+    Dish,
+    Record,
+    Favorite,
+    session,
+    owned,
+    menu,
+    PersonalMeal,
+)
 from .rules import check, money, rank, generate, random_one, plan, canonical, eligible
 from . import nutrition
 
@@ -20,7 +34,7 @@ async def lifespan(app):
     init()
     rooms.upgrade_rooms()
     await experience.cleanup()
-    cleanup_task=asyncio.create_task(experience.cleanup_loop())
+    cleanup_task = asyncio.create_task(experience.cleanup_loop())
     warmup_task = (
         asyncio.create_task(asyncio.to_thread(ocr.warmup))
         if os.getenv("OCR_ENABLED", "1") == "1"
@@ -30,8 +44,10 @@ async def lifespan(app):
         yield
     finally:
         cleanup_task.cancel()
-        try:await cleanup_task
-        except asyncio.CancelledError:pass
+        try:
+            await cleanup_task
+        except asyncio.CancelledError:
+            pass
         if warmup_task and not warmup_task.done():
             warmup_task.cancel()
 
@@ -114,14 +130,23 @@ def password(p, salt):
 
 def recovery_digest(answer, salt):
     normalized = unicodedata.normalize("NFKC", answer).strip().casefold()
-    return hashlib.pbkdf2_hmac("sha256", normalized.encode(), salt.encode(), 600000).hex()
+    return hashlib.pbkdf2_hmac(
+        "sha256", normalized.encode(), salt.encode(), 600000
+    ).hex()
 
 
 def issue(db, u):
     token = secrets.token_urlsafe(32)
     db.add(Token(id=digest(token), user_id=u.id, expires=int(time.time()) + 86400))
     db.commit()
-    return ok(dict(token=token, id=u.id, username=u.username, nickname=u.preferences.get("nickname") or u.username))
+    return ok(
+        dict(
+            token=token,
+            id=u.id,
+            username=u.username,
+            nickname=u.preferences.get("nickname") or u.username,
+        )
+    )
 
 
 @api.post("/auth/register")
@@ -129,14 +154,28 @@ def register(a: Registration, db=DB):
     check(a.confirm is None or a.confirm == a.password, "两次密码不一致，请重新确认")
     question, answer = a.question.strip(), a.answer.strip()
     check(question and answer, "注册必须填写密保问题和答案")
-    check(not db.scalar(select(User.id).filter_by(username=a.username)), "用户名已被使用，请换一个", 409)
+    check(
+        not db.scalar(select(User.id).filter_by(username=a.username)),
+        "用户名已被使用，请换一个",
+        409,
+    )
     salt = secrets.token_hex(16)
-    u = User(username=a.username, preferences={"nickname": a.nickname.strip()}, password_hash=salt + ":" + password(a.password, salt))
+    u = User(
+        username=a.username,
+        preferences={"nickname": a.nickname.strip()},
+        password_hash=salt + ":" + password(a.password, salt),
+    )
     db.add(u)
     db.flush()
     if question:
         answer_salt = secrets.token_hex(16)
-        db.add(Recovery(user_id=u.id, question=question, answer_hash=answer_salt + ":" + recovery_digest(answer, answer_salt)))
+        db.add(
+            Recovery(
+                user_id=u.id,
+                question=question,
+                answer_hash=answer_salt + ":" + recovery_digest(answer, answer_salt),
+            )
+        )
     return issue(db, u)
 
 
@@ -172,13 +211,18 @@ def set_recovery(a: RecoverySettings, u=Me, db=DB):
     question, answer = a.question.strip(), a.answer.strip()
     check(question and answer, "请填写密保问题和答案")
     salt = secrets.token_hex(16)
-    db.merge(Recovery(user_id=u.id, question=question,
-                      answer_hash=salt + ":" + recovery_digest(answer, salt)))
+    db.merge(
+        Recovery(
+            user_id=u.id,
+            question=question,
+            answer_hash=salt + ":" + recovery_digest(answer, salt),
+        )
+    )
     db.commit()
     return ok(dict(message="密保设置已更新"))
 
 
-# Bounded, per-account throttling for the single-process course server.
+# 单进程课程服务：按账号限制密保重置的尝试频率（5 分钟内最多 5 次）。
 reset_attempts = OrderedDict()
 reset_lock = Lock()
 
@@ -186,7 +230,7 @@ reset_lock = Lock()
 def reserve_reset(uid):
     with reset_lock:
         now = time.monotonic()
-        recent = [t for t in reset_attempts.get(uid, []) if now-t < 300]
+        recent = [t for t in reset_attempts.get(uid, []) if now - t < 300]
         check(len(recent) < 5, "尝试次数过多，请稍后再试", 429)
         reset_attempts[uid] = recent + [now]
         reset_attempts.move_to_end(uid)
@@ -210,7 +254,10 @@ def reset_password(a: ResetPassword, db=DB):
     check(rec, "该账号未设置密保问题，无法找回密码", 404)
     reserve_reset(u.id)
     answer_salt, answer_hash = rec.answer_hash.split(":")
-    check(secrets.compare_digest(answer_hash, recovery_digest(a.answer, answer_salt)), "密保答案不正确")
+    check(
+        secrets.compare_digest(answer_hash, recovery_digest(a.answer, answer_salt)),
+        "密保答案不正确",
+    )
     salt = secrets.token_hex(16)
     u.password_hash = salt + ":" + password(a.password, salt)
     db.execute(delete(Token).where(Token.user_id == u.id))
@@ -253,7 +300,11 @@ def params(u, b, *, meal=False):
     if meal:
         # 套餐使用整桌总额，个人单菜的上下限不参与。
         p.update(minimum=0, no_budget=False)
-    elif isinstance(b, Choice) and "budget" in b.model_fields_set and "no_budget" not in b.model_fields_set:
+    elif (
+        isinstance(b, Choice)
+        and "budget" in b.model_fields_set
+        and "no_budget" not in b.model_fields_set
+    ):
         p["no_budget"] = False
     p["budget"] = money(p["budget"])
     p["min"] = money(p["minimum"], True)
@@ -345,8 +396,16 @@ def nutrition_rows(db, u):
 
 
 def today_advice(db, u):
-    rows = [r for r in nutrition_rows(db, u) if r["record_date"] == date.today().isoformat()]
-    result = nutrition.analyze(rows, (u.preferences or {}).get("target"), u.restrictions,(u.preferences or {}).get("body"),(u.preferences or {}).get("health_goal","maintain"))
+    rows = [
+        r for r in nutrition_rows(db, u) if r["record_date"] == date.today().isoformat()
+    ]
+    result = nutrition.analyze(
+        rows,
+        (u.preferences or {}).get("target"),
+        u.restrictions,
+        (u.preferences or {}).get("body"),
+        (u.preferences or {}).get("health_goal", "maintain"),
+    )
     return nutrition.advice(result, for_recommendation=True)
 
 
@@ -371,9 +430,17 @@ def rec(b: Choice, u=Me, db=DB):
             if labels:
                 item = dict(
                     item,
-                    score=round(item["score"] + sum(s["weight"] for s in specs if s["label"] in labels), 3),
+                    score=round(
+                        item["score"]
+                        + sum(s["weight"] for s in specs if s["label"] in labels),
+                        3,
+                    ),
                     tags=labels,
-                    reason=(" · ".join(labels) if item["reason"] == "综合推荐" else item["reason"] + " · " + " · ".join(labels)),
+                    reason=(
+                        " · ".join(labels)
+                        if item["reason"] == "综合推荐"
+                        else item["reason"] + " · " + " · ".join(labels)
+                    ),
                 )
             boosted.append(item)
         items = sorted(boosted, key=lambda d: -d["score"])
@@ -397,7 +464,9 @@ def pick(b: Choice, u=Me, db=DB):
         return ok(dict(random_one(rows), advice=advice))
     n = min(b.slices, len(rows))
     candidates = random.sample(rows, n)
-    return ok(dict(pick=random.choice(candidates), candidates=candidates, advice=advice))
+    return ok(
+        dict(pick=random.choice(candidates), candidates=candidates, advice=advice)
+    )
 
 
 @api.post("/meal-plans")
@@ -405,15 +474,20 @@ def meals(b: Combo, u=Me, db=DB):
     dishes = menu(db)
     p = params(u, b, meal=True)
     pool = rank(dishes, p)
-    check(set(b.required) <= {d["id"] for d in pool}, "指定菜品与预算或忌口冲突，请调整预算或移除指定菜品")
+    check(
+        set(b.required) <= {d["id"] for d in pool},
+        "指定菜品与预算或忌口冲突，请调整预算或移除指定菜品",
+    )
     check(len(set(b.required)) <= b.count, "指定菜品太多，请增加菜品数")
     result = generate(dishes, p, b.count, b.required)
     if not result["plans"]:
-        result["message"] = ("可选菜品数量不足，请减少菜品数或调整预算"
-                             if len(pool) < b.count else "组合超出总预算，请提高预算或减少菜品数")
+        result["message"] = (
+            "可选菜品数量不足，请减少菜品数或调整预算"
+            if len(pool) < b.count
+            else "组合超出总预算，请提高预算或减少菜品数"
+        )
     result["candidates"] = [
-        {key: d[key] for key in ("id", "name", "price")}
-        for d in pool
+        {key: d[key] for key in ("id", "name", "price")} for d in pool
     ]
     return ok(result)
 
@@ -421,7 +495,8 @@ def meals(b: Combo, u=Me, db=DB):
 @api.post("/meal-plans/replace")
 def replace(b: Replacement, u=Me, db=DB):
     check(
-        set(b.required) <= set(b.ids) and b.old not in b.required
+        set(b.required) <= set(b.ids)
+        and b.old not in b.required
         and b.old in b.ids
         and b.new not in b.ids
         and len(set(b.ids)) == len(b.ids) == b.count
@@ -487,7 +562,9 @@ def fill(db, r, b, commit=True):
     elif not d:
         # 文字记录里修改包装食品的份量时，保留原营养成分表的每 100 克数值。
         try:
-            custom = Nutrition(**(r.details or {}).get("custom_nutrition", {})).model_dump()
+            custom = Nutrition(
+                **(r.details or {}).get("custom_nutrition", {})
+            ).model_dump()
         except (ValidationError, TypeError):
             custom = None
         if custom:
@@ -570,7 +647,12 @@ def summary(day: date, days: int = 1, u=Me, db=DB):
             estimated_kcal=sum(calories)
             if rows and len(calories) == len(rows)
             else None,
-            target=nutrition.reference(u.preferences.get("target"),u.preferences.get("body"),u.preferences.get("health_goal","maintain"))["energy_kcal"] * days,
+            target=nutrition.reference(
+                u.preferences.get("target"),
+                u.preferences.get("body"),
+                u.preferences.get("health_goal", "maintain"),
+            )["energy_kcal"]
+            * days,
             sources=sorted({r["source"] for r in rows if r["source"]}),
         )
     )
@@ -580,19 +662,26 @@ def summary(day: date, days: int = 1, u=Me, db=DB):
 def record_analysis(day: date, u=Me, db=DB):
     rows = nutrition_rows(db, u)
     today = [r for r in rows if r["record_date"] == day.isoformat()]
-    result = nutrition.analyze(today, (u.preferences or {}).get("target"), u.restrictions,(u.preferences or {}).get("body"),(u.preferences or {}).get("health_goal","maintain"))
+    result = nutrition.analyze(
+        today,
+        (u.preferences or {}).get("target"),
+        u.restrictions,
+        (u.preferences or {}).get("body"),
+        (u.preferences or {}).get("health_goal", "maintain"),
+    )
     result["trend"] = nutrition.trend(rows, day, 7)
     result["day"] = day.isoformat()
     return ok(result)
 
 
-# Saved personal ordering plans; actual intake is recorded separately.
-"""Persistent personal ordering plans, separate from actual dietary intake."""
+# ========== 个人餐单：保存的是待吃清单，只有 consume 接口才会转换成实际饮食记录 ==========
+
 
 class PersonalEntry(BaseModel):
     dish_id: int
     quantity: int = Field(1, ge=1, le=20)
     locked: bool = False
+
 
 class PersonalSelection(BaseModel):
     entries: list[PersonalEntry] = Field(min_length=1, max_length=8)
@@ -600,98 +689,175 @@ class PersonalSelection(BaseModel):
     people: int = Field(1, ge=1, le=8)
     avoid: list[str] = Field(default_factory=list, max_length=40)
 
+
 class PersonalSaveSelection(PersonalSelection):
     request_id: str = Field(min_length=1, max_length=64)
+
 
 class PersonalRefill(PersonalSelection):
     count: int = Field(ge=1, le=8)
 
+
 def personal_snapshot(b, u, db):
     budget = money(b.budget)
     ids = [e.dish_id for e in b.entries]
-    check(len(set(ids)) == len(ids), '同一道菜请调整数量，不要重复添加')
-    dishes = {d['id']: d for d in menu(db)}
+    check(len(set(ids)) == len(ids), "同一道菜请调整数量，不要重复添加")
+    dishes = {d["id"]: d for d in menu(db)}
     entries = []
     for e in b.entries:
         d = dishes.get(e.dish_id)
-        check(d, '菜品已不存在，请重新选择')
-        check(eligible(d, (u.restrictions or []) + b.avoid), '菜品与当前忌口冲突，请移除或换菜')
-        entries.append(dict(dish_id=d['id'], name=d['name'], category=d['category'], price=d['price'], unit=d.get('unit', '份'), quantity=e.quantity, locked=e.locked))
-    total = sum((e['price'] * e['quantity'] for e in entries))
-    check(total <= budget, '组合超出总预算，请减少数量、换菜或提高预算')
-    return dict(entries=entries, total=total, budget=budget, people=b.people, avoid=b.avoid, created_at=int(time.time()), consumed={})
+        check(d, "菜品已不存在，请重新选择")
+        check(
+            eligible(d, (u.restrictions or []) + b.avoid),
+            "菜品与当前忌口冲突，请移除或换菜",
+        )
+        entries.append(
+            dict(
+                dish_id=d["id"],
+                name=d["name"],
+                category=d["category"],
+                price=d["price"],
+                unit=d.get("unit", "份"),
+                quantity=e.quantity,
+                locked=e.locked,
+            )
+        )
+    total = sum((e["price"] * e["quantity"] for e in entries))
+    check(total <= budget, "组合超出总预算，请减少数量、换菜或提高预算")
+    return dict(
+        entries=entries,
+        total=total,
+        budget=budget,
+        people=b.people,
+        avoid=b.avoid,
+        created_at=int(time.time()),
+        consumed={},
+    )
+
 
 def personal_data(row):
     return dict(id=row.id, **row.snapshot)
 
-@api.post('/personal-meals/refill')
+
+@api.post("/personal-meals/refill")
 def personal_refill(b: PersonalRefill, u=Me, db=DB):
     personal_snapshot(b, u, db)
     locked = {e.dish_id: e for e in b.entries if e.locked}
-    check(len(locked) <= b.count, '锁定菜品多于目标菜品数')
-    p = params(u, Combo(budget=b.budget, count=b.count, people=b.people, avoid=b.avoid), meal=True)
-    dishes = [dict(d, price=d['price'] * (locked[d['id']].quantity if d['id'] in locked else 1)) for d in menu(db)]
+    check(len(locked) <= b.count, "锁定菜品多于目标菜品数")
+    p = params(
+        u,
+        Combo(budget=b.budget, count=b.count, people=b.people, avoid=b.avoid),
+        meal=True,
+    )
+    dishes = [
+        dict(
+            d, price=d["price"] * (locked[d["id"]].quantity if d["id"] in locked else 1)
+        )
+        for d in menu(db)
+    ]
     result = generate(dishes, p, b.count, list(locked))
-    check(result['plans'], '预算或忌口下无法补齐，请减少菜品数或调整预算')
+    check(result["plans"], "预算或忌口下无法补齐，请减少菜品数或调整预算")
     previous = {e.dish_id for e in b.entries}
-    selected = next((p for p in result['plans'] if {d['id'] for d in p['items']} != previous), result['plans'][0])
-    entries = [locked[d['id']] if d['id'] in locked else PersonalEntry(dish_id=d['id']) for d in selected['items']]
-    return ok(personal_snapshot(PersonalSelection(entries=entries, budget=b.budget, people=b.people, avoid=b.avoid), u, db))
+    selected = next(
+        (p for p in result["plans"] if {d["id"] for d in p["items"]} != previous),
+        result["plans"][0],
+    )
+    entries = [
+        locked[d["id"]] if d["id"] in locked else PersonalEntry(dish_id=d["id"])
+        for d in selected["items"]
+    ]
+    return ok(
+        personal_snapshot(
+            PersonalSelection(
+                entries=entries, budget=b.budget, people=b.people, avoid=b.avoid
+            ),
+            u,
+            db,
+        )
+    )
 
-@api.post('/personal-meals')
+
+@api.post("/personal-meals")
 def personal_save(b: PersonalSaveSelection, u=Me, db=DB):
-    existing = db.scalar(select(PersonalMeal).filter_by(user_id=u.id, request_id=b.request_id))
+    existing = db.scalar(
+        select(PersonalMeal).filter_by(user_id=u.id, request_id=b.request_id)
+    )
     if existing:
         return ok(personal_data(existing))
-    row = PersonalMeal(user_id=u.id, request_id=b.request_id, snapshot=personal_snapshot(b, u, db))
+    row = PersonalMeal(
+        user_id=u.id, request_id=b.request_id, snapshot=personal_snapshot(b, u, db)
+    )
     db.add(row)
     db.commit()
     return ok(personal_data(row))
 
-@api.get('/personal-meals')
-def personal_listing(u=Me, db=DB):
-    return ok([personal_data(r) for r in db.scalars(select(PersonalMeal).filter_by(user_id=u.id).order_by(PersonalMeal.id.desc()))])
 
-@api.get('/personal-meals/{i}')
+@api.get("/personal-meals")
+def personal_listing(u=Me, db=DB):
+    return ok(
+        [
+            personal_data(r)
+            for r in db.scalars(
+                select(PersonalMeal)
+                .filter_by(user_id=u.id)
+                .order_by(PersonalMeal.id.desc())
+            )
+        ]
+    )
+
+
+@api.get("/personal-meals/{i}")
 def personal_detail(i: int, u=Me, db=DB):
     return ok(personal_data(owned(db, PersonalMeal, i, u)))
 
-@api.delete('/personal-meals/{i}')
+
+@api.delete("/personal-meals/{i}")
 def personal_delete(i: int, u=Me, db=DB):
     db.delete(owned(db, PersonalMeal, i, u))
     db.commit()
     return ok(i)
 
+
 class PersonalEaten(BaseModel):
     dish_id: int
     grams: float = Field(gt=0, le=10000)
+
 
 class PersonalConsume(BaseModel):
     record_date: date
     entries: list[PersonalEaten] = Field(min_length=1, max_length=8)
 
-@api.post('/personal-meals/{i}/consume')
+
+@api.post("/personal-meals/{i}/consume")
 def personal_consume(i: int, b: PersonalConsume, u=Me, db=DB):
     row = owned(db, PersonalMeal, i, u)
     saved = row.snapshot
     ids = [e.dish_id for e in b.entries]
-    check(len(ids) == len(set(ids)), '食用菜品不能重复')
-    dishes = {e['dish_id']: e for e in saved['entries']}
-    check(set(ids) <= set(dishes), '只能记录本餐单里的菜品')
-    consumed = dict(saved.get('consumed', {}))
+    check(len(ids) == len(set(ids)), "食用菜品不能重复")
+    dishes = {e["dish_id"]: e for e in saved["entries"]}
+    check(set(ids) <= set(dishes), "只能记录本餐单里的菜品")
+    consumed = dict(saved.get("consumed", {}))
     results = []
     for e in b.entries:
         key = str(e.dish_id)
         if key in consumed:
             continue
-        record = Record(user_id=u.id, request_id=f'personal-{i}-{e.dish_id}')
-        fill(db, record, Meal(record_date=b.record_date, dish_id=e.dish_id, portion=e.grams), commit=False)
+        record = Record(user_id=u.id, request_id=f"personal-{i}-{e.dish_id}")
+        fill(
+            db,
+            record,
+            Meal(record_date=b.record_date, dish_id=e.dish_id, portion=e.grams),
+            commit=False,
+        )
         db.flush()
-        consumed[key] = dict(record_id=record.id, grams=e.grams, record_date=b.record_date.isoformat())
+        consumed[key] = dict(
+            record_id=record.id, grams=e.grams, record_date=b.record_date.isoformat()
+        )
         results.append(record_data(record))
     row.snapshot = dict(saved, consumed=consumed)
     db.commit()
     return ok(dict(meal=personal_data(row), records=results))
+
 
 from . import rooms, ocr, experience
 

@@ -1,3 +1,5 @@
+"""推荐与组餐规则：忌口过滤、菜品打分、荤素搭配约束和组合搜索。"""
+
 import os, random, math
 from collections import Counter
 from decimal import Decimal
@@ -76,7 +78,11 @@ def eligible(d, banned):
 
 def configured_weights(name, default):
     values = tuple(map(float, os.getenv(name, default).split(",")))
-    if len(values) != 4 or not all(math.isfinite(x) and x >= 0 for x in values) or not math.isclose(sum(values), 1):
+    if (
+        len(values) != 4
+        or not all(math.isfinite(x) and x >= 0 for x in values)
+        or not math.isclose(sum(values), 1)
+    ):
         raise ValueError(f"{name} must contain four non-negative weights summing to 1")
     return values
 
@@ -94,9 +100,14 @@ def rank(menu, p):
             continue
         profiles = p.get("member_preferences") or [p]
         matches = [
-            sum(d[field] in profile.get(key, []) for profile in profiles) / len(profiles)
+            sum(d[field] in profile.get(key, []) for profile in profiles)
+            / len(profiles)
             for field, key in [("taste", "taste"), ("cuisine", "cuisine")]
-        ] + [1, sum(d["category"] in profile.get("goal", []) for profile in profiles) / len(profiles)]
+        ] + [
+            1,
+            sum(d["category"] in profile.get("goal", []) for profile in profiles)
+            / len(profiles),
+        ]
         # 预算项只在评分中保留固定权重，不写入推荐理由（价格不对用户展示）
         why = [
             d["taste"] + "口味",
@@ -106,7 +117,11 @@ def rank(menu, p):
         ]
         score = sum(match * w for match, w in zip(matches, weights))
         hits = sorted(
-            [(match * w, r) for match, w, r in zip(matches, weights, why) if match and r],
+            [
+                (match * w, r)
+                for match, w, r in zip(matches, weights, why)
+                if match and r
+            ],
             reverse=True,
         )
         reason = " · ".join(r for _, r in hits[:2]) or "综合推荐"
@@ -124,7 +139,7 @@ CATEGORY_ORDER = ("荤菜", "素菜", "汤羹", "主食", "凉菜", "甜品")
 
 
 def meal_composition(count):
-    """Hard meal-balance rules by dish count; liked dishes only rank valid plans."""
+    """按菜品数量给出荤素/汤羹的硬性搭配要求；用户喜好只用于给合法方案排序。"""
     if count <= 1:
         return {"min": {}, "max": {}}
     minimum = {"荤菜": 1, "素菜": max(1, (count + 1) // 3)}
@@ -144,7 +159,7 @@ def _complete_group(base, pool, count, limits, key, budget):
     cats = Counter(x["category"] for x in base)
     if len(base) > count or any(cats[c] > n for c, n in limits["max"].items()):
         return None
-    # Reserve one slot for every missing mandatory dish before adding extras.
+    # 先为每类必需但还缺少的菜品预留位置，再考虑加其他菜。
     missing = sum(max(0, n - cats[c]) for c, n in limits["min"].items())
     if len(base) + missing > count:
         return None
@@ -152,7 +167,10 @@ def _complete_group(base, pool, count, limits, key, budget):
     remaining = list(pool)
 
     def can_take(d):
-        return d["category"] not in limits["max"] or cats[d["category"]] < limits["max"][d["category"]]
+        return (
+            d["category"] not in limits["max"]
+            or cats[d["category"]] < limits["max"][d["category"]]
+        )
 
     for cat, need in limits["min"].items():
         need -= cats[cat]
@@ -181,7 +199,7 @@ def _complete_group(base, pool, count, limits, key, budget):
 
 
 def minimum_cost(menu, p, count, required=()):
-    """Cheapest valid set in cents, before applying the room spending cap."""
+    """计算满足搭配要求的最低总价（单位：分），用于判断预算是否足够。"""
     required = set(required)
     allowed = [d for d in menu if eligible(d, p.get("avoid", []))]
     fixed = [d for d in allowed if d["id"] in required]
@@ -189,14 +207,16 @@ def minimum_cost(menu, p, count, required=()):
         return None
     rest = [d for d in allowed if d["id"] not in required]
     limits = meal_composition(count) if p.get("composition") else {"min": {}, "max": {}}
-    # Categories are disjoint: fill each minimum with the cheapest items first,
-    # then fill remaining slots in price order, respecting category maxima.
-    extra = _complete_group(fixed, rest, count, limits, lambda d: (d["price"], d["id"]), math.inf)
+    # 各菜品类别互不重叠：先按最低数量补最便宜的菜，再按价格顺序填满剩余位置，
+    # 同时不超过各类别的数量上限。
+    extra = _complete_group(
+        fixed, rest, count, limits, lambda d: (d["price"], d["id"]), math.inf
+    )
     return None if extra is None else sum(d["price"] for d in fixed + extra)
 
 
 def candidates(menu, p, count, required=(), limit=None):
-    """Browse the eligible catalogue after checking required-dish feasibility."""
+    """先检查必选菜是否可行，再返回所有符合条件的候选菜品供前端分页浏览。"""
     pool = rank(menu, dict(p, min=0))
     required = set(required)
     fixed = [d for d in pool if d["id"] in required]
@@ -207,21 +227,22 @@ def candidates(menu, p, count, required=(), limit=None):
     price_key = lambda d: (d["price"], d["id"])
     if _complete_group(fixed, rest, count, limits, price_key, p["budget"]) is None:
         return []
-    # The candidate browser should expose every eligible dish in the catalogue.
-    # Valid-combination checks remain in generate()/room_plans; hiding dishes here
-    # made the same old 80-item subset appear after every conditions update.
+    # 候选浏览应暴露菜库中所有符合条件的菜；合法组合检查仍由 generate()/room_plans 完成。
+    # 之前在这里截断，导致每次更新条件后都只看到同一批旧的 80 道菜。
     picked = fixed + rest
     if len(picked) < count:
         return []
     if not limit or len(picked) <= limit:
         picked.sort(key=lambda d: (d["id"] not in required, -d["score"]))
         return picked
-    # Keep a category-diverse pool so every candidate page can support balanced plans.
+    # 保留类别的多样性，确保每一页候选菜都能支持均衡搭配。
     chosen = list(fixed)
     buckets = {}
     for d in sorted(rest, key=lambda d: (-d["score"], d["price"], d["id"])):
         buckets.setdefault(d["category"], []).append(d)
-    order = [c for c in CATEGORY_ORDER if c in buckets] + [c for c in buckets if c not in CATEGORY_ORDER]
+    order = [c for c in CATEGORY_ORDER if c in buckets] + [
+        c for c in buckets if c not in CATEGORY_ORDER
+    ]
     while len(chosen) < limit:
         added = False
         for cat in order:
@@ -246,8 +267,9 @@ def plan(items, budget):
 
 
 def generate(menu, p, count, required=(), exclude=()):
+    """搜索满足预算、忌口、必选菜和搭配要求的组合，并按权重返回得分最高的三套方案。"""
     pool = rank(menu, dict(p, min=0))
-    # Include cheapest feasible combinations even if the search limit is reached.
+    # 即使达到搜索上限，也保证把最便宜的可行组合纳入比较。
     exclude = set(exclude)
     required = set(required)
     fixed = [d for d in pool if d["id"] in required]
@@ -291,14 +313,14 @@ def generate(menu, p, count, required=(), exclude=()):
                 group = _complete_group(fixed, rest, count, limits, key, p["budget"])
                 if group is not None:
                     consider(group)
-    # Interleave categories before bounded enumeration.
+    # 枚举前先按类别交错排列，避免前面的菜品类别过于集中。
     groups = {}
     for d in rest:
         groups.setdefault(d["category"], []).append(d)
     exploration = p.get("exploration_seed")
     rng = random.Random(exploration) if exploration is not None else None
     if rng:
-        # Keep every eligible dish in the search, including later catalogue IDs.
+        # 搜索时保留所有符合条件的菜，包括菜库中编号靠后的菜。
         for bucket in groups.values():
             rng.shuffle(bucket)
             bucket.sort(key=lambda d: -d["score"])
@@ -308,7 +330,14 @@ def generate(menu, p, count, required=(), exclude=()):
         if limits:
             for _ in range(60):
                 priorities = {d["id"]: rng.random() for d in rest}
-                group = _complete_group(fixed, rest, count, limits, lambda d: priorities[d["id"]], p["budget"])
+                group = _complete_group(
+                    fixed,
+                    rest,
+                    count,
+                    limits,
+                    lambda d: priorities[d["id"]],
+                    p["budget"],
+                )
                 if group is not None:
                     consider(group)
     ordered = [g[i] for i in range(len(rest)) for g in groups.values() if i < len(g)]
@@ -318,9 +347,12 @@ def generate(menu, p, count, required=(), exclude=()):
             truncated = True
             break
         consider(group)
-    candidates = [(score, items) for key, (score, items) in found.items() if key not in exclude]
+    candidates = [
+        (score, items) for key, (score, items) in found.items() if key not in exclude
+    ]
     if rng:
-        rng.shuffle(candidates)  # Break exact score ties without changing score weights.
+        # 只打乱同分组合的先后顺序，不改变评分权重。
+        rng.shuffle(candidates)
     best = sorted(candidates, key=lambda x: -x[0])[:3]
     return dict(
         plans=[
@@ -328,10 +360,15 @@ def generate(menu, p, count, required=(), exclude=()):
             for i, (score, items) in enumerate(best)
         ],
         truncated=truncated,
-        message="" if best else (
-            "没有更多其他组合了" if found else (
+        message=""
+        if best
+        else (
+            "没有更多其他组合了"
+            if found
+            else (
                 "没有同时满足预算、荤素/汤搭配和忌口的组合，请调整预算、菜品数或反馈"
-                if limits else "无可行组合，请提高预算或减少菜品数"
+                if limits
+                else "无可行组合，请提高预算或减少菜品数"
             )
         ),
     )

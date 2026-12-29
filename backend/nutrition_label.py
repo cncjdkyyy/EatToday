@@ -1,4 +1,5 @@
 """从包装营养成分表 OCR 文字中提取每份/每 100 克营养数值。"""
+
 import re
 
 FIELDS = ("energy_kcal", "protein_g", "fat_g", "carbs_g")
@@ -8,13 +9,28 @@ GRAM_UNIT = r"(?:克|g(?![a-z]))"
 ENERGY_UNIT = r"(?:千\s*焦|kj|kcal|千\s*卡|大\s*卡)"
 FULLWIDTH = "０１２３４５６７８９ＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺａｂｃｄｅｆｇｈｉｊｋｌｍｎｏｐｑｒｓｔｕｖｗｘｙｚ"
 ASCII = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-PUNCTUATION = {"．": ".", "，": ",", "％": "%", "：": ":", "（": "(", "）": ")", "／": "/", "　": " ", "\xa0": " "}
+PUNCTUATION = {
+    "．": ".",
+    "，": ",",
+    "％": "%",
+    "：": ":",
+    "（": "(",
+    "）": ")",
+    "／": "/",
+    "　": " ",
+    "\xa0": " ",
+}
 
 
 def normalize(text):
     """统一全角字母、数字和常见标点，保留换行供跨行识别。"""
     table = dict(zip(FULLWIDTH, ASCII)) | PUNCTUATION
-    return (text or "").translate(str.maketrans(table)).replace("\r\n", "\n").replace("\r", "\n")
+    return (
+        (text or "")
+        .translate(str.maketrans(table))
+        .replace("\r\n", "\n")
+        .replace("\r", "\n")
+    )
 
 
 def _number(raw):
@@ -34,7 +50,9 @@ def _extract(text, keyword, unit, skip=None):
     for match in re.finditer(keyword, text, re.I):
         if skip and skip(text, match):
             continue
-        found = re.search(NUMBER + r"\s*(" + unit + r")", _window(text, match.end()), re.I)
+        found = re.search(
+            NUMBER + r"\s*(" + unit + r")", _window(text, match.end()), re.I
+        )
         if found:
             value = _number(found[1])
             unit_text = re.sub(r"\s+", "", found[2]).lower()
@@ -43,14 +61,18 @@ def _extract(text, keyword, unit, skip=None):
 
 
 def _not_fat_subtype(text, match):
-    before = text[max(0, match.start() - 4):match.start()]
-    after = text[match.end():match.end() + 2]
-    return any(word in before for word in ("饱和", "反式", "单不饱和", "多不饱和")) or after.startswith("酸")
+    before = text[max(0, match.start() - 4) : match.start()]
+    after = text[match.end() : match.end() + 2]
+    return any(
+        word in before for word in ("饱和", "反式", "单不饱和", "多不饱和")
+    ) or after.startswith("酸")
 
 
 def _serving_grams(text):
     patterns = (
-        r"(?:每\s*(?:份|袋|包|瓶|罐|盒|条|片|个)|一份)[^0-9]{0,16}" + NUMBER + r"\s*(?:克|g|ml|毫升)",
+        r"(?:每\s*(?:份|袋|包|瓶|罐|盒|条|片|个)|一份)[^0-9]{0,16}"
+        + NUMBER
+        + r"\s*(?:克|g|ml|毫升)",
         r"净\s*含量\s*:?\s*" + NUMBER + r"\s*(?:克|g|ml|毫升)",
     )
     for pattern in patterns:
@@ -69,7 +91,9 @@ def parse_label(text):
     energy_raw, energy_unit = _extract(text, r"能量|热量|卡路里", ENERGY_UNIT)
     energy_from_kj = energy_unit in ("千焦", "kj")
     if energy_raw is not None:
-        values["energy_kcal"] = round(energy_raw / 4.184, 1) if energy_from_kj else round(energy_raw, 1)
+        values["energy_kcal"] = (
+            round(energy_raw / 4.184, 1) if energy_from_kj else round(energy_raw, 1)
+        )
     else:
         values["energy_kcal"] = None
 

@@ -1,4 +1,4 @@
-/* Paper theme: header, navigation and meal selection. */
+/* 纸张主题：页头、导航与选餐区域。 */
 body[data-page]{display:block;background:#faf8f1;color:#302f26;max-width:none;margin:0;padding:0;--olive:#465936;--rule:#dcd9ca;--soft:#6a685b;--serif:STZhongsong,SimSun,serif}
 body[data-page] main,body[data-page] .app-header{width:min(1180px,91%);margin:auto;padding:0}
 body[data-page] .app-header{height:84px;min-height:0;gap:24px;border-bottom:1px solid var(--rule);background:none;position:static;flex-wrap:nowrap}
@@ -78,7 +78,7 @@ body[data-page] main{padding-bottom:calc(82px + env(safe-area-inset-bottom))}
 #personal#personal #details{max-width:56%;text-align:left}
 }
 body[data-page] main #health.guest-mode[hidden]{display:none!important}
-/* Recommendation workspace */
+/* 推荐与选餐工作区 */
 body[data-page=personal]{--bg:#fbf9f2;background:var(--bg)}
 #personal#personal .focus{display:grid;grid-template-columns:47% 53%;grid-template-rows:1fr auto auto 1fr;align-items:center;padding:52px 4% 54px 6%;gap:0;min-height:480px}
 #personal#personal #hello{align-self:end;margin:0 0 14px;gap:11px}
@@ -341,7 +341,7 @@ body[data-page] :is(#group,#health)[hidden],body[data-page] [hidden],#health.gue
 #health#health .corehead h1{font-size:21px}
 #health#health .health-actions button{padding:0 6px;font-size:12px}
 }
-/* Shared controls and dialog surfaces */
+/* 通用控件与弹窗样式 */
 :root{--sheet:#fbf9f2;--pine:#465936;--text:#302f26;--muted-ink:#655f52;--mist:#ecefdf;--stroke:#dad6c6;--problem:#8a3929;--display:STZhongsong,SimSun,serif;--unit:8px;--edge:8px}
 body[data-page]{--primary:var(--pine);--ink:var(--text);--line:var(--stroke);--green:var(--pine)}
 body[data-page] :is(a,button,input,textarea,summary,select):focus-visible{outline:3px solid #92651c!important;outline-offset:2px}
@@ -493,7 +493,7 @@ body[data-page] #wheel path:nth-of-type(4n+2){fill:#b8c9a2}
 body[data-page] #wheel path:nth-of-type(4n+3){fill:#e7b69c}
 body[data-page] #wheel path:nth-of-type(4n){fill:#d3dfcb}
 
-/* Live names, guidance and record provenance */
+/* 在线昵称、操作引导与记录来源 */
 body[data-page] #account{max-width:min(18vw,185px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-page] #globalHelp{white-space:nowrap}
 #personal#personal #welcome,#me #profileGreeting{overflow-wrap:anywhere}
@@ -535,7 +535,7 @@ body[data-page] #menuDlg .dish-entry:has(.dish-actions button:nth-child(3)){min-
 body[data-page] .app-header .brand{flex-shrink:0}
 body[data-page] .main-nav .active{border-color:#819463}
 body[data-page] .main-nav button{white-space:nowrap}
-/* Shared room: one live roster, then the current task and its supporting controls. */
+/* 多人房间：顶部成员列表，下方是当前任务与辅助控件。 */
 body[data-page] #group{padding-top:22px;min-width:0}
 #group:has(#roomWorkspace:not([hidden])) #gatherTop{display:none}
 #group .room-topbar{padding:10px 0 16px;box-shadow:none;background:none;border:0;align-items:center;gap:18px}

@@ -186,8 +186,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
 import re
 
-# Retain the test template's headings, data and column labels. Reuse
-# the approved design report's cover and paragraph styles.
+# 保留测试报告模板的标题、数据和列名，并复用已确认的设计报告封面与段落样式。
 body = d._element.body
 ref = src._element.body
 for node in list(body):

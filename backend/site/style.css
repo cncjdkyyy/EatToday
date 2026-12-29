@@ -76,7 +76,7 @@ header b { white-space: nowrap; }
 #resultDlg, #wheelDlg { background: #edf3ee; }
 #resultList article, #wheelResult article { background: #fff; border: 1px solid #d9e5da; box-shadow: 0 2px 10px #17392712; }
 
-/* Responsive app shell and shared layout */
+/* 响应式应用外壳与通用布局 */
 :root { --ink:#183f35; --muted:#657e72; --green:#175845; --line:#e0e8df; --paper:#fffefb; }
 [hidden] { display:none !important; }
 body { max-width:1480px; display:grid; grid-template-columns:208px minmax(0,1fr); grid-template-rows:auto 1fr; color:var(--ink); }
@@ -144,7 +144,7 @@ dialog.full { width:min(90vw,800px); }
 #resultList article { margin:0; }
 #toast { z-index:30; bottom:28px; box-shadow:0 8px 28px #14372c26; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
-/* Lobby and room workspace */
+/* 多人房间大厅与工作区 */
 .room-lobby { display:grid; grid-template-columns:1.1fr 1fr; gap:24px; }
 .lobby-card { margin:0; padding:30px; border:1px solid var(--line); border-radius:23px; box-shadow:none; }
 .lobby-card h2 { font-size:23px; margin:12px 0 8px; }
@@ -414,7 +414,7 @@ body { background:#faf9f3; }
  #roomNext .choice-line { width:100% }
 }
 
-/* Personal menu, dish information and action feedback */
+/* 个人菜单、菜品信息与操作反馈 */
 .explore { grid-column:1/-1; margin:6px 0 24px; min-width:0 }
 .explore h2 { margin:0; font-size:20px }
 #dishCount { margin-left:auto }
@@ -514,7 +514,7 @@ dialog::backdrop { background:#112c2470; backdrop-filter:blur(3px) }
 .pref-option[aria-pressed="true"]::before { content:"✓"; margin-right:4px; font-size:11px }
 .pref-target input { margin-top:4px }
 
-/* Experience: My, manual and the shared table. */
+/* 体验增强层：“我的”、使用说明与共享餐桌。 */
 #me{min-width:0}.settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.settings-card{margin:0;border:1px solid var(--line);padding:24px;box-shadow:none;min-width:0}.settings-card h2{font-size:21px;margin:10px 0 16px}.settings-card label{margin-top:10px}.settings-card button{font-size:13px}.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.stats-grid>div{background:#f1f4eb;border-radius:12px;padding:14px}.stats-grid strong{font-size:25px}.stats-grid small{font-size:11px}.manual-banner{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:24px;background:#f7efd9;border:1px solid #e9dec1}.manual-banner h2{font-size:20px;margin:0 0 8px}.manual-banner p{font-size:12px}.manual-topics{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}.manual-topics button{font-size:11px;padding:7px 10px}.manual-topics button[aria-pressed=true]{background:#175845;color:white}.manual-dialog{max-width:860px}#manualContent{background:#f6f7f0;border-radius:16px;padding:24px}#manualContent h2{font-size:23px}#manualContent h3{font-size:15px}#manualContent p{font-size:14px;line-height:1.9}.manual-note{border-top:1px solid #dfe6d8;padding-top:14px}.first-use-hint{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 16px;background:#eef2e8;border-radius:12px;font-size:12px}.inline-help{font-size:11px;grid-column:1/-1;justify-self:start;background:transparent;text-decoration:underline;padding:2px 0;color:#6a7f5e}.feature-explanation{grid-column:1/-1;font-size:12px;background:#f0f3e9;padding:12px 16px;border-radius:12px}#health>.feature-explanation{grid-row:auto}#myRoomsPanel{margin-bottom:20px}.my-rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}.room-list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;margin:0;border:1px solid #e4eadf;border-radius:12px}.room-list-item strong{font-size:13px}.room-list-item small{font-size:10px}.room-list-item button{font-size:11px}.shared-table{padding:22px;border:1px solid #cfdcc5;background:#fffef9;border-radius:20px;margin:0 0 22px;box-shadow:0 4px 20px #23451e06}.shared-table>.workspace-heading{margin:0 0 12px}.table-summary{background:#edf3e6;border-radius:12px;padding:15px;margin:14px 0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}.table-summary strong{font-size:27px;color:var(--green)}.table-summary span{font-size:12px}.table-summary small{width:100%;font-size:11px}.table-empty{padding:20px;text-align:center;font-size:13px}.table-entry{padding:14px 0;margin:0;border-radius:0;border-bottom:1px solid #e8ecdf;box-shadow:none;display:flex;justify-content:space-between;gap:12px;align-items:center;background:transparent}.table-entry strong{font-size:13px}.table-entry small{font-size:11px}.table-entry-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.table-entry-actions button{font-size:11px;margin:0;padding:6px 9px}.table-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}.table-actions button{font-size:11px;padding:8px 10px;margin:0}.table-actions>.hint{flex-basis:100%;margin-top:8px}.table-discussion{padding:12px;background:#f7f8f1;box-shadow:none;font-size:12px}.proposal-card{padding:12px;margin:10px 0;border:1px solid #e2e8d9;border-radius:12px}.proposal-card strong{font-size:12px}.check-label{display:flex;align-items:center;gap:8px;margin:12px 0}.check-label input{width:auto}#roomManageActions{display:grid;gap:10px}#roomManageActions button{margin:0}#globalHelp{white-space:nowrap;margin-left:auto}#account{margin-left:0}#tableEditDlg select{max-width:100%}
 @media(min-width:768px){#health{display:block}#health>.hero{display:flex;flex-wrap:wrap}#health>.hero>#summary{flex-basis:100%}#health #analysis .charts{grid-template-columns:repeat(2,minmax(0,1fr))}#health #analysis .chart:first-child{grid-column:1/-1}#health #records,#health #stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}#health #records article,#health #stars article{margin:0}}
 @media(max-width:1000px){.settings-grid{grid-template-columns:1fr}.table-entry{align-items:flex-start;flex-direction:column}.table-entry-actions{justify-content:flex-start}}
@@ -567,7 +567,7 @@ h1, h2, h3 { font-weight: 700; color: var(--ink); }
 small, p { color: #5d6b5e; }
 a { color: var(--green); }
 
-/* Header and navigation */
+/* 页头与导航 */
 .app-header { padding: 22px 32px; min-height: 88px; }
 .brand { gap: 13px; }
 .brand-mark {
@@ -614,7 +614,7 @@ a { color: var(--green); }
 .nav-caption { font-size: 11px; opacity: .82; }
 .nav-footnote { font-family: var(--serif); font-size: 13px; line-height: 2; letter-spacing: .5px; color: #726c58; padding: 30px 14px; }
 
-/* Shared controls */
+/* 通用控件 */
 button, select, input, textarea { font-family: var(--sans); }
 button { transition: background .18s, color .18s, border-color .18s, transform .18s, box-shadow .18s; }
 button:hover { filter: none; }
@@ -649,7 +649,7 @@ input:focus, select:focus, textarea:focus {
 }
 button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offset: 3px; }
 
-/* Personal hero */
+/* 个人选餐首页主视觉 */
 #personal { min-width: 0; }
 #personal .hero {
   position: relative;
@@ -767,7 +767,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 #personal .hero .row #shuffle { background: #fffaf0; color: var(--ink); border: 1px solid #e6c992; box-shadow: 0 4px 10px -4px #b7863c55; }
 #personal #openRecord { background: #fff9e68c; color: #3d4c38; border: 1.5px dashed #c9a45c; box-shadow: none; font-size: 14px; font-weight: 600; }
 
-/* Daily receipt */
+/* 今日消费小票 */
 #personal #today {
   position: relative;
   overflow: hidden;
@@ -811,7 +811,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 #personal #today p.today-tip::before { background: #b44827; color: #fff8ec; }
 #today button { border-radius: 999px; }
 
-/* Entry cards */
+/* 功能入口卡片 */
 .tools { gap: 14px; }
 .tools button {
   display: flex;
@@ -835,7 +835,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 .tools b { font-family: var(--serif); font-size: 20px; font-weight: 700; letter-spacing: .5px; color: var(--ink); }
 .tools small { margin: 3px 0 0; font-size: 12px; color: #5f6d5f; }
 
-/* Category menu */
+/* 菜品类别菜单 */
 .explore h2 { font-family: var(--serif); font-size: 24px; font-weight: 700; }
 #dishCount { color: #68705f; font-size: 12px; letter-spacing: .5px; }
 #quickMenu { gap: 12px; }
@@ -851,7 +851,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 #quickMenu small { color: #5f6d5f; font-size: 11px; }
 #quickMenu svg { background: #ffffffb0; border-radius: 14px; }
 
-/* Page headings */
+/* 页面标题 */
 .page-heading h1 { font-size: 40px; letter-spacing: 0; }
 .page-heading p { font-size: 13px; color: #5c6b5d; }
 .eyebrow { display: none; }
@@ -859,7 +859,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 .join-card .card-kicker { background: #fff5de; border-color: #e3c78d; color: #7d5019; }
 .feature-pill { background: #fffdf6; border: 1px solid #ded5bf; color: #5c6954; }
 
-/* Group lobby */
+/* 多人选餐大厅 */
 .room-lobby { gap: 26px; }
 .lobby-card { padding: 32px; border: 1px solid var(--line); border-radius: 26px; background: #fffdf6; box-shadow: 0 18px 34px -22px #6d5b3544, 0 3px 8px -4px #6d5b3522; }
 .lobby-card h2 { font-size: 28px; margin: 14px 0 8px; }
@@ -877,7 +877,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 .join-steps { border-top: 1px dashed #d9bd86; }
 .join-steps span { display: grid; place-items: center; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%; border: 1px solid #d4ab5e; background: #fff6df; color: #7d541b; font-size: 10px; font-weight: 700; }
 
-/* Room workspace */
+/* 多人房间工作区 */
 .room-topbar h2 { font-size: 34px; letter-spacing: .5px; }
 .room-topbar p { color: #606c5d; }
 .room-tools button { border-radius: 11px; padding: 8px 11px; font-size: 11px; }
@@ -968,7 +968,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 .dish-entry .reason { padding: 8px 12px; border-left: 0; border-radius: 12px; background: #f8f1e0; color: #61532f; }
 #resultList article, #wheelResult article { background: #fffdf6; border: 1px solid #e1d8c2; box-shadow: 0 3px 10px -5px #5b523a40; }
 
-/* Health */
+/* 健康管理 */
 #health h1 { font-size: 36px; }
 #health > .hero { border: 1px solid #e3d7bd; border-radius: 24px; background: linear-gradient(135deg, #f9f0da, #f3e9d4); box-shadow: 0 4px 14px -8px #6d5b3540; }
 #health .hero input[type="date"] { max-width: 220px; font-family: var(--serif); font-weight: 600; }
@@ -979,7 +979,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #b98f3a; outline-offs
 #health #summary strong { font-family: var(--serif); font-size: 22px; }
 .finding { font-weight: 600; }
 
-/* Dialogs and forms */
+/* 弹窗与表单 */
 dialog { border: 1px solid #e0d7c0; border-radius: 28px; background: #fffdf7; color: var(--ink); box-shadow: 0 30px 70px -22px #132f2588, 0 4px 12px -6px #132f2533; }
 dialog.sheet { padding: 22px; border-radius: 26px; }
 .dlg-head { padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px dashed #e4dcc8; }
@@ -1016,7 +1016,7 @@ dialog h2 { font-weight: 700; }
   .nav-footnote { display: none; }
 }
 
-/* Motion */
+/* 动效 */
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes bowlIn { from { opacity: 0; transform: translateY(16px) rotate(-10deg) scale(.92); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
 @keyframes bowlFloat { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(-2.4deg) translateY(-7px); } }
@@ -1025,7 +1025,7 @@ dialog h2 { font-weight: 700; }
 @keyframes sealIn { from { opacity: 0; transform: rotate(18deg) scale(1.35); } to { opacity: .94; transform: rotate(7deg) scale(1); } }
 @keyframes steam { 0%, 100% { opacity: .55; transform: translateY(2px); } 50% { opacity: .95; transform: translateY(-3px); } }
 
-/* Mobile */
+/* 移动端适配 */
 @media (max-width: 767px) {
   body { display: block; max-width: none; background-attachment: scroll; }
   .app-header { padding: 14px 16px; min-height: 70px; gap: 10px; }
@@ -1138,7 +1138,7 @@ dialog h2 { font-weight: 700; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; border-color: #4e8a6c; box-shadow: 0 0 0 3px #2d6f5526; }
 #health #analysis:empty, #health #summary:empty { display: none; }
 
-/* Me tiles: compact entries that open focused dialogs */
+/* “我的”版块卡片：点击后打开对应的功能弹窗 */
 .me-tiles { display:flex; flex-direction:column; gap:11px; max-width:620px; margin-top:6px; }
 .me-tile {
   --me-accent:#7d9a80; --me-tint:#f5f8ef; --me-line:#d9e2d0;
@@ -1191,7 +1191,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .me-dialog-actions button { margin:0; }
 #roomStatsDlg #roomStats { margin-top:4px; }
 
-/* Health guest state */
+/* 健康管理未登录状态 */
 #health.guest-mode { display:block !important; }
 #health.guest-mode > :not(#healthGuest) { display:none !important; }
 .health-guest { padding:38px 24px; text-align:center; background:linear-gradient(145deg,#fbf2dc,#f4e9cf); border:1px dashed #d8c39a; border-radius:24px; }
@@ -1199,7 +1199,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .health-guest p { max-width:470px; margin:0 auto 16px; font-size:13px; line-height:1.85; }
 .health-guest .row { justify-content:center; }
 
-/* Guided tour: dim the page, cut out the actual control */
+/* 新手引导：压暗页面并高亮当前控件 */
 #tourOverlay { position:fixed; inset:0; z-index:80; pointer-events:auto; }
 #tourOverlay[hidden] { display:none !important; }
 #tourSpot {
@@ -1227,7 +1227,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 .tour-actions button { margin:0; padding:9px 16px; font-size:13px; border-radius:12px; }
 .manual-tour-btn { margin-top:14px; background:#fffdf6; }
 
-/* Health charts: fluid sizing that follows the page width */
+/* 健康统计图：随页面宽度自适应 */
 #health .charts { align-items:stretch; }
 #health .chart { display:flex; flex-direction:column; min-width:0; }
 #health .chart > h3 { margin-bottom:4px; }
@@ -1271,12 +1271,12 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline: non
 }
 
 
-/* Personal plans and concise health view. */
+/* 个人餐单与精简版健康视图 */
 .personal-plan{padding:20px;margin:14px 0;border:1px solid var(--line,#d7d0bb);border-radius:16px;background:var(--paper,#fffaf0);min-width:0}.personal-plan h3{margin:0 0 10px}.personal-plan>small{display:block}.personal-plan .primary{margin:14px 0}.personal-order-list{padding-left:20px;line-height:1.9}.personal-edit-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid #ddd5c1}.personal-edit-row>b{flex:1 1 100%}.personal-edit-row label{display:flex;gap:6px;align-items:center}.personal-edit-row input{width:76px!important;margin:0!important}.personal-picker{flex:1 1 100%;display:flex;gap:8px;min-width:0}.personal-picker select{min-width:0;flex:1}.personal-consume-row{display:flex;gap:12px;align-items:center;margin:14px 0}.personal-consume-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.personal-consume-row input[type=checkbox]{width:auto}.personal-consume-row input[type=number]{width:150px;max-width:45%}#personalMealDetail textarea{box-sizing:border-box;width:100%;resize:vertical;white-space:pre-wrap}#sets>.personal-plan{width:auto}#sets{min-width:0}#auth [hidden]{display:none!important}.quick-records,.portion-presets{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.quick-records small,.portion-presets small{flex-basis:100%}.portion-presets button,.quick-records button{font-size:13px;padding:8px 12px}#authMsg:empty{display:none}#auth input{box-sizing:border-box}#registerStep{font-weight:700}#personalMealDetail details{margin-top:20px}@media(min-width:900px){#comboDlg{max-width:1120px}#sets{display:grid;grid-template-columns:1fr;gap:14px}.personal-plan{margin:0 0 10px}}@media(max-width:600px){.personal-plan{padding:14px}.personal-edit-row button{padding:8px 10px}.personal-picker{flex-wrap:wrap}.personal-consume-row{gap:6px}.personal-consume-row input[type=number]{width:120px}.comboSide{position:static!important}}
 
 body[data-page] #personalConsumeDlg .personal-consume-row{display:flex;gap:14px;align-items:center}body[data-page] #personalConsumeDlg .personal-consume-row label{display:flex;flex:1 1 auto;align-items:center;min-width:0;gap:10px;margin:0}body[data-page] #personalConsumeDlg .personal-consume-row input[type=checkbox]{display:block;flex:0 0 22px;width:22px;height:22px;min-height:22px;margin:0;padding:0;accent-color:#465b36}body[data-page] #personalConsumeDlg .personal-consume-row input[type=number]{flex:0 0 155px;width:155px;min-width:0;max-width:48%;margin:0}body[data-page] #personalConsumeDlg .personal-consume-row label span{overflow-wrap:anywhere}body[data-page] #personalMealDlg textarea{width:100%}@media(max-width:600px){body[data-page] #personalConsumeDlg .personal-consume-row input[type=number]{flex-basis:135px;width:135px}}
 
-/* Health: one compact reading of each number; references stay expandable. */
+/* 健康管理：每个数值只展示一处简要读数，参考信息保持可展开 */
 #health#health #analysis .macro-table{width:100%;border-collapse:collapse;font:14px/1.7 var(--sans);font-variant-numeric:tabular-nums;table-layout:fixed;color:var(--text)}
 #health#health #analysis .macro-table th,#health#health #analysis .macro-table td{padding:10px 4px;border:0;border-bottom:1px solid var(--rule);text-align:right;background:transparent;overflow-wrap:anywhere}
 #health#health #analysis .macro-table th:first-child{text-align:left}

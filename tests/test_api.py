@@ -29,7 +29,12 @@ def call(c, path, data=None, h=None, method=None, status=200):
 
 
 def signup(c):
-    body = dict(username=secrets.token_hex(6), password="12345678",question="测试密保问题",answer="测试答案")
+    body = dict(
+        username=secrets.token_hex(6),
+        password="12345678",
+        question="测试密保问题",
+        answer="测试答案",
+    )
     a = call(c, "auth/register", body)
     return {"Authorization": "Bearer " + a["token"]}
 
@@ -52,7 +57,12 @@ def test_menu(client):
 
 def test_auth(client):
     call(client, "favorites", status=401)
-    body = dict(username=secrets.token_hex(5), password="12345678",question="测试密保问题",answer="测试答案")
+    body = dict(
+        username=secrets.token_hex(5),
+        password="12345678",
+        question="测试密保问题",
+        answer="测试答案",
+    )
     call(client, "auth/register", body)
     call(client, "auth/register", body, status=409)
     assert call(client, "auth/login", body)["token"]
@@ -66,7 +76,10 @@ def test_edit_taste_preserves_budget(client):
     p = call(client, path, dict(taste=["偏辣"]), h, "PUT")
     assert (p["minimum"], p["budget"]) == (8, 18)
     call(client, path, dict(minimum=19), h, "PUT", 400)
-    for endpoint, key in [("recommendations", "items"), ("recommendations/random", "candidates")]:
+    for endpoint, key in [
+        ("recommendations", "items"),
+        ("recommendations/random", "candidates"),
+    ]:
         rows = call(client, endpoint, dict(slices=8), h)[key]
         assert rows and all(800 <= d["price"] <= 1800 for d in rows)
 
@@ -84,30 +97,34 @@ def test_set_has_independent_budget_and_safe_swaps(client):
     result = call(client, "meal-plans", dict(budget=50, count=3, avoid=["花生"]), h)
     assert result["plans"] and all(p["total"] <= 5000 for p in result["plans"])
     allowed = {d["id"] for d in call(client, "dishes") if eligible(d, ["花生"])}
-    assert result["candidates"] and all(d["id"] in allowed for d in result["candidates"])
+    assert result["candidates"] and all(
+        d["id"] in allowed for d in result["candidates"]
+    )
 
 
 def test_active_room_rechecks_restrictions(client):
     owner, guest = signup(client), signup(client)
     path, s = room(client, owner, guest)
-    s = call(client, path+"conditions", dict(avoid=["虾"]), guest, "PUT")
+    s = call(client, path + "conditions", dict(avoid=["虾"]), guest, "PUT")
     assert s["phase"] == "反馈中" and s["candidates"] and not s["plans"]
-    s = call(client, path+"vote-rounds", dict(plan_version=s["plan_version"]), owner)
+    s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
     assert s["phase"] == "投票中" and s["plans"]
     v = dict(plan_version=s["plan_version"])
     dish = next(d for d in s["plans"][0]["items"] if d["ingredients"])
     vote = dict(**v, round_id=s["round_id"], plan_id=1)
-    s = call(client, path+"votes/me", vote, guest, "PUT")
+    s = call(client, path + "votes/me", vote, guest, "PUT")
     path_ban = "users/me/restrictions?ingredient=" + dish["ingredients"][0]
     call(client, path_ban, {}, guest)
-    new = call(client, path+"snapshot", h=owner)
+    new = call(client, path + "snapshot", h=owner)
     assert new["plan_version"] > v["plan_version"] and not new["votes"]
     assert new["phase"] == "反馈中" and not new["plans"]
     assert all(dish["id"] != d["id"] for d in new["candidates"])
-    assert all("extra_avoid" not in m for m in new["members"].values() if m["submitted"])
-    call(client, path+"confirm", vote, owner, status=409)
+    assert all(
+        "extra_avoid" not in m for m in new["members"].values() if m["submitted"]
+    )
+    call(client, path + "confirm", vote, owner, status=409)
     call(client, path_ban, {}, guest, "DELETE")
-    s = call(client, path+"snapshot", h=guest)
+    s = call(client, path + "snapshot", h=guest)
     assert next(m for m in s["members"].values() if m["submitted"])["avoid"] == ["虾"]
     assert s["plan_version"] > new["plan_version"]
 
@@ -115,19 +132,28 @@ def test_active_room_rechecks_restrictions(client):
 def test_ocr_menu_names_prices_and_conflicts(client):
     h = signup(client)
     call(client, "users/me/restrictions?ingredient=花生", {}, h)
-    out = call(client, "ocr/results/confirm", dict(text="宫保鸡丁 26元\n麻辣豆腐 ￥14\n新菜 12.50"), h)
+    out = call(
+        client,
+        "ocr/results/confirm",
+        dict(text="宫保鸡丁 26元\n麻辣豆腐 ￥14\n新菜 12.50"),
+        h,
+    )
     assert out["conflicts"] == ["花生"]
     assert [x["name"] for x in out["items"]] == ["宫保鸡丁", "麻辣豆腐"]
     assert out["entries"][-1] == dict(name="新菜", price="12.50", matched=False)
     assert out["items"][0]["conflicts"] == ["花生"]
-    out = call(client, "ocr/results/confirm", dict(text="落花生、牛乳", kind="ingredients"), h)
+    out = call(
+        client, "ocr/results/confirm", dict(text="落花生、牛乳", kind="ingredients"), h
+    )
     assert out["hits"] == [dict(raw="落花生", canonical="花生")]
 
 
 def test_nutrition_label_parser_and_record(client):
     from backend.nutrition_label import parse_label
 
-    serving = parse_label("每份（30克）\n能量 500千焦\n蛋白质 4克\n脂肪 2克\n碳水化合物 12克")
+    serving = parse_label(
+        "每份（30克）\n能量 500千焦\n蛋白质 4克\n脂肪 2克\n碳水化合物 12克"
+    )
     assert serving["basis"] == "serving" and serving["serving_g"] == 30.0
     assert serving["values"]["energy_kcal"] == 119.5
     assert serving["found"] == ["energy_kcal", "protein_g", "fat_g", "carbs_g"]
@@ -157,7 +183,9 @@ def test_nutrition_label_parser_and_record(client):
     assert row["custom_nutrition"] == nutrition
     assert call(client, "records/summary?day=" + day, h=h)["estimated_kcal"] == 645.3
     analysis = call(client, "records/analysis?day=" + day, h=h)
-    assert analysis["complete_count"] == 1 and analysis["totals"]["energy_kcal"] == 645.3
+    assert (
+        analysis["complete_count"] == 1 and analysis["totals"]["energy_kcal"] == 645.3
+    )
     edited = call(
         client,
         "records/" + str(row["id"]),
@@ -165,7 +193,10 @@ def test_nutrition_label_parser_and_record(client):
         h,
         "PUT",
     )
-    assert edited["estimated_kcal"] == 860.4 and edited["custom_nutrition"]["protein_g"] == 6.4
+    assert (
+        edited["estimated_kcal"] == 860.4
+        and edited["custom_nutrition"]["protein_g"] == 6.4
+    )
     call(
         client,
         "records",
@@ -177,7 +208,13 @@ def test_nutrition_label_parser_and_record(client):
 
 def test_no_unknown_spin_or_unexplained_failure(client):
     h = signup(client)
-    call(client, "recommendations/random", dict(minimum=45, budget=45, slices=8), h, status=400)
+    call(
+        client,
+        "recommendations/random",
+        dict(minimum=45, budget=45, slices=8),
+        h,
+        status=400,
+    )
     assert "预算" in call(client, "recommendations", dict(budget=1), h)["message"]
 
 
@@ -190,15 +227,21 @@ def test_favorite_combo(client):
 
 
 def test_safe_suggestions_and_registration(client):
-    body = dict(username=secrets.token_hex(6), password="12345678", nickname="小禾",question="测试密保问题",answer="测试答案")
+    body = dict(
+        username=secrets.token_hex(6),
+        password="12345678",
+        nickname="小禾",
+        question="测试密保问题",
+        answer="测试答案",
+    )
     call(client, "auth/register", dict(**body, confirm="wrong"), status=400)
     user = call(client, "auth/register", dict(**body, confirm=body["password"]))
     assert user["nickname"] == "小禾"
-    h = {"Authorization": "Bearer "+user["token"]}
+    h = {"Authorization": "Bearer " + user["token"]}
     call(client, "users/me/restrictions?ingredient=牛奶", {}, h)
     day = str(date.today())
     call(client, "records", dict(record_date=day, dish_id=61, portion=100), h)
-    r = call(client, "records/analysis?day="+day, h=h)
+    r = call(client, "records/analysis?day=" + day, h=h)
     assert all("牛奶" not in line for line in r["suggestions"])
 
 
@@ -211,7 +254,7 @@ def test_save_limits_once(client):
     assert set(saved["avoid"]) == {"花生", "牛奶"}
     call(client, url, body, guest, "PUT")
     call(client, url, dict(avoid=[], budget=-1), guest, "PUT", 400)
-    after = call(client, path+"snapshot", h=owner)
+    after = call(client, path + "snapshot", h=owner)
     assert after["plan_version"] == before["plan_version"] + 1
     assert call(client, url, h=guest) == saved
 
@@ -219,15 +262,21 @@ def test_save_limits_once(client):
 def test_saved_history_and_new_round(client):
     a, b = signup(client), signup(client)
     path, s = room(client, a, b)
-    s = call(client, path+"vote-rounds", dict(plan_version=s["plan_version"]), a)
+    s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), a)
     v = dict(plan_version=s["plan_version"])
-    call(client, path+"votes/me", dict(**v, round_id=s["round_id"], plan_id=1), b, "PUT")
-    call(client, path+f"vote-rounds/{s['round_id']}/close", v, a)
-    old = call(client, path+"confirm", dict(**v, plan_id=1), a)
+    call(
+        client,
+        path + "votes/me",
+        dict(**v, round_id=s["round_id"], plan_id=1),
+        b,
+        "PUT",
+    )
+    call(client, path + f"vote-rounds/{s['round_id']}/close", v, a)
+    old = call(client, path + "confirm", dict(**v, plan_id=1), a)
     dish = next(d for d in old["history"][0]["items"] if d["ingredients"])
-    call(client, "users/me/restrictions?ingredient="+dish["ingredients"][0], {}, b)
-    assert call(client, path+"snapshot", h=a)["phase"] == "已保存"
-    new = call(client, path+"plans/generate", {}, a)
+    call(client, "users/me/restrictions?ingredient=" + dish["ingredients"][0], {}, b)
+    assert call(client, path + "snapshot", h=a)["phase"] == "已保存"
+    new = call(client, path + "plans/generate", {}, a)
     assert new["history"] == old["history"]
     assert new["phase"] == "反馈中" and new["candidates"] and not new["plans"]
     assert all(d["id"] != dish["id"] for d in new["candidates"])
@@ -236,12 +285,16 @@ def test_saved_history_and_new_round(client):
 def test_week_and_repeat_import(client):
     h = signup(client)
     for i in (1, 2, 8, 8):
-        call(client, "records", dict(record_date=f"2026-12-{i:02d}", dish_id=61, portion=100),
-             h | {"Idempotency-Key": f"room-{i}-1-61"})
+        call(
+            client,
+            "records",
+            dict(record_date=f"2026-12-{i:02d}", dish_id=61, portion=100),
+            h | {"Idempotency-Key": f"room-{i}-1-61"},
+        )
     query = "?day=2026-12-08&days=7"
-    rows = call(client, "records"+query, h=h)
+    rows = call(client, "records" + query, h=h)
     assert [r["record_date"] for r in rows] == ["2026-12-08", "2026-12-02"]
-    assert call(client, "records/summary"+query, h=h)["count"] == 2
+    assert call(client, "records/summary" + query, h=h)["count"] == 2
 
 
 def test_a1(client, a):
@@ -319,11 +372,24 @@ def test_a3_a4(client, a, b):
 
 def test_expire(client, a, b):
     path, s = room(client, a, b)
-    call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), b, status=403)
+    call(
+        client,
+        path + "vote-rounds",
+        dict(plan_version=s["plan_version"]),
+        b,
+        status=403,
+    )
     s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), a)
     v = dict(plan_version=s["plan_version"])
     call(client, path[:-1], dict(budget=100), a, "PATCH")
-    call(client, path + "votes/me", dict(**v, round_id=s["round_id"], plan_id=1), b, "PUT", 409)
+    call(
+        client,
+        path + "votes/me",
+        dict(**v, round_id=s["round_id"], plan_id=1),
+        b,
+        "PUT",
+        409,
+    )
     call(client, path + "snapshot", h=signup(client), status=403)
 
 
@@ -347,11 +413,14 @@ def test_feedback(client, a, b):
         s = call(client, path + "feedback", dict(**v, type=x), b, "PUT")
     assert list(s["feedback"].values()) == ["oppose"]
     call(client, path + "add-requests", v, b)
-    approved = call(client, path + "add-requests/1", dict(**v, type="approve"), a, "PUT")
+    approved = call(
+        client, path + "add-requests/1", dict(**v, type="approve"), a, "PUT"
+    )
     assert approved["plan_version"] > v["plan_version"]
     snap = call(client, path + "snapshot", h=a)
     hidden = next(
-        d for d in call(client, "dishes")
+        d
+        for d in call(client, "dishes")
         if d["id"] not in {x["id"] for x in snap["candidates"]}
     )
     call(
@@ -379,9 +448,7 @@ def test_feedback_guides_room_plans(client):
     s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
     assert s["phase"] == "投票中" and s["plans"]
     assert all(
-        "成员喜欢" in dish["reason"]
-        for plan in s["plans"]
-        for dish in plan["items"]
+        "成员喜欢" in dish["reason"] for plan in s["plans"] for dish in plan["items"]
     )
 
 
@@ -395,7 +462,9 @@ def test_room_composition_hard_rules_and_oppose(client):
         s = call(client, "rooms/join", dict(invite_code=r["invite_code"]), guest)
         path = "rooms/%d/" % r["id"]
         assert s["phase"] == "反馈中" and 24 < len(s["candidates"]) <= 312
-        s = call(client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner)
+        s = call(
+            client, path + "vote-rounds", dict(plan_version=s["plan_version"]), owner
+        )
         assert s["phase"] == "投票中" and s["plans"], (count, s["message"])
         limits = meal_composition(count)
         for plan in s["plans"]:
@@ -404,9 +473,11 @@ def test_room_composition_hard_rules_and_oppose(client):
             assert len(items) == count and plan["total"] <= 30000
             assert all(cats[c] >= n for c, n in limits["min"].items())
             assert all(cats[c] <= n for c, n in limits["max"].items())
-        # Opposing any candidate removes it from every generated plan.
+        # 反对某道候选菜后，所有生成的方案都不再包含它。
         new_owner, new_guest = signup(client), signup(client)
-        r2 = call(client, "rooms", dict(budget=300, max_members=2, count=count), new_owner)
+        r2 = call(
+            client, "rooms", dict(budget=300, max_members=2, count=count), new_owner
+        )
         s2 = call(client, "rooms/join", dict(invite_code=r2["invite_code"]), new_guest)
         path2 = "rooms/%d/" % r2["id"]
         target = s2["candidates"][0]["id"]
@@ -417,7 +488,12 @@ def test_room_composition_hard_rules_and_oppose(client):
             new_guest,
             "PUT",
         )
-        s2 = call(client, path2 + "vote-rounds", dict(plan_version=s2["plan_version"]), new_owner)
+        s2 = call(
+            client,
+            path2 + "vote-rounds",
+            dict(plan_version=s2["plan_version"]),
+            new_owner,
+        )
         assert s2["plans"]
         assert all(d["id"] != target for plan in s2["plans"] for d in plan["items"])
 
@@ -620,38 +696,71 @@ def test_password_recovery(client):
         question="我最喜欢的菜",
         answer="  宫保鸡丁 ",
     )
-    call(client, "auth/register", dict(username=username, password="12345678", question="只有问题"), status=400)
+    call(
+        client,
+        "auth/register",
+        dict(username=username, password="12345678", question="只有问题"),
+        status=400,
+    )
     account = call(client, "auth/register", body)
     old = {"Authorization": "Bearer " + account["token"]}
-    assert call(
-        client,
-        "auth/recover/question",
-        dict(username=username),
-    )["question"] == "我最喜欢的菜"
+    assert (
+        call(
+            client,
+            "auth/recover/question",
+            dict(username=username),
+        )["question"]
+        == "我最喜欢的菜"
+    )
     call(
         client,
         "auth/recover/reset",
-        dict(username=username, answer="错答案", password="87654321", confirm="87654321"),
+        dict(
+            username=username, answer="错答案", password="87654321", confirm="87654321"
+        ),
         status=400,
     )
     call(client, "favorites", h=old)
     out = call(
         client,
         "auth/recover/reset",
-        dict(username=username, answer="宫保鸡丁", password="87654321", confirm="87654321"),
+        dict(
+            username=username,
+            answer="宫保鸡丁",
+            password="87654321",
+            confirm="87654321",
+        ),
     )
     assert "密码已重置" in out["message"]
     call(client, "favorites", h=old, status=401)
     call(client, "auth/login", body, status=401)
-    assert call(client, "auth/login", dict(username=username, password="87654321"))["token"]
+    assert call(client, "auth/login", dict(username=username, password="87654321"))[
+        "token"
+    ]
     legacy = signup(client)
     call(client, "auth/recover/question", dict(username=username), status=200)
-    no_question = dict(username=secrets.token_hex(5), password="12345678",question="测试密保问题",answer="测试答案")
-    account=call(client, "auth/register", no_question)
-    from backend.store import Session,Recovery
-    with Session.begin() as db:db.delete(db.get(Recovery,account["id"]))
-    assert call(client,"auth/login",dict(username=no_question["username"],password="12345678"))["token"]
-    call(client, "auth/recover/question", dict(username=no_question["username"]), status=404)
+    no_question = dict(
+        username=secrets.token_hex(5),
+        password="12345678",
+        question="测试密保问题",
+        answer="测试答案",
+    )
+    account = call(client, "auth/register", no_question)
+    from backend.store import Session, Recovery
+
+    with Session.begin() as db:
+        db.delete(db.get(Recovery, account["id"]))
+    assert call(
+        client,
+        "auth/login",
+        dict(username=no_question["username"], password="12345678"),
+    )["token"]
+    call(
+        client,
+        "auth/recover/question",
+        dict(username=no_question["username"]),
+        status=404,
+    )
 
 
 def test_room_more_plans_are_personal(client):
@@ -686,7 +795,7 @@ def test_room_more_plans_are_personal(client):
     assert keys(other["plans"]) == keys(first["plans"])
 
 
-# Personal meal and account regression coverage.
+# 个人餐单与账号相关的回归测试。
 import secrets
 from datetime import date
 import pytest
@@ -695,111 +804,239 @@ from backend.main import app
 from backend.store import Session, Record, PersonalMeal
 from sqlalchemy import select
 
-@pytest.fixture(scope='module')
+
+@pytest.fixture(scope="module")
 def pm_client():
     with TestClient(app) as client:
         yield client
 
+
 def pm_req(pm_client, path, h, body=None, method=None, status=200):
-    r = pm_client.request(method or ('POST' if body is not None else 'GET'), '/api/v1/' + path, headers=h, json=body)
+    r = pm_client.request(
+        method or ("POST" if body is not None else "GET"),
+        "/api/v1/" + path,
+        headers=h,
+        json=body,
+    )
     assert r.status_code == status, r.text
-    return r.json().get('data')
+    return r.json().get("data")
+
 
 def pm_account(pm_client):
-    r = pm_req(pm_client, 'auth/register', {}, dict(username=secrets.token_hex(8), password='test12345', question='我最喜欢什么', answer='中文答案'))
-    return {'Authorization': 'Bearer ' + r['token']}
+    r = pm_req(
+        pm_client,
+        "auth/register",
+        {},
+        dict(
+            username=secrets.token_hex(8),
+            password="test12345",
+            question="我最喜欢什么",
+            answer="中文答案",
+        ),
+    )
+    return {"Authorization": "Bearer " + r["token"]}
+
 
 def pm_selection(pm_client, h):
-    plan = pm_req(pm_client, 'meal-plans', h, dict(budget=200, count=2, people=1))['plans'][0]
-    return dict(entries=[dict(dish_id=d['id'], quantity=1) for d in plan['items']], budget=200, people=1, request_id=secrets.token_hex(12))
+    plan = pm_req(pm_client, "meal-plans", h, dict(budget=200, count=2, people=1))[
+        "plans"
+    ][0]
+    return dict(
+        entries=[dict(dish_id=d["id"], quantity=1) for d in plan["items"]],
+        budget=200,
+        people=1,
+        request_id=secrets.token_hex(12),
+    )
+
 
 def test_save_is_not_intake_and_retry_is_stable(pm_client):
     h = pm_account(pm_client)
     b = pm_selection(pm_client, h)
-    first = pm_req(pm_client, 'personal-meals', h, b)
-    assert pm_req(pm_client, 'records', h) == []
-    assert pm_req(pm_client, 'personal-meals', h, b)['id'] == first['id']
-    assert len(pm_req(pm_client, 'personal-meals', h)) == 1
-    assert pm_req(pm_client, 'personal-meals/' + str(first['id']), h)['entries'] == first['entries']
+    first = pm_req(pm_client, "personal-meals", h, b)
+    assert pm_req(pm_client, "records", h) == []
+    assert pm_req(pm_client, "personal-meals", h, b)["id"] == first["id"]
+    assert len(pm_req(pm_client, "personal-meals", h)) == 1
+    assert (
+        pm_req(pm_client, "personal-meals/" + str(first["id"]), h)["entries"]
+        == first["entries"]
+    )
+
 
 def test_consume_atomic_and_idempotent_even_after_record_deleted(pm_client):
     h = pm_account(pm_client)
-    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
-    ids = [e['dish_id'] for e in r['entries']]
+    r = pm_req(pm_client, "personal-meals", h, pm_selection(pm_client, h))
+    ids = [e["dish_id"] for e in r["entries"]]
     path = f"personal-meals/{r['id']}/consume"
-    pm_req(pm_client, path, h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=ids[0], grams=100), dict(dish_id=999999, grams=100)]), status=400)
-    assert pm_req(pm_client, 'records', h) == []
-    body = dict(record_date=date.today().isoformat(), entries=[dict(dish_id=i, grams=150) for i in ids])
+    pm_req(
+        pm_client,
+        path,
+        h,
+        dict(
+            record_date=date.today().isoformat(),
+            entries=[dict(dish_id=ids[0], grams=100), dict(dish_id=999999, grams=100)],
+        ),
+        status=400,
+    )
+    assert pm_req(pm_client, "records", h) == []
+    body = dict(
+        record_date=date.today().isoformat(),
+        entries=[dict(dish_id=i, grams=150) for i in ids],
+    )
     saved = pm_req(pm_client, path, h, body)
-    assert len(saved['records']) == 2
-    assert len(pm_req(pm_client, 'records', h)) == 2
-    assert pm_req(pm_client, path, h, body)['records'] == []
-    rid = saved['records'][0]['id']
-    pm_req(pm_client, f'records/{rid}', h, method='DELETE')
-    assert pm_req(pm_client, path, h, body)['records'] == []
-    assert len(pm_req(pm_client, 'records', h)) == 1
-    pm_req(pm_client, f"personal-meals/{r['id']}", h, method='DELETE')
-    assert len(pm_req(pm_client, 'records', h)) == 1
+    assert len(saved["records"]) == 2
+    assert len(pm_req(pm_client, "records", h)) == 2
+    assert pm_req(pm_client, path, h, body)["records"] == []
+    rid = saved["records"][0]["id"]
+    pm_req(pm_client, f"records/{rid}", h, method="DELETE")
+    assert pm_req(pm_client, path, h, body)["records"] == []
+    assert len(pm_req(pm_client, "records", h)) == 1
+    pm_req(pm_client, f"personal-meals/{r['id']}", h, method="DELETE")
+    assert len(pm_req(pm_client, "records", h)) == 1
+
 
 def test_batch_rolls_back_if_later_dish_disappears(pm_client):
     from backend.store import Dish
+
     h = pm_account(pm_client)
-    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
-    ids = [e['dish_id'] for e in r['entries']]
+    r = pm_req(pm_client, "personal-meals", h, pm_selection(pm_client, h))
+    ids = [e["dish_id"] for e in r["entries"]]
     with Session() as db:
         original = db.get(Dish, ids[1])
-        original_values = {x.name: getattr(original, x.name) for x in Dish.__table__.columns}
+        original_values = {
+            x.name: getattr(original, x.name) for x in Dish.__table__.columns
+        }
         db.delete(original)
         db.commit()
     try:
-        pm_req(pm_client, f"personal-meals/{r['id']}/consume", h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=i, grams=100) for i in ids]), status=400)
-        assert pm_req(pm_client, 'records', h) == []
+        pm_req(
+            pm_client,
+            f"personal-meals/{r['id']}/consume",
+            h,
+            dict(
+                record_date=date.today().isoformat(),
+                entries=[dict(dish_id=i, grams=100) for i in ids],
+            ),
+            status=400,
+        )
+        assert pm_req(pm_client, "records", h) == []
     finally:
         with Session() as db:
             db.add(Dish(**original_values))
             db.commit()
 
+
 def test_ownership_budget_quantity_and_duplicate_validation(pm_client):
     h = pm_account(pm_client)
     other = pm_account(pm_client)
     b = pm_selection(pm_client, h)
-    r = pm_req(pm_client, 'personal-meals', h, b)
+    r = pm_req(pm_client, "personal-meals", h, b)
     path = f"personal-meals/{r['id']}"
     pm_req(pm_client, path, other, status=404)
-    pm_req(pm_client, path, other, method='DELETE', status=404)
-    pm_req(pm_client, path + '/consume', other, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=b['entries'][0]['dish_id'], grams=100)]), status=404)
-    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new1', budget=0.01), status=400)
-    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new2', entries=[b['entries'][0]] * 2), status=400)
-    pm_req(pm_client, 'personal-meals', h, b | dict(request_id='new3', entries=[dict(dish_id=b['entries'][0]['dish_id'], quantity=21)]), status=422)
-    assert len(pm_req(pm_client, 'personal-meals', h)) == 1
+    pm_req(pm_client, path, other, method="DELETE", status=404)
+    pm_req(
+        pm_client,
+        path + "/consume",
+        other,
+        dict(
+            record_date=date.today().isoformat(),
+            entries=[dict(dish_id=b["entries"][0]["dish_id"], grams=100)],
+        ),
+        status=404,
+    )
+    pm_req(
+        pm_client,
+        "personal-meals",
+        h,
+        b | dict(request_id="new1", budget=0.01),
+        status=400,
+    )
+    pm_req(
+        pm_client,
+        "personal-meals",
+        h,
+        b | dict(request_id="new2", entries=[b["entries"][0]] * 2),
+        status=400,
+    )
+    pm_req(
+        pm_client,
+        "personal-meals",
+        h,
+        b
+        | dict(
+            request_id="new3",
+            entries=[dict(dish_id=b["entries"][0]["dish_id"], quantity=21)],
+        ),
+        status=422,
+    )
+    assert len(pm_req(pm_client, "personal-meals", h)) == 1
+
 
 def test_current_restrictions_checked_and_locks_preserved(pm_client):
     h = pm_account(pm_client)
     b = pm_selection(pm_client, h)
-    b['entries'][0].update(locked=True, quantity=2)
-    refilled = pm_req(pm_client, 'personal-meals/refill', h, {k: v for k, v in b.items() if k != 'request_id'} | dict(count=3))
-    locked = next((e for e in refilled['entries'] if e['dish_id'] == b['entries'][0]['dish_id']))
-    assert locked['locked'] and locked['quantity'] == 2
-    dishes = pm_req(pm_client, 'dishes', h)
-    dish = next((d for d in dishes if d['id'] == locked['dish_id']))
-    pm_req(pm_client, 'users/me/restrictions?ingredient=' + dish['ingredients'][0], h, {}, method='POST')
-    pm_req(pm_client, 'personal-meals', h, b, status=400)
+    b["entries"][0].update(locked=True, quantity=2)
+    refilled = pm_req(
+        pm_client,
+        "personal-meals/refill",
+        h,
+        {k: v for k, v in b.items() if k != "request_id"} | dict(count=3),
+    )
+    locked = next(
+        (e for e in refilled["entries"] if e["dish_id"] == b["entries"][0]["dish_id"])
+    )
+    assert locked["locked"] and locked["quantity"] == 2
+    dishes = pm_req(pm_client, "dishes", h)
+    dish = next((d for d in dishes if d["id"] == locked["dish_id"]))
+    pm_req(
+        pm_client,
+        "users/me/restrictions?ingredient=" + dish["ingredients"][0],
+        h,
+        {},
+        method="POST",
+    )
+    pm_req(pm_client, "personal-meals", h, b, status=400)
+
 
 def test_partial_actual_intake_keeps_unselected_pending(pm_client):
     h = pm_account(pm_client)
-    r = pm_req(pm_client, 'personal-meals', h, pm_selection(pm_client, h))
-    ids = [e['dish_id'] for e in r['entries']]
-    saved = pm_req(pm_client, f"personal-meals/{r['id']}/consume", h, dict(record_date=date.today().isoformat(), entries=[dict(dish_id=ids[0], grams=75)]))
-    assert len(saved['meal']['consumed']) == 1
-    rec = pm_req(pm_client, 'records', h)[0]
-    assert rec['portion'] == 75
-    assert rec['estimated_kcal'] is not None
+    r = pm_req(pm_client, "personal-meals", h, pm_selection(pm_client, h))
+    ids = [e["dish_id"] for e in r["entries"]]
+    saved = pm_req(
+        pm_client,
+        f"personal-meals/{r['id']}/consume",
+        h,
+        dict(
+            record_date=date.today().isoformat(),
+            entries=[dict(dish_id=ids[0], grams=75)],
+        ),
+    )
+    assert len(saved["meal"]["consumed"]) == 1
+    rec = pm_req(pm_client, "records", h)[0]
+    assert rec["portion"] == 75
+    assert rec["estimated_kcal"] is not None
+
 
 def test_chinese_recovery_required_and_duplicate_named(pm_client):
     username = secrets.token_hex(8)
-    b = dict(username=username, password='test12345', confirm='test12345', question='我的家乡', answer='上海')
-    pm_req(pm_client, 'auth/register', {}, b | dict(answer='  '), status=400)
-    pm_req(pm_client, 'auth/register', {}, b)
-    r = pm_client.post('/api/v1/auth/register', json=b)
-    assert r.status_code == 409 and '用户名' in r.json()['message']
-    pm_req(pm_client, 'auth/recover/reset', {}, dict(username=username, answer='上海', password='newpass123', confirm='newpass123'))
+    b = dict(
+        username=username,
+        password="test12345",
+        confirm="test12345",
+        question="我的家乡",
+        answer="上海",
+    )
+    pm_req(pm_client, "auth/register", {}, b | dict(answer="  "), status=400)
+    pm_req(pm_client, "auth/register", {}, b)
+    r = pm_client.post("/api/v1/auth/register", json=b)
+    assert r.status_code == 409 and "用户名" in r.json()["message"]
+    pm_req(
+        pm_client,
+        "auth/recover/reset",
+        {},
+        dict(
+            username=username,
+            answer="上海",
+            password="newpass123",
+            confirm="newpass123",
+        ),
+    )
